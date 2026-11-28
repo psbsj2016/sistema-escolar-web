@@ -1780,7 +1780,7 @@
       // ✋ Moldura de seleção ao passar o cursor sobre um objeto arrastável
       function obterRetanguloBotaoDuplicarTexto(box) {
         const z = camera.zoom || 1;
-        const badgeW = 104 / z;
+        const badgeW = 128 / z;
         const h = 21 / z;
         const w = 68 / z;
         const x = Math.max(box.x + box.w - w + 4, box.x + badgeW + 6 / z);
@@ -1803,7 +1803,7 @@
         c.stroke();
         c.setLineDash([]);
 
-        const badgeW = 104 / z;
+        const badgeW = 128 / z;
         const badgeH = 21 / z;
         c.fillStyle = '#0f172a';
         roundRect(c, box.x - 2, box.y - badgeH - 6, badgeW, badgeH, 6 / z);
@@ -2705,6 +2705,7 @@
         if (!popoverEl || !anchorBtn) return;
         const r = anchorBtn.getBoundingClientRect();
         if (outroPopoverEl) outroPopoverEl.style.display = 'none';
+        if (mindmapPopover && popoverEl !== mindmapPopover) mindmapPopover.style.display = 'none';
         const abrir = popoverEl.style.display !== 'flex';
         popoverEl.style.display = abrir ? 'flex' : 'none';
         if (abrir) {
@@ -3267,6 +3268,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               boxWidth: textBoxWidthManual ? larguraMoldadaMundo : null,
               fontSize: activeTextBaseFontSize,
               color: runs[0]?.color || currentColor,
+              bgColor: textStyle.bgColor || 'transparent',
               size: currentSize,
               scale: 1,
               fontFamily: runs[0]?.fontFamily || textStyle.fontFamily
@@ -3821,10 +3823,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       };
 
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          fecharPopoversFlutuantes();
-          fecharConfirmacaoBonita( );
-          if (textEditorBox.style.display === 'flex') {
+       if (textEditorBox.style.display === 'flex') cancelarEditorTexto();
+          
             textEditorBox.style.display = 'none';
             editingShapeId = null;
           }
