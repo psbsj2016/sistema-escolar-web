@@ -4276,13 +4276,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         link.click();
       };
 
-      window.addEventListener('keydown', (e) => {
-       if (textEditorBox.style.display === 'flex') cancelarEditorTexto();
-          
-            textEditorBox.style.display = 'none';
-            editingShapeId = null;
-          }
-        if (activeInlineMapEdit) fecharEditorInlineMapa(false);
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          fecharPopoversFlutuantes();
+          fecharConfirmacaoBonita();
+          if (textEditorBox.style.display === 'flex') cancelarEditorTexto();
+          if (activeInlineMapEdit) fecharEditorInlineMapa(false);
           return;
         }
         const emCampo = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
