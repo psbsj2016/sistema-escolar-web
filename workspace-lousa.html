@@ -596,6 +596,7 @@
       <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">🎨 Paleta de Cores</div>
       <div class="color-grid">
         <div class="color-swatch active" data-color="#0f172a" style="background:#0f172a;"></div>
+        <div class="color-swatch" data-color="#ffffff" style="background:#ffffff; border-color:#e2e8f0; box-shadow:0 0 0 1px #94a3b8;" title="Branco (ideal para fundo escuro)"></div>
         <div class="color-swatch" data-color="#2563eb" style="background:#2563eb;"></div>
         <div class="color-swatch" data-color="#dc2626" style="background:#dc2626;"></div>
         <div class="color-swatch" data-color="#16a34a" style="background:#16a34a;"></div>
@@ -654,6 +655,7 @@
 
         <div class="fmt-color-wrap" title="Cor do texto">
           <span class="fmt-color-dot" data-text-color="#0f172a" style="background:#0f172a;"></span>
+          <span class="fmt-color-dot" data-text-color="#ffffff" style="background:#ffffff; box-shadow:0 0 0 1.5px #94a3b8;" title="Letra Branca (para fundo escuro)"></span>
           <span class="fmt-color-dot" data-text-color="#2563eb" style="background:#2563eb;"></span>
           <span class="fmt-color-dot" data-text-color="#dc2626" style="background:#dc2626;"></span>
           <span class="fmt-color-dot" data-text-color="#16a34a" style="background:#16a34a;"></span>
@@ -3127,7 +3129,7 @@
         if (novaTool !== 'highlighter') highlighterHoverSnap = null;
 
         // Se ativou o marca-texto estando com a cor preta padrão, muda para amarelo vivo de marca-texto!
-        if (novaTool === 'highlighter' && currentColor.toLowerCase() === '#0f172a') {
+        if (novaTool === 'highlighter' && ['#0f172a', '#ffffff'].includes(currentColor.toLowerCase())) {
           aplicarCorAtivaGlobal('#f59e0b');
         }
 
@@ -3765,7 +3767,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       const CORES_MAPAS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5', '#db2777'];
 
       function criarModeloMapaPadrao(tipo) {
-        const cor = currentColor === '#0f172a' ? '#2563eb' : currentColor;
+       const cor = ['#0f172a', '#ffffff'].includes(currentColor.toLowerCase()) ? '#2563eb' : currentColor;
         const modelos = {
           mm_aranha: {
             title: 'Mapa Mental',
@@ -4026,7 +4028,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (!shape) return;
         registrarHistoricoUndo();
         const atual = String(shape.color || '#2563eb').toLowerCase();
-        if (currentColor && currentColor.toLowerCase() !== '#0f172a' && currentColor.toLowerCase() !== atual) {
+        if (currentColor && !['#0f172a', '#ffffff'].includes(currentColor.toLowerCase()) && currentColor.toLowerCase() !== atual) {
           shape.color = currentColor;
         } else {
           const idx = CORES_MAPAS.findIndex(c => c.toLowerCase() === atual);
