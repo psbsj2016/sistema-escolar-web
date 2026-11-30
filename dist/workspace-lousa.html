@@ -814,12 +814,27 @@
         return `${it}${bd}${fontSize}px ${fam}`;
       }
 
-      function obterRunsDoTexto(s) {
+     function obterRunsDoTexto(s) {
         if (Array.isArray(s.runs) && s.runs.length > 0) {
-          return s.runs;
+          return s.runs.map(r => {
+            let txt = String(r.text || '').replace(/\u00A0/g, ' ');
+            if (Number.isInteger(r.onlySp) && r.onlySp > 0 && txt.length === 0) {
+              txt = ' '.repeat(r.onlySp);
+            } else {
+              if (Number.isInteger(r.leadSp) && r.leadSp > 0) {
+                const atualIni = (txt.match(/^ +/) || [''])[0].length;
+                if (atualIni < r.leadSp) txt = ' '.repeat(r.leadSp - atualIni) + txt;
+              }
+              if (Number.isInteger(r.trailSp) && r.trailSp > 0) {
+                const atualFim = (txt.match(/ +$/) || [''])[0].length;
+                if (atualFim < r.trailSp) txt = txt + ' '.repeat(r.trailSp - atualFim);
+              }
+            }
+            return { ...r, text: txt };
+          });
         }
         return [{
-          text: String(s.text || ''),
+          text: String(s.text || '').replace(/\u00A0/g, ' '),
           bold: s.bold !== false,
           italic: !!s.italic,
           underline: !!s.underline,
@@ -842,8 +857,9 @@
         const lines = [];
         let curSegments = [];
         let curX = 0;
+        let quebraAutomatica = false;
 
-        const fecharLinha = () => {
+        const fecharLinha = (ehAuto = false) => {
           lines.push({
             y: lines.length * lineHeight,
             height: lineHeight,
@@ -852,39 +868,39 @@
           });
           curSegments = [];
           curX = 0;
+          quebraAutomatica = ehAuto;
         };
 
         runs.forEach(run => {
-          const textoRun = String(run.text || '').replace(/\r/g, '');
+          const textoRun = String(run.text || '').replace(/\r/g, '').replace(/\u00A0/g, ' ');
           const partesLinha = textoRun.split('\n');
           c.font = montarFonteRun(run, fontSize);
 
           partesLinha.forEach((parte, pIdx) => {
-            if (pIdx > 0) fecharLinha();
+            if (pIdx > 0) fecharLinha(false);
             if (!parte) return;
 
             const tokens = parte.match(/\S+|\s+/g) || [parte];
             tokens.forEach(tok => {
               const tokW = c.measureText(tok).width;
 
-              // Se o token é só espaço no início da linha após quebra automática, pula
-              if (/^\s+$/.test(tok) && curX === 0 && curSegments.length === 0) {
+              // Pula espaço apenas no início de linha gerada por quebra automática
+              if (quebraAutomatica && /^\s+$/.test(tok) && curX === 0 && curSegments.length === 0) {
+                quebraAutomatica = false;
                 return;
               }
+              quebraAutomatica = false;
 
-              // Se couber na linha atual, adiciona
               if (curX + tokW <= maxW || !temLarguraMoldada) {
                 curSegments.push({ text: tok, x: curX, width: tokW, style: run });
                 curX += tokW;
                 return;
               }
 
-              // Se não couber e já há conteúdo na linha, quebra linha
               if (curX > 0 && !/^\s+$/.test(tok)) {
-                fecharLinha();
+                fecharLinha(true);
               }
 
-              // Se uma palavra única for maior que a largura da caixa, quebra por caracteres
               if (tokW > maxW) {
                 let pedaco = '';
                 for (const ch of tok) {
@@ -893,7 +909,7 @@
                     const pw = c.measureText(pedaco).width;
                     curSegments.push({ text: pedaco, x: curX, width: pw, style: run });
                     curX += pw;
-                    fecharLinha();
+                    fecharLinha(true);
                     pedaco = ch;
                   } else {
                     pedaco += ch;
@@ -912,7 +928,7 @@
           });
         });
 
-        fecharLinha();
+        fecharLinha(false);
         c.restore();
 
         const maxLineW = Math.max(...lines.map(l => l.width), 36);
@@ -3055,10 +3071,22 @@
           }
         });
 
-        while (compactados.length > 0 && compactados[compactados.length - 1].text === '\n') {
+       while (compactados.length > 0 && compactados[compactados.length - 1].text === '\n') {
           compactados.pop();
         }
-        return compactados;
+        return compactados.map(r => {
+          const textoNorm = String(r.text || '').replace(/\u00A0/g, ' ');
+          const apenasEspacos = /^ +$/.test(textoNorm);
+          const leadSp = apenasEspacos ? 0 : (textoNorm.match(/^ +/) || [''])[0].length;
+          const trailSp = apenasEspacos ? 0 : (textoNorm.match(/ +$/) || [''])[0].length;
+          return {
+            ...r,
+            text: textoNorm,
+            ...(apenasEspacos ? { onlySp: textoNorm.length } : {}),
+            ...(leadSp > 0 ? { leadSp } : {}),
+            ...(trailSp > 0 ? { trailSp } : {})
+          };
+        });
       }
 
       function obterFatorTelaPorMundo() {
@@ -4128,13 +4156,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
           e.preventDefault();
           executarRedo();
-        }
-          } else if (e.key === 'Delete' && !(role === 'aluno' && isReadonly)) {
-              const alvoApagar = hoveredShape || selectedShape;
-              if (alvoApagar && shapes.includes(alvoApagar)) {
-              e.preventDefault();
-              const ehMapa = alvoApagar.tool === 'infographic';
-             abrirConfirmacaoBonita({
+        } else if (e.key === 'Delete' && !(role === 'aluno' && isReadonly)) {
+          const alvoApagar = hoveredShape || selectedShape;
+          if (alvoApagar && shapes.includes(alvoApagar)) {
+            e.preventDefault();
+            const ehMapa = alvoApagar.tool === 'infographic';
+            abrirConfirmacaoBonita({
               icone: '🗑️',
               titulo: ehMapa ? 'Apagar este Mapa Mental?' : 'Apagar elemento selecionado?',
               mensagem: ehMapa
@@ -4154,7 +4181,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               }
             });
           }
-   });
+        }
+      });
 
       window.addEventListener('keyup', (e) => {
         if (e.code === 'Space') {
@@ -4392,6 +4420,9 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       }
 
       ajustarTamanhoCanvas();
+      if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => desenharQuadro());
+                }
       atualizarPermissoesUI();
       verificarStatusPermissoes();
       iniciarStreamTempoReal();
