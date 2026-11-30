@@ -1813,6 +1813,7 @@ validarCadastroInst: async () => {
         const CATALOGO_SISTEMA = [
             { nome: 'Dashboard / Painel Geral', cat: 'Tela Principal', icon: '📊', keys: 'inicio dashboard painel geral home resumo graficos', acao: "App.renderizarInicio()", roles: ['Gestor', 'Secretaria', 'Professor'] },
             { nome: 'Hub de Contratos e Matrículas', cat: 'Secretaria', icon: '🗃️', keys: 'hub contratos matriculas assinatura digital link', acao: "App.renderizarHubContratos()", roles: ['Gestor', 'Secretaria'] },
+            { nome: 'Monitor de E-mails (Entregas e Envios)', cat: 'Secretaria', icon: '📧', keys: 'email emails monitor entrega resend bounce reenviar matricula', acao: "App.renderizarHubContratos(); setTimeout(() => App.abrirSetorHub('links_contratos', 'emails'), 120);", roles: ['Gestor', 'Secretaria'] },
             { nome: 'Workspace', cat: 'Administração', icon: '🌐', keys: 'workspace espaco equipe sala administracao', acao: "App.renderizarWorkspaceAdmin()", roles: ['Gestor', 'Secretaria'] },
             { nome: 'Novo Aluno (Cadastrar)', cat: 'Alunos', icon: '➕', keys: 'novo aluno cadastrar criar matricular estudante', acao: "App.abrirModalCadastro('aluno')", roles: ['Gestor', 'Secretaria'] },
             { nome: 'Gerenciar Alunos (Lista)', cat: 'Alunos', icon: '👩‍🎓', keys: 'alunos gerenciar lista estudantes matriculados trancados', acao: "App.irParaItemLista('aluno', '')", roles: ['Gestor', 'Secretaria', 'Professor'] },

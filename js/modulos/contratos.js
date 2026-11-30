@@ -281,6 +281,9 @@ Object.assign(App, {
                 <button type="button" data-hub-sub="cofre" onclick="App.abrirSubAbaHub('cofre')" style="padding:9px 18px; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s;">
                     🗄️ Cofre de Contratos
                 </button>
+                <button type="button" data-hub-sub="emails" onclick="App.abrirSubAbaHub('emails')" style="padding:9px 18px; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s;">
+                    📧 Monitor de E-mails
+                </button>
             `;
             App.abrirSubAbaHub(subAbaInicial || 'links');
         } else {
@@ -305,6 +308,7 @@ Object.assign(App, {
         const cores = {
             links: '#2563eb',
             cofre: '#2c3e50',
+            emails: '#0284c7',
             hub: '#8e44ad',
             presencial: '#2c3e50',
             online: '#16a34a'
@@ -324,6 +328,8 @@ Object.assign(App, {
             App.mostrarAreaLinks();
         } else if (subAba === 'cofre') {
             App.renderizarContratos();
+        } else if (subAba === 'emails') {
+          App.renderizarMonitorEmails();
         } else if (subAba === 'hub') {
             App.renderizarConfiguradorHub();
         } else if (subAba === 'presencial') {
@@ -2313,6 +2319,350 @@ Object.assign(App, {
                 btn.style.opacity = '1';
             }
             document.body.style.cursor = 'default';
+        }
+    },
+
+// =========================================================
+    // 📧 MONITOR DE RECEBIMENTO, ENTREGA E REENVIO DE E-MAILS
+    // =========================================================
+    renderizarMonitorEmails: async () => {
+        const area = document.getElementById('area-dinamica-hub') || document.getElementById('app-content');
+        area.innerHTML = '<p style="text-align:center; padding:35px; color:#64748b;">⏳ Carregando Monitor de E-mails...</p>';
+
+        try {
+            const resp = await App.api('/emails-monitor');
+            const lista = (resp && Array.isArray(resp.emails)) ? resp.emails : [];
+            App._cacheMonitorEmails = lista;
+
+            area.innerHTML = `
+                <div class="card" style="padding:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                        <div>
+                            <h3 style="margin:0; color:#0f172a; font-size:18px;">📧 Monitor de Envio e Entrega de E-mails</h3>
+                            <p style="margin:4px 0 0; font-size:12.5px; color:#64748b;">Acompanhe se o e-mail saiu, chegou no provedor do aluno, foi aberto ou devolvido — e veja exatamente como chegou para o cliente.</p>
+                        </div>
+                        <button type="button" id="btn-sync-resend-lote" onclick="App.sincronizarTodosEmailsResend()" style="background:#0284c7; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer;">
+                            🔄 Sincronizar Status com Resend
+                        </button>
+                    </div>
+
+                    <div id="monitor-email-kpis" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;"></div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;">
+                        <input type="text" id="busca-monitor-email" oninput="App.filtrarMonitorEmails()" placeholder="🔍 Buscar por nome, e-mail ou assunto..." style="flex:1; min-width:210px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;">
+                        <select id="filtro-status-email" onchange="App.filtrarMonitorEmails()" style="padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;">
+                            <option value="">Todos os Status</option>
+                            <option value="entregue">✅ Entregues</option>
+                            <option value="aberto">👁️ Abertos / Clicados</option>
+                            <option value="enviado">📤 Enviados (Aguardando)</option>
+                            <option value="atrasado">⏳ Atrasados</option>
+                            <option value="falha">❌ Falhas / Devolvidos / Spam</option>
+                        </select>
+                        <select id="filtro-tipo-email" onchange="App.filtrarMonitorEmails()" style="padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;">
+                            <option value="">Todos os Tipos</option>
+                            <option value="matricula">📄 Matrícula (Contrato + Carnê)</option>
+                            <option value="otp_contrato">🔐 Código OTP de Assinatura</option>
+                            <option value="auth">🔑 Acesso / Senha</option>
+                        </select>
+                    </div>
+
+                    <div id="lista-monitor-emails"></div>
+                </div>
+            `;
+
+            App.filtrarMonitorEmails();
+        } catch (e) {
+            console.error(e);
+            area.innerHTML = '<div class="card" style="text-align:center; color:#dc2626; padding:30px;">Erro ao carregar o Monitor de E-mails.</div>';
+        }
+    },
+
+    _badgeStatusEmail: (status) => {
+        const mapa = {
+            enviado:   { txt: '📤 Enviado', bg: '#eff6ff', cor: '#1d4ed8', borda: '#bfdbfe' },
+            atrasado:  { txt: '⏳ Atrasado', bg: '#fefce8', cor: '#a16207', borda: '#fde047' },
+            entregue:  { txt: '✅ Entregue', bg: '#ecfdf5', cor: '#047857', borda: '#a7f3d0' },
+            aberto:    { txt: '👁️ Aberto', bg: '#f0fdf4', cor: '#15803d', borda: '#86efac' },
+            clicado:   { txt: '🖱️ Clicado', bg: '#f0fdf4', cor: '#15803d', borda: '#86efac' },
+            devolvido: { txt: '⛔ Devolvido (Bounce)', bg: '#fef2f2', cor: '#b91c1c', borda: '#fecaca' },
+            spam:      { txt: '🚫 Marcado Spam', bg: '#fef2f2', cor: '#991b1b', borda: '#fca5a5' },
+            falhou:    { txt: '❌ Falhou', bg: '#fef2f2', cor: '#dc2626', borda: '#fecaca' }
+        };
+        const st = mapa[status] || mapa.enviado;
+        return `<span style="background:${st.bg}; color:${st.cor}; border:1px solid ${st.borda}; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap;">${st.txt}</span>`;
+    },
+
+    filtrarMonitorEmails: () => {
+        const listaEl = document.getElementById('lista-monitor-emails');
+        const kpisEl = document.getElementById('monitor-email-kpis');
+        if (!listaEl) return;
+
+        const todos = Array.isArray(App._cacheMonitorEmails) ? App._cacheMonitorEmails : [];
+        const termo = (document.getElementById('busca-monitor-email')?.value || '').toLowerCase().trim();
+        const stFiltro = document.getElementById('filtro-status-email')?.value || '';
+        const tipoFiltro = document.getElementById('filtro-tipo-email')?.value || '';
+
+        if (kpisEl) {
+            const qtdEntregues = todos.filter(x => ['entregue', 'aberto', 'clicado'].includes(x.status)).length;
+            const qtdAbertos = todos.filter(x => ['aberto', 'clicado'].includes(x.status)).length;
+            const qtdEnviados = todos.filter(x => ['enviado', 'atrasado'].includes(x.status)).length;
+            const qtdFalhas = todos.filter(x => ['devolvido', 'spam', 'falhou'].includes(x.status)).length;
+
+            kpisEl.innerHTML = `
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #0284c7; border-radius:10px; padding:12px;">
+                    <div style="font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase;">Total Disparados</div>
+                    <div style="font-size:22px; font-weight:800; color:#0f172a;">${todos.length}</div>
+                </div>
+                <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-left:4px solid #16a34a; border-radius:10px; padding:12px;">
+                    <div style="font-size:11px; color:#15803d; font-weight:700; text-transform:uppercase;">✅ Chegaram (Entregues)</div>
+                    <div style="font-size:22px; font-weight:800; color:#15803d;">${qtdEntregues}</div>
+                </div>
+                <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-left:4px solid #059669; border-radius:10px; padding:12px;">
+                    <div style="font-size:11px; color:#047857; font-weight:700; text-transform:uppercase;">👁️ Abertos</div>
+                    <div style="font-size:22px; font-weight:800; color:#047857;">${qtdAbertos}</div>
+                </div>
+                <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #2563eb; border-radius:10px; padding:12px;">
+                    <div style="font-size:11px; color:#1d4ed8; font-weight:700; text-transform:uppercase;">📤 Aguardando Confirmação</div>
+                    <div style="font-size:22px; font-weight:800; color:#1d4ed8;">${qtdEnviados}</div>
+                </div>
+                <div style="background:#fef2f2; border:1px solid #fecaca; border-left:4px solid #dc2626; border-radius:10px; padding:12px;">
+                    <div style="font-size:11px; color:#b91c1c; font-weight:700; text-transform:uppercase;">❌ Falhas / Devolvidos</div>
+                    <div style="font-size:22px; font-weight:800; color:#b91c1c;">${qtdFalhas}</div>
+                </div>
+            `;
+        }
+
+        const filtrados = todos.filter(item => {
+            if (stFiltro) {
+                if (stFiltro === 'aberto' && !['aberto', 'clicado'].includes(item.status)) return false;
+                else if (stFiltro === 'falha' && !['devolvido', 'spam', 'falhou'].includes(item.status)) return false;
+                else if (!['aberto', 'falha'].includes(stFiltro) && item.status !== stFiltro) return false;
+            }
+            if (tipoFiltro) {
+                if (tipoFiltro === 'matricula' && !['boas_vindas_matricula', 'reenvio_matricula'].includes(item.tipo)) return false;
+                if (tipoFiltro === 'otp_contrato' && item.tipo !== 'otp_contrato') return false;
+                if (tipoFiltro === 'auth' && !['codigo_acesso', 'recuperar_senha'].includes(item.tipo)) return false;
+            }
+            if (termo) {
+                const alvo = `${item.destinatarioNome || ''} ${item.destinatarioEmail || ''} ${item.assunto || ''} ${item.tipoLabel || ''}`.toLowerCase();
+                if (!alvo.includes(termo)) return false;
+            }
+            return true;
+        });
+
+        if (filtrados.length === 0) {
+            listaEl.innerHTML = `
+                <div style="text-align:center; padding:45px 20px; color:#64748b; border:1px dashed #cbd5e1; border-radius:10px;">
+                    <div style="font-size:40px; margin-bottom:10px;">📭</div>
+                    <strong style="color:#1e293b;">Nenhum e-mail registrado para este filtro.</strong>
+                    <p style="font-size:12.5px; margin-top:6px;">Todos os próximos envios (códigos de assinatura, contratos e carnês em PDF) aparecerão aqui automaticamente.</p>
+                </div>
+            `;
+            return;
+        }
+
+        listaEl.innerHTML = filtrados.map(item => {
+            const ehFalha = ['devolvido', 'spam', 'falhou'].includes(item.status);
+            const corBorda = ehFalha ? '#dc2626' : (['entregue', 'aberto', 'clicado'].includes(item.status) ? '#16a34a' : '#2563eb');
+            const anexosHTML = Array.isArray(item.anexos) && item.anexos.length > 0
+                ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">` + item.anexos.map(a =>
+                    `<span style="font-size:11px; padding:2px 8px; border-radius:6px; background:${a.status === 'erro' ? '#fee2e2' : '#f1f5f9'}; color:${a.status === 'erro' ? '#b91c1c' : '#334155'}; border:1px solid ${a.status === 'erro' ? '#fca5a5' : '#cbd5e1'};">📎 ${App.escapeHTML(a.nome)}${a.status === 'erro' ? ' (erro)' : ''}</span>`
+                  ).join('') + `</div>`
+                : '';
+
+            const erroBox = item.erroDetalhe
+                ? `<div style="margin-top:6px; font-size:11.5px; color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; padding:6px 9px; border-radius:6px;">⚠️ <b>Motivo:</b> ${App.escapeHTML(item.erroDetalhe)}</div>`
+                : '';
+
+            return `
+                <div style="background:#fff; border:1px solid #e2e8f0; border-left:5px solid ${corBorda}; border-radius:10px; padding:14px 16px; margin-bottom:10px; box-shadow:0 2px 5px rgba(15,23,42,0.03);">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                        <div style="flex:1; min-width:240px;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px;">
+                                ${App._badgeStatusEmail(item.status)}
+                                <span style="font-size:11px; font-weight:700; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:6px;">${App.escapeHTML(item.tipoLabel || item.tipo)}</span>
+                                <span style="font-size:11.5px; color:#64748b;">🕒 ${App.escapeHTML(item.dataBrasilia || '-')}</span>
+                            </div>
+                            <div style="font-size:14.5px; font-weight:700; color:#0f172a;">
+                                ${App.escapeHTML(item.destinatarioNome || 'Destinatário')} <span style="font-weight:500; color:#2563eb;">&lt;${App.escapeHTML(item.destinatarioEmail)}&gt;</span>
+                            </div>
+                            <div style="font-size:12.5px; color:#475569; margin-top:2px;"><b>Assunto:</b> ${App.escapeHTML(item.assunto || '-')}</div>
+                            ${anexosHTML}
+                            ${erroBox}
+                        </div>
+
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            <button type="button" onclick="App.abrirDetalhesEmailMonitor('${item.id}')" style="background:#0f172a; color:#fff; border:none; padding:7px 12px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer;">👁️ Ver E-mail</button>
+                            ${item.resendId ? `<button type="button" onclick="App.atualizarStatusEmailIndividual('${item.id}', this)" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:7px 10px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer;" title="Consultar status atualizado no Resend">🔄</button>` : ''}
+                            <button type="button" onclick="App.abrirModalReenvioEmail('${item.id}')" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:7px 12px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer;">🔁 Reenviar</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    },
+
+    sincronizarTodosEmailsResend: async () => {
+        const btn = document.getElementById('btn-sync-resend-lote');
+        const txtOrig = btn ? btn.innerText : '';
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Consultando Resend...'; }
+        try {
+            const resp = await App.api('/emails-monitor/sincronizar-recentes', 'POST', {});
+            if (resp && resp.success) {
+                App._cacheMonitorEmails = resp.emails || [];
+                App.filtrarMonitorEmails();
+                App.showToast(`🔄 ${resp.verificados || 0} e-mail(s) verificado(s) • ${resp.atualizados || 0} atualizado(s)!`, 'success');
+            }
+        } catch (e) {
+            App.showToast('Erro ao sincronizar com o Resend.', 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = txtOrig; }
+        }
+    },
+
+    atualizarStatusEmailIndividual: async (id, btnEl) => {
+        if (btnEl) { btnEl.disabled = true; btnEl.innerText = '⏳'; }
+        try {
+            const resp = await App.api(`/emails-monitor/${id}/atualizar-status`, 'POST', {});
+            if (resp && resp.success && resp.email) {
+                const idx = (App._cacheMonitorEmails || []).findIndex(x => x.id === id);
+                if (idx >= 0) App._cacheMonitorEmails[idx] = resp.email;
+                App.filtrarMonitorEmails();
+                App.showToast(`Status atualizado: ${resp.email.status.toUpperCase()}`, 'success');
+            }
+        } catch (e) {
+            App.showToast('Não foi possível consultar agora.', 'error');
+        } finally {
+            if (btnEl) { btnEl.disabled = false; btnEl.innerText = '🔄'; }
+        }
+    },
+
+    abrirDetalhesEmailMonitor: (id) => {
+        const item = (App._cacheMonitorEmails || []).find(x => x.id === id);
+        if (!item) return;
+
+        document.getElementById('modal-detalhe-email-monitor')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'modal-detalhe-email-monitor';
+        overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.75); backdrop-filter:blur(5px); z-index:10060; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;';
+
+        const historicoHTML = (Array.isArray(item.historicoEventos) ? item.historicoEventos : []).map(ev => `
+            <div style="display:flex; justify-content:space-between; gap:10px; padding:7px 10px; border-bottom:1px dashed #e2e8f0; font-size:12px;">
+                <div>${App._badgeStatusEmail(ev.status)} <span style="margin-left:6px; color:#1e293b;">${App.escapeHTML(ev.descricao || '')}</span></div>
+                <span style="color:#64748b; white-space:nowrap;">${App.escapeHTML(ev.dataBrasilia || '-')}</span>
+            </div>
+        `).join('');
+
+        const anexosHTML = Array.isArray(item.anexos) && item.anexos.length > 0
+            ? item.anexos.map(a => `<span style="background:#f1f5f9; border:1px solid #cbd5e1; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:700;">📎 ${App.escapeHTML(a.nome)} ${a.tamanhoBytes ? `(${Math.max(1, Math.round(a.tamanhoBytes / 1024))} KB)` : ''}</span>`).join(' ')
+            : '<span style="font-size:12px; color:#94a3b8;">Sem anexos</span>';
+
+        overlay.innerHTML = `
+            <div style="background:#fff; width:100%; max-width:860px; max-height:90vh; border-radius:16px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 25px 60px rgba(0,0,0,0.4);">
+                <div style="background:#0f172a; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <h3 style="margin:0; font-size:17px;">📧 Detalhes e Prévia Real do E-mail</h3>
+                        <div style="font-size:11.5px; color:#94a3b8; margin-top:3px; font-family:monospace;">ID Resend: ${App.escapeHTML(item.resendId || 'Não gerado')}</div>
+                    </div>
+                    <button type="button" onclick="document.getElementById('modal-detalhe-email-monitor')?.remove()" style="background:#334155; color:#fff; border:none; width:34px; height:34px; border-radius:8px; font-size:16px; cursor:pointer;">✕</button>
+                </div>
+
+                <div style="padding:18px 20px; overflow-y:auto; flex:1;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; font-size:12.5px; margin-bottom:14px;">
+                        <div><b>Status Atual:</b> ${App._badgeStatusEmail(item.status)}</div>
+                        <div><b>Para:</b> ${App.escapeHTML(item.destinatarioEmail)}</div>
+                        <div><b>Nome:</b> ${App.escapeHTML(item.destinatarioNome || '-')}</div>
+                        <div><b>Assunto:</b> ${App.escapeHTML(item.assunto || '-')}</div>
+                        <div style="grid-column:1 / -1;"><b>Anexos:</b> ${anexosHTML}</div>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <div style="font-size:12px; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:6px;">📍 Linha do Tempo de Entrega</div>
+                        <div style="border:1px solid #e2e8f0; border-radius:8px; background:#fff;">${historicoHTML || '<div style="padding:10px; font-size:12px; color:#94a3b8;">Sem eventos registrados.</div>'}</div>
+                    </div>
+
+                    <div>
+                        <div style="font-size:12px; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:6px;">👁️ Como o E-mail Foi para o Cliente</div>
+                        <iframe id="iframe-preview-email-cliente" sandbox="allow-same-origin" style="width:100%; height:340px; border:1px solid #cbd5e1; border-radius:10px; background:#fff;"></iframe>
+                    </div>
+                </div>
+
+                <div style="padding:12px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" onclick="document.getElementById('modal-detalhe-email-monitor')?.remove(); App.abrirModalReenvioEmail('${item.id}');" style="background:#16a34a; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-weight:700; cursor:pointer;">🔁 Corrigir / Reenviar</button>
+                    <button type="button" onclick="document.getElementById('modal-detalhe-email-monitor')?.remove()" style="background:#e2e8f0; color:#334155; border:none; padding:9px 16px; border-radius:8px; font-weight:700; cursor:pointer;">Fechar</button>
+                </div>
+            </div>
+        `;
+
+        overlay.addEventListener('click', (e) => { if (e.target.id === 'modal-detalhe-email-monitor') overlay.remove(); });
+        document.body.appendChild(overlay);
+
+        const iframe = document.getElementById('iframe-preview-email-cliente');
+        if (iframe) {
+            const htmlSeguro = App.sanitizeHTML(item.htmlEnviado || '<p>Sem conteúdo HTML.</p>');
+            iframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:16px;font-family:Arial,sans-serif;}</style></head><body>${htmlSeguro}</body></html>`;
+        }
+    },
+
+    abrirModalReenvioEmail: (id) => {
+        const item = (App._cacheMonitorEmails || []).find(x => x.id === id);
+        if (!item) return;
+
+        document.getElementById('modal-reenvio-email')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'modal-reenvio-email';
+        overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.7); backdrop-filter:blur(4px); z-index:10070; display:flex; align-items:center; justify-content:center; padding:16px;';
+
+        const temAnexosMatricula = Boolean(item.contratoId);
+        overlay.innerHTML = `
+            <div style="background:#fff; width:100%; max-width:460px; border-radius:14px; padding:22px; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+                <h3 style="margin:0 0 8px 0; color:#0f172a; font-size:17px;">🔁 Corrigir e Reenviar E-mail</h3>
+                <p style="margin:0 0 14px 0; font-size:12.5px; color:#64748b; line-height:1.5;">
+                    Confira ou corrija o endereço abaixo. ${temAnexosMatricula ? 'O servidor vai gerar novamente os PDFs do <b>Contrato Assinado</b> e dos <b>Carnês</b> automaticamente.' : 'O e-mail será reenviado imediatamente.'}
+                </p>
+
+                <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:5px;">Endereço de Destino:</label>
+                <input type="email" id="input-reenvio-destino" value="${App.escapeHTML(item.destinatarioEmail || '')}" style="width:100%; padding:11px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box; font-size:14px; margin-bottom:12px;">
+
+                ${item.alunoId ? `
+                    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#334155; cursor:pointer; margin-bottom:16px;">
+                        <input type="checkbox" id="chk-atualizar-email-aluno" checked style="width:16px; height:16px; margin:0;">
+                        <span>Atualizar também o e-mail na ficha cadastral do aluno</span>
+                    </label>
+                ` : ''}
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" onclick="document.getElementById('modal-reenvio-email')?.remove()" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer;">Cancelar</button>
+                    <button type="button" id="btn-confirmar-reenvio" onclick="App.confirmarReenvioEmailMonitor('${item.id}')" style="background:#16a34a; color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:700; cursor:pointer;">📤 Enviar Agora</button>
+                </div>
+            </div>
+        `;
+        overlay.addEventListener('click', (e) => { if (e.target.id === 'modal-reenvio-email') overlay.remove(); });
+        document.body.appendChild(overlay);
+    },
+
+    confirmarReenvioEmailMonitor: async (id) => {
+        const novoEmail = (document.getElementById('input-reenvio-destino')?.value || '').trim();
+        const atualizarCadastro = Boolean(document.getElementById('chk-atualizar-email-aluno')?.checked);
+        const btn = document.getElementById('btn-confirmar-reenvio');
+        if (!novoEmail || !novoEmail.includes('@')) {
+            return App.showToast('Informe um e-mail válido.', 'warning');
+        }
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Reenviando...'; }
+
+        try {
+            const resp = await App.api(`/emails-monitor/${id}/reenviar`, 'POST', { novoEmail, atualizarCadastro });
+            if (resp && resp.success) {
+                document.getElementById('modal-reenvio-email')?.remove();
+                App.showToast(`✅ E-mail reenviado com sucesso para ${novoEmail}!`, 'success');
+                App.renderizarMonitorEmails();
+            } else {
+                App.showToast(resp?.error || 'Falha ao reenviar o e-mail.', 'error');
+                if (btn) { btn.disabled = false; btn.innerText = '📤 Enviar Agora'; }
+            }
+        } catch (e) {
+            App.showToast('Erro de comunicação ao reenviar.', 'error');
+            if (btn) { btn.disabled = false; btn.innerText = '📤 Enviar Agora'; }
         }
     }
 
