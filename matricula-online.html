@@ -47,7 +47,40 @@
             line-height: 1.5;
         }
         .contrato-box strong { color: #2c3e50; } 
-   
+        .contrato-box p, #corpoContratoLeitura p { margin: 0 0 10px 0; }
+        .contrato-box h1, .contrato-box h2, .contrato-box h3, .contrato-box h4,
+        #corpoContratoLeitura h1, #corpoContratoLeitura h2, #corpoContratoLeitura h3, #corpoContratoLeitura h4 {
+            color: #1e293b; border: none; padding: 0; margin: 14px 0 8px 0; line-height: 1.3; text-align: left;
+        }
+        .contrato-box ul, .contrato-box ol, #corpoContratoLeitura ul, #corpoContratoLeitura ol {
+            padding-left: 22px; margin: 8px 0 12px 0;
+        }
+        .contrato-box li, #corpoContratoLeitura li { margin-bottom: 4px; }
+        .contrato-box blockquote, #corpoContratoLeitura blockquote {
+            border-left: 3px solid #3498db; margin: 10px 0; padding: 6px 12px; background: #f1f5f9;
+        }
+        .contrato-box hr, #corpoContratoLeitura hr {
+            border: none; border-top: 1px solid #cbd5e1; margin: 14px 0;
+        }
+        .contrato-box table, #corpoContratoLeitura table {
+            width: 100%; border-collapse: collapse; margin: 14px 0; background: #ffffff;
+            font-size: 0.9em; text-align: left;
+        }
+        .contrato-box th, .contrato-box td, #corpoContratoLeitura th, #corpoContratoLeitura td {
+            border: 1px solid #94a3b8; padding: 7px 9px; vertical-align: top;
+        }
+        .contrato-box th, #corpoContratoLeitura th {
+            background: #f1f5f9; color: #0f172a; font-weight: bold;
+        }
+        .contrato-box .ql-align-center, #corpoContratoLeitura .ql-align-center { text-align: center; }
+        .contrato-box .ql-align-right, #corpoContratoLeitura .ql-align-right { text-align: right; }
+        .contrato-box .ql-align-justify, #corpoContratoLeitura .ql-align-justify { text-align: justify; }
+        @media (max-width: 768px) {
+            .contrato-box table, #corpoContratoLeitura table {
+                display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%;
+            }
+        }   
+
        /* CSS ATUALIZADO PARA O MODAL E O BOTÃO */
         #modalLeitura {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -486,8 +519,13 @@
         
         document.getElementById('previewContrato').innerHTML = DOMPurify.sanitize(texto, {
             USE_PROFILES: { html: true },
-            ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'div', 'span'],
-            ALLOWED_ATTR: ['style', 'class']
+            ALLOWED_TAGS: [
+                'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'sub', 'sup', 'hr',
+                'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                'ul', 'ol', 'li', 'div', 'span', 'blockquote',
+                'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th'
+            ],
+            ALLOWED_ATTR: ['style', 'class', 'colspan', 'rowspan', 'align']
         });
     }
 

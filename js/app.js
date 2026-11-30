@@ -141,9 +141,8 @@ Object.assign(App, {
             App.showToast(`⚠️ Ainda faltam sincronizar ${filaRestante.length} ações.`, 'warning');
         }
     },
-    // =========================================================
 
-    sanitizeHTML: (html) => {
+   sanitizeHTML: (html) => {
         if (!html) return '';
         if (typeof DOMPurify === 'undefined') {
             console.warn('DOMPurify não carregado. Usando escapeHTML como fallback.');
@@ -152,16 +151,16 @@ Object.assign(App, {
         return DOMPurify.sanitize(html, {
             USE_PROFILES: { html: true },
             ALLOWED_TAGS: [
-                'p', 'br', 'strong', 'b', 'em', 'i', 'u',
-                'h1', 'h2', 'h3', 'h4',
+                'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'sub', 'sup', 'hr',
+                'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
                 'ul', 'ol', 'li',
                 'div', 'span',
-                'table', 'thead', 'tbody', 'tr', 'td', 'th',
+                'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
                 'blockquote'
             ],
-            ALLOWED_ATTR: ['style', 'class']
+            ALLOWED_ATTR: ['style', 'class', 'colspan', 'rowspan', 'align']
         });
-    },    
+    },
 
     motorTempoRealLigado: false,
     calendarState: { month: new Date().getMonth(), year: new Date().getFullYear() },

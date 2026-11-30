@@ -129,7 +129,7 @@ Object.assign(App, {
                     </table>
                     
                     <h4 style="background: #f0f3f4; padding: 8px; border-left: 4px solid #e67e22; margin-bottom: 10px; font-size: 14px; color:#2c3e50; text-transform: uppercase;">📜 Termos do Contrato</h4>
-                    <div class="box-contrato-print" style="font-size:11px; text-align:justify; line-height:1.6; padding:10px; max-height:350px; overflow-y:auto; border: 1px solid #eee; background: #fafafa; border-radius: 4px; margin-bottom:20px;">
+                    <div class="box-contrato-print contrato-rich-content" style="font-size:11px; text-align:justify; line-height:1.6; padding:10px; max-height:350px; overflow-y:auto; border: 1px solid #eee; background: #fafafa; border-radius: 4px; margin-bottom:20px;">
                         ${corpoContrato}
                     </div>
                     
@@ -942,6 +942,15 @@ Object.assign(App, {
                     .header-escola h2 { margin: 0; color: #2c3e50; font-size: 24px; }
                     .header-escola p { margin: 5px 0 0 0; color: #7f8c8d; font-size: 14px; }
                     .box-contrato-print { max-height: none !important; overflow: visible !important; border: none !important; padding: 0 !important; background: transparent !important; }
+                     .box-contrato-print table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 11px; }
+                    .box-contrato-print th, .box-contrato-print td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; vertical-align: top; }
+                    .box-contrato-print th { background: #f1f5f9; font-weight: bold; color: #0f172a; }
+                    .box-contrato-print tr { page-break-inside: avoid; }
+                    .box-contrato-print ul, .box-contrato-print ol { padding-left: 20px; margin: 8px 0; }
+                    .box-contrato-print h1, .box-contrato-print h2, .box-contrato-print h3, .box-contrato-print h4 { color: #1e293b; margin: 12px 0 6px; }
+                    .box-contrato-print .ql-align-center { text-align: center; }
+                    .box-contrato-print .ql-align-right { text-align: right; }
+                    .box-contrato-print .ql-align-justify { text-align: justify; }
                     @media print { body { padding: 0; } @page { margin: 15mm; } }
                 </style>
             </head>
@@ -1220,7 +1229,7 @@ Object.assign(App, {
     atualizarPreviewConfigurador: () => {
         const preview = document.getElementById('preview-word-doc');
         if (!preview || !App.configTemp || !App.configTemp[App.abaAtiva]) return;
-
+        App.injetarEstilosContratoRico();
         const config = App.configTemp[App.abaAtiva];
         const isOnline = App.abaAtiva === 'online';
         const isMobile = App.previewModo === 'mobile';
@@ -1371,9 +1380,9 @@ Object.assign(App, {
                             ⚠️ Por favor, leia o Contrato de Adesão do Curso ${isOnline ? 'Online' : 'Presencial'} abaixo com muita atenção.
                         </p>
 
-                        <div style="background:#f9f9f9; border:1px solid #ccc; border-radius:6px; padding:15px; height:200px; overflow-y:auto; font-size:12px; color:#555; margin-top:16px; margin-bottom:12px; line-height:1.5; text-align:left;">
-                            ${contratoSanitizado}
-                        </div>
+                        <div class="contrato-rich-content" style="background:#f9f9f9; border:1px solid #ccc; border-radius:6px; padding:15px; height:220px; overflow-y:auto; font-size:12px; color:#555; margin-top:16px; margin-bottom:12px; line-height:1.5; text-align:left;">
+                          ${contratoSanitizado}
+                      </div>
 
                         <div style="font-size:12px; color:#666; margin-top:18px; display:flex; align-items:flex-start; gap:10px;">
                             <input type="checkbox" disabled style="width:auto; transform:scale(1.15); margin-top:2px;">
@@ -1512,38 +1521,434 @@ Object.assign(App, {
             }
         }
         else if (tipo === 'contrato') {
+            App.injetarEstilosContratoRico();
+            App._celulaTabelaAtiva = null;
+
             const modal = document.getElementById('modal-overlay');
-            if(modal) modal.style.display = 'flex';
-            document.getElementById('modal-titulo').innerText = `Editar Texto do Contrato (${App.abaAtiva === 'presencial' ? 'Presencial' : 'Online'})`;
+            if (modal) modal.style.display = 'flex';
+            document.getElementById('modal-titulo').innerText = `📑 Editar Contrato (${App.abaAtiva === 'presencial' ? 'Presencial' : 'Online'})`;
 
             document.getElementById('modal-form-content').innerHTML = `
-                <div id="editor-contrato-quill" style="height:350px; background:#fff; font-family:sans-serif; line-height:1.5;">${App.sanitizeHTML(config.textoContrato || '')}</div>
+                <div class="contrato-editor-wrap">
+                    <div class="contrato-editor-toolbar">
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('bold')" title="Negrito"><b>B</b></button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('italic')" title="Itálico"><i>I</i></button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('underline')" title="Sublinhado"><u>U</u></button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('strikeThrough')" title="Riscado"><s>S</s></button>
+
+                        <span class="ce-sep"></span>
+
+                        <select class="ce-select" onchange="App.aplicarBlocoContrato(this.value); this.value='';" title="Estilo do parágrafo">
+                            <option value="">Estilo ▾</option>
+                            <option value="P">Parágrafo normal</option>
+                            <option value="H2">Título Grande</option>
+                            <option value="H3">Subtítulo</option>
+                            <option value="H4">Cláusula / Seção</option>
+                        </select>
+
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('insertUnorderedList')" title="Lista com marcadores">• Lista</button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('insertOrderedList')" title="Lista numerada">1. Lista</button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('insertHorizontalRule')" title="Linha divisória">―</button>
+
+                        <span class="ce-sep"></span>
+
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('justifyLeft')" title="Alinhar à esquerda">⬅</button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('justifyCenter')" title="Centralizar">↔</button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('justifyRight')" title="Alinhar à direita">➡</button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('justifyFull')" title="Justificar">☰</button>
+
+                        <span class="ce-sep"></span>
+
+                        <button type="button" class="ce-btn ce-table-btn" onmousedown="event.preventDefault()" onclick="App.togglePainelNovaTabelaContrato()" title="Inserir nova tabela">📊 + Tabela</button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.acaoTabelaContrato('addRow')" title="Adicionar linha abaixo da célula atual">+Linha</button>
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.acaoTabelaContrato('addCol')" title="Adicionar coluna à direita">+Col</button>
+                        <button type="button" class="ce-btn ce-danger-btn" onmousedown="event.preventDefault()" onclick="App.acaoTabelaContrato('delRow')" title="Remover linha atual">-Linha</button>
+                        <button type="button" class="ce-btn ce-danger-btn" onmousedown="event.preventDefault()" onclick="App.acaoTabelaContrato('delCol')" title="Remover coluna atual">-Col</button>
+                        <button type="button" class="ce-btn ce-danger-btn" onmousedown="event.preventDefault()" onclick="App.acaoTabelaContrato('delTable')" title="Remover tabela inteira">🗑️ Tab</button>
+
+                        <span class="ce-sep"></span>
+
+                        <button type="button" class="ce-btn" onmousedown="event.preventDefault()" onclick="App.execCmdContrato('removeFormat')" title="Limpar formatação da seleção">🧹</button>
+                    </div>
+
+                    <div id="painel-nova-tabela-contrato" style="display:none; background:#eff6ff; border-bottom:1px solid #bfdbfe; padding:8px 10px; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px;">
+                        <b style="color:#1d4ed8;">📊 Criar Tabela:</b>
+                        <label style="display:inline-flex; align-items:center; gap:4px; margin:0;">Linhas: <input type="number" id="ce-tab-linhas" value="3" min="1" max="30" style="width:54px; padding:4px 6px; border:1px solid #93c5fd; border-radius:6px; font-weight:bold;"></label>
+                        <label style="display:inline-flex; align-items:center; gap:4px; margin:0;">Colunas: <input type="number" id="ce-tab-colunas" value="3" min="1" max="10" style="width:54px; padding:4px 6px; border:1px solid #93c5fd; border-radius:6px; font-weight:bold;"></label>
+                        <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer;"><input type="checkbox" id="ce-tab-cabecalho" checked style="width:auto; margin:0;"> Com cabeçalho</label>
+                        <button type="button" onclick="App.inserirTabelaNoEditorContrato()" style="background:#2563eb; color:#fff; border:none; padding:5px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">Inserir</button>
+                        <button type="button" onclick="document.getElementById('painel-nova-tabela-contrato').style.display='none'" style="background:#fff; color:#475569; border:1px solid #cbd5e1; padding:5px 10px; border-radius:6px; cursor:pointer;">Cancelar</button>
+                    </div>
+
+                    <div class="contrato-tags-bar">
+                        <span style="font-size:11px; color:#64748b; font-weight:700;">Campos automáticos:</span>
+                        <button type="button" class="ce-tag-pill" onmousedown="event.preventDefault()" onclick="App.inserirTagNoContrato('[NOME_ALUNO]')">+ Nome Aluno</button>
+                        <button type="button" class="ce-tag-pill" onmousedown="event.preventDefault()" onclick="App.inserirTagNoContrato('[CPF_ALUNO]')">+ CPF</button>
+                        <button type="button" class="ce-tag-pill" onmousedown="event.preventDefault()" onclick="App.inserirTagNoContrato('[RG_ALUNO]')">+ RG</button>
+                        <button type="button" class="ce-tag-pill" onmousedown="event.preventDefault()" onclick="App.inserirTagNoContrato('[NOME_RESPONSAVEL]')">+ Responsável</button>
+                        <button type="button" class="ce-tag-pill" onmousedown="event.preventDefault()" onclick="App.inserirTagNoContrato('[PLANO_CURSO]')">+ Curso/Plano</button>
+                    </div>
+
+                    <div id="editor-contrato-rico" class="contrato-rich-content" contenteditable="true" spellcheck="true">${App.sanitizeHTML(config.textoContrato || '')}</div>
+
+                    <div style="font-size:11.5px; color:#64748b; background:#f8fafc; padding:6px 10px; border-top:1px solid #e2e8f0;">
+                        💡 Você pode copiar e colar direto do Word, Google Docs, sites ou IA — <b>negrito, itálico, listas e tabelas</b> são preservados automaticamente.
+                    </div>
+                </div>
             `;
 
-            setTimeout(() => {
-                window.quillContrato = new Quill('#editor-contrato-quill', {
-                    theme: 'snow',
-                    modules: {
-                        toolbar: [
-                            ['bold', 'italic', 'underline'],
-                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                            [{ 'align': [] }],
-                            [{ 'size': ['small', false, 'large', 'huge'] }],
-                            ['clean']
-                        ]
+            const editorEl = document.getElementById('editor-contrato-rico');
+            if (editorEl) {
+                const rastrearCelula = () => {
+                    const sel = window.getSelection();
+                    if (!sel || sel.rangeCount === 0) return;
+                    const node = sel.anchorNode?.nodeType === 1 ? sel.anchorNode : sel.anchorNode?.parentElement;
+                    const cel = node?.closest?.('td, th');
+                    if (cel && editorEl.contains(cel)) App._celulaTabelaAtiva = cel;
+                };
+                editorEl.addEventListener('click', rastrearCelula);
+                editorEl.addEventListener('keyup', rastrearCelula);
+
+                // 📋 COLAGEM INTELIGENTE: Preserva negrito, itálico, sublinhado, listas, títulos e tabelas de qualquer origem
+                editorEl.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const cd = e.clipboardData || window.clipboardData;
+                    const htmlColado = cd ? cd.getData('text/html') : '';
+                    const textoPlano = cd ? cd.getData('text/plain') : '';
+
+                    let htmlLimpo = '';
+                    if (htmlColado && htmlColado.trim()) {
+                        htmlLimpo = App.limparHtmlColadoContrato(htmlColado);
+                    } else if (textoPlano) {
+                        htmlLimpo = App.converterTextoPlanoContratoParaHtml(textoPlano);
+                    }
+
+                    if (htmlLimpo) {
+                        editorEl.focus();
+                        document.execCommand('insertHTML', false, htmlLimpo);
                     }
                 });
-            }, 100);
+
+                setTimeout(() => editorEl.focus(), 80);
+            }
 
             const btnConfirm = document.querySelector('.btn-confirm');
-            btnConfirm.style.display = 'inline-flex';
-            btnConfirm.innerHTML = "Aplicar ao Preview";
-            btnConfirm.onclick = () => {
-                App.configTemp[App.abaAtiva].textoContrato = window.quillContrato.root.innerHTML;
-                App.atualizarPreviewConfigurador();
-                App.fecharModal();
-            };
+            if (btnConfirm) {
+                btnConfirm.style.display = 'inline-flex';
+                btnConfirm.innerHTML = '✔ Aplicar ao Preview';
+                btnConfirm.onclick = null;
+                btnConfirm.setAttribute('onclick', 'App.aplicarEdicaoContrato()');
+            }
         }
+    },
+
+    aplicarEdicaoContrato: () => {
+        const editorEl = document.getElementById('editor-contrato-rico');
+        if (editorEl && App.configTemp && App.configTemp[App.abaAtiva]) {
+            App.configTemp[App.abaAtiva].textoContrato = App.sanitizeHTML(editorEl.innerHTML);
+            App.atualizarPreviewConfigurador();
+        }
+        App.fecharModal();
+    },
+
+    injetarEstilosContratoRico: () => {
+        if (document.getElementById('ptt-contrato-rich-css')) return;
+        const st = document.createElement('style');
+        st.id = 'ptt-contrato-rich-css';
+        st.textContent = `
+            .contrato-editor-wrap { border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; }
+            .contrato-editor-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+            .contrato-tags-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 6px 8px; background: #ffffff; border-bottom: 1px solid #e2e8f0; }
+            .ce-btn { background: #fff; border: 1px solid #cbd5e1; color: #1e293b; height: 28px; min-width: 28px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+            .ce-btn:hover { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+            .ce-table-btn { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+            .ce-danger-btn { color: #dc2626; background: #fff5f5; border-color: #fecaca; }
+            .ce-danger-btn:hover { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
+            .ce-select { height: 28px; padding: 0 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; color: #1e293b; background: #fff; cursor: pointer; }
+            .ce-sep { width: 1px; height: 20px; background: #cbd5e1; margin: 0 3px; }
+            .ce-tag-pill { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+            .ce-tag-pill:hover { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; }
+            #editor-contrato-rico { min-height: 320px; max-height: 52vh; overflow-y: auto; padding: 14px 16px; outline: none; font-size: 14px; line-height: 1.6; color: #1e293b; background: #fff; text-align: left; }
+            .contrato-rich-content p { margin: 0 0 8px 0; }
+            .contrato-rich-content h1, .contrato-rich-content h2, .contrato-rich-content h3, .contrato-rich-content h4 { color: #0f172a; margin: 14px 0 6px 0; line-height: 1.3; }
+            .contrato-rich-content ul, .contrato-rich-content ol { padding-left: 22px; margin: 8px 0; }
+            .contrato-rich-content li { margin-bottom: 4px; }
+            .contrato-rich-content blockquote { border-left: 3px solid #3b82f6; margin: 10px 0; padding: 6px 12px; background: #f8fafc; color: #334155; }
+            .contrato-rich-content hr { border: none; border-top: 1px solid #cbd5e1; margin: 14px 0; }
+            .contrato-rich-content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.92em; background: #fff; }
+            .contrato-rich-content th, .contrato-rich-content td { border: 1px solid #94a3b8; padding: 7px 9px; text-align: left; vertical-align: top; min-width: 50px; }
+            .contrato-rich-content th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
+            .contrato-rich-content .ql-align-center { text-align: center; }
+            .contrato-rich-content .ql-align-right { text-align: right; }
+            .contrato-rich-content .ql-align-justify { text-align: justify; }
+            .contrato-rich-content .ql-size-small { font-size: 0.85em; }
+            .contrato-rich-content .ql-size-large { font-size: 1.25em; }
+            .contrato-rich-content .ql-size-huge { font-size: 1.55em; }
+        `;
+        document.head.appendChild(st);
+    },
+
+    execCmdContrato: (cmd, val = null) => {
+        const ed = document.getElementById('editor-contrato-rico');
+        if (!ed) return;
+        ed.focus();
+        document.execCommand(cmd, false, val);
+    },
+
+    aplicarBlocoContrato: (tag) => {
+        if (!tag) return;
+        const ed = document.getElementById('editor-contrato-rico');
+        if (!ed) return;
+        ed.focus();
+        document.execCommand('formatBlock', false, `<${tag}>`);
+    },
+
+    inserirTagNoContrato: (tagTexto) => {
+        const ed = document.getElementById('editor-contrato-rico');
+        if (!ed) return;
+        ed.focus();
+        document.execCommand('insertText', false, tagTexto);
+    },
+
+    togglePainelNovaTabelaContrato: () => {
+        const p = document.getElementById('painel-nova-tabela-contrato');
+        if (!p) return;
+        p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+    },
+
+    inserirTabelaNoEditorContrato: () => {
+        const ed = document.getElementById('editor-contrato-rico');
+        const p = document.getElementById('painel-nova-tabela-contrato');
+        if (!ed) return;
+
+        const linhas = Math.max(1, Math.min(30, parseInt(document.getElementById('ce-tab-linhas')?.value, 10) || 3));
+        const colunas = Math.max(1, Math.min(10, parseInt(document.getElementById('ce-tab-colunas')?.value, 10) || 3));
+        const comCabecalho = Boolean(document.getElementById('ce-tab-cabecalho')?.checked);
+
+        let html = '<table>';
+        let inicioCorpo = 0;
+        if (comCabecalho) {
+            html += '<thead><tr>';
+            for (let c = 1; c <= colunas; c++) html += `<th>Coluna ${c}</th>`;
+            html += '</tr></thead>';
+            inicioCorpo = 1;
+        }
+        html += '<tbody>';
+        const linhasCorpo = Math.max(1, linhas - inicioCorpo);
+        for (let r = 0; r < linhasCorpo; r++) {
+            html += '<tr>';
+            for (let c = 0; c < colunas; c++) html += '<td>&nbsp;</td>';
+            html += '</tr>';
+        }
+        html += '</tbody></table><p><br></p>';
+
+        if (p) p.style.display = 'none';
+        ed.focus();
+        document.execCommand('insertHTML', false, html);
+    },
+
+    acaoTabelaContrato: (acao) => {
+        const ed = document.getElementById('editor-contrato-rico');
+        if (!ed) return;
+        const sel = window.getSelection();
+        let node = sel && sel.rangeCount > 0 ? (sel.anchorNode?.nodeType === 1 ? sel.anchorNode : sel.anchorNode?.parentElement) : null;
+        let cel = (node && ed.contains(node)) ? node.closest('td, th') : null;
+        if (!cel && App._celulaTabelaAtiva && ed.contains(App._celulaTabelaAtiva)) cel = App._celulaTabelaAtiva;
+
+        if (!cel) {
+            return App.showToast('Clique dentro de uma célula da tabela primeiro.', 'info');
+        }
+        const tr = cel.closest('tr');
+        const table = cel.closest('table');
+        if (!tr || !table) return;
+
+        if (acao === 'delTable') {
+            table.remove();
+            App._celulaTabelaAtiva = null;
+            return;
+        }
+
+        if (acao === 'addRow') {
+            const novaTr = document.createElement('tr');
+            const qtdCols = Math.max(1, tr.cells.length);
+            for (let i = 0; i < qtdCols; i++) {
+                const td = document.createElement('td');
+                td.innerHTML = '&nbsp;';
+                novaTr.appendChild(td);
+            }
+            if (tr.parentElement && tr.parentElement.tagName === 'THEAD') {
+                const tbody = table.tBodies[0] || table.appendChild(document.createElement('tbody'));
+                tbody.insertBefore(novaTr, tbody.firstChild);
+            } else {
+                tr.insertAdjacentElement('afterend', novaTr);
+            }
+            App._celulaTabelaAtiva = novaTr.cells[0];
+        } else if (acao === 'delRow') {
+            if (table.rows.length <= 1) {
+                table.remove();
+                App._celulaTabelaAtiva = null;
+            } else {
+                tr.remove();
+                App._celulaTabelaAtiva = null;
+            }
+        } else if (acao === 'addCol') {
+            const colIdx = cel.cellIndex;
+            Array.from(table.rows).forEach(row => {
+                const ehHead = row.parentElement?.tagName === 'THEAD' || (row.cells[0]?.tagName === 'TH');
+                const novaCel = document.createElement(ehHead ? 'th' : 'td');
+                novaCel.innerHTML = ehHead ? 'Nova Coluna' : '&nbsp;';
+                const ref = row.cells[colIdx + 1] || null;
+                row.insertBefore(novaCel, ref);
+            });
+        } else if (acao === 'delCol') {
+            const colIdx = cel.cellIndex;
+            if (tr.cells.length <= 1) {
+                table.remove();
+                App._celulaTabelaAtiva = null;
+            } else {
+                Array.from(table.rows).forEach(row => {
+                    if (row.cells[colIdx]) row.cells[colIdx].remove();
+                });
+                App._celulaTabelaAtiva = null;
+            }
+        }
+    },
+
+    limparHtmlColadoContrato: (htmlBruto) => {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlBruto, 'text/html');
+
+            // Remove lixo invisível do Word, Google Docs e scripts
+            doc.querySelectorAll('script, style, meta, link, title, xml, iframe, object, embed, colgroup').forEach(el => el.remove());
+
+            // Corrige o wrapper <b style="font-weight:normal"> que o Google Docs injeta ao copiar
+            doc.querySelectorAll('b, strong').forEach(el => {
+                const fw = (el.style?.fontWeight || '').toLowerCase();
+                if (fw === 'normal' || fw === '400') {
+                    const frag = document.createDocumentFragment();
+                    while (el.firstChild) frag.appendChild(el.firstChild);
+                    el.replaceWith(frag);
+                }
+            });
+
+            // Converte spans com estilo do Word/Docs em tags semânticas (<strong>, <em>, <u>, <s>)
+            Array.from(doc.body.querySelectorAll('span, font')).reverse().forEach(el => {
+                const st = el.style || {};
+                const fw = (st.fontWeight || '').toLowerCase();
+                const isBold = fw === 'bold' || fw === 'bolder' || parseInt(fw, 10) >= 600;
+                const isItalic = (st.fontStyle || '').toLowerCase() === 'italic';
+                const td = (st.textDecorationLine || st.textDecoration || '').toLowerCase();
+                const isUnderline = td.includes('underline');
+                const isStrike = td.includes('line-through');
+
+                if (isBold || isItalic || isUnderline || isStrike) {
+                    let raiz = null;
+                    let interno = null;
+                    const envolver = (t) => {
+                        const n = document.createElement(t);
+                        if (!raiz) { raiz = n; interno = n; }
+                        else { interno.appendChild(n); interno = n; }
+                    };
+                    if (isBold) envolver('strong');
+                    if (isItalic) envolver('em');
+                    if (isUnderline) envolver('u');
+                    if (isStrike) envolver('s');
+                    while (el.firstChild) interno.appendChild(el.firstChild);
+                    el.replaceWith(raiz);
+                } else {
+                    const frag = document.createDocumentFragment();
+                    while (el.firstChild) frag.appendChild(el.firstChild);
+                    el.replaceWith(frag);
+                }
+            });
+
+            // Limpa estilos engessados (largura fixa de Word, fundo branco/cinza) mantendo alinhamento e mesclagem de células
+            doc.body.querySelectorAll('*').forEach(el => {
+                const tag = el.tagName.toLowerCase();
+                const alinhamento = (el.style?.textAlign || el.getAttribute('align') || '').toLowerCase();
+                const colspan = el.getAttribute('colspan');
+                const rowspan = el.getAttribute('rowspan');
+
+                Array.from(el.attributes).forEach(a => el.removeAttribute(a.name));
+
+                if (['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'li'].includes(tag) && ['left', 'center', 'right', 'justify'].includes(alinhamento)) {
+                    el.style.textAlign = alinhamento;
+                }
+                if ((tag === 'td' || tag === 'th') && colspan && parseInt(colspan, 10) > 1) {
+                    el.setAttribute('colspan', String(parseInt(colspan, 10)));
+                }
+                if ((tag === 'td' || tag === 'th') && rowspan && parseInt(rowspan, 10) > 1) {
+                    el.setAttribute('rowspan', String(parseInt(rowspan, 10)));
+                }
+            });
+
+            return App.sanitizeHTML(doc.body.innerHTML);
+        } catch (err) {
+            return App.sanitizeHTML(htmlBruto);
+        }
+    },
+
+    converterTextoPlanoContratoParaHtml: (texto) => {
+        const formatarInline = (str) => App.escapeHTML(str)
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/__(.+?)__/g, '<u>$1</u>')
+            .replace(/(^|[^\*])\*([^\*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+
+        const linhas = String(texto || '').replace(/\r/g, '').split('\n');
+        let html = '';
+        let i = 0;
+
+        while (i < linhas.length) {
+            const l = linhas[i];
+            const trim = l.trim();
+
+            if (!trim) { i++; continue; }
+
+            // Deteta tabela em Markdown (| Col A | Col B |)
+            if (trim.includes('|') && i + 1 < linhas.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(linhas[i + 1])) {
+                const parseRow = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+                const headers = parseRow(l);
+                html += '<table><thead><tr>' + headers.map(h => `<th>${formatarInline(h)}</th>`).join('') + '</tr></thead><tbody>';
+                i += 2;
+                while (i < linhas.length && linhas[i].trim().includes('|')) {
+                    const cols = parseRow(linhas[i]);
+                    html += '<tr>' + cols.map(c => `<td>${formatarInline(c)}</td>`).join('') + '</tr>';
+                    i++;
+                }
+                html += '</tbody></table>';
+                continue;
+            }
+
+            if (/^-{3,}$/.test(trim)) {
+                html += '<hr>';
+                i++;
+                continue;
+            }
+
+            const mHead = trim.match(/^(#{1,4})\s+(.+)$/);
+            if (mHead) {
+                const lvl = Math.min(4, mHead[1].length + 1);
+                html += `<h${lvl}>${formatarInline(mHead[2])}</h${lvl}>`;
+                i++;
+                continue;
+            }
+
+            if (/^[\-\*•]\s+/.test(trim)) {
+                html += '<ul>';
+                while (i < linhas.length && /^[\-\*•]\s+/.test(linhas[i].trim())) {
+                    html += `<li>${formatarInline(linhas[i].trim().replace(/^[\-\*•]\s+/, ''))}</li>`;
+                    i++;
+                }
+                html += '</ul>';
+                continue;
+            }
+
+            html += `<p>${formatarInline(trim)}</p>`;
+            i++;
+        }
+
+        return App.sanitizeHTML(html);
     },
 
     iniciarArraste: (e) => {
