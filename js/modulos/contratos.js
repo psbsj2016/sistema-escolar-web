@@ -53,6 +53,10 @@ Object.assign(App, {
             const planoCurso = contrato.planoCurso || "Não informado";
             const vencimento = contrato.diaVencimento || "Não informado";
             const horario = contrato.horarioPreferencia || "Não informado";        
+            const aceitoContratoTxt = contrato.aceitoContrato === 'Sim' ? '✅ Aceito integralmente' : '✅ Registrado';
+            const autorizoImagemTxt = contrato.autorizoImagemVoz === 'Sim'
+                ? '✅ Autorizado (opcional)'
+                : (contrato.autorizoImagemVoz === 'Não' ? '❌ Não autorizado' : 'Não informado');
 
             const responsavel = contrato.resp_nome || "O Próprio / Não informado";
             const respParentesco = contrato.resp_parentesco || "Não informado";
@@ -125,6 +129,10 @@ Object.assign(App, {
                             <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Curso Adquirido:</b> ${planoCurso}</td>
                             <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Dia de Vencimento:</b> ${vencimento}</td>
                             <td colspan="2" style="padding: 6px; border-bottom: 1px solid #eee; color: #27ae60;"><b>🕒 Horário de Preferência:</b> ${horario}</td>
+                        </tr>
+                            <tr>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>📜 Aceite do Contrato:</b> ${aceitoContratoTxt}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>📸 Uso de Imagem e Voz:</b> ${autorizoImagemTxt}</td>
                         </tr>
                     </table>
                     
@@ -1392,6 +1400,16 @@ Object.assign(App, {
                         <div style="font-size:12px; color:#666; margin-top:12px; display:flex; align-items:flex-start; gap:10px;">
                             <input type="checkbox" disabled style="width:auto; transform:scale(1.15); margin-top:2px;">
                             <span style="font-weight:bold; color:#2c3e50;">${isOnline ? 'Autorizo o envio de notificações, avisos e mensagens para o WhatsApp e E-mail cadastrados.*' : 'Autorizo o envio de notificações e mensagens para o WhatsApp e e-mail cadastrados.*'}</span>
+                        </div>
+                        
+                        <div style="font-size:12px; color:#1e293b; margin-top:12px; display:flex; align-items:flex-start; gap:10px; line-height:1.45;">
+                            <input type="checkbox" disabled style="width:auto; flex-shrink:0; transform:scale(1.15); margin-top:2px;">
+                            <span style="font-weight:bold;">Li, compreendi e aceito integralmente os termos do Contrato de Prestação de Serviços Educacionais da PTT Cursos. <span style="color:#dc2626;">(Obrigatório)*</span></span>
+                        </div>
+
+                        <div style="font-size:12px; color:#475569; margin-top:12px; display:flex; align-items:flex-start; gap:10px; background:#f8fafc; border:1px dashed #cbd5e1; padding:9px; border-radius:6px; line-height:1.45;">
+                            <input type="checkbox" disabled style="width:auto; flex-shrink:0; transform:scale(1.15); margin-top:2px;">
+                            <span>Autorizo, de forma livre e gratuita, o uso da minha imagem e voz (ou do menor sob minha responsabilidade legal) captadas em aula para fins de divulgação institucional e publicitária nos canais oficiais da PTT Cursos, ciente de que posso revogar esta autorização a qualquer momento. <b style="color:#2563eb;">(Opcional)</b></span>
                         </div>
 
                         <button type="button" style="width:100%; background:${corSec === '#3498db' ? '#27ae60' : corSec}; color:#ffffff; padding:15px; border:none; border-radius:6px; font-size:15.5px; font-weight:bold; cursor:default; margin-top:20px;">

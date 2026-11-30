@@ -9,7 +9,7 @@
     <style>body{color:#333;background-color:#f4f6f7;margin:0;padding:20px;font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif}.container{background:#fff;border-top:5px solid #3498db;border-radius:12px;max-width:700px;margin:0 auto;padding:30px;animation:.5s ease-in-out fadeIn;display:none;box-shadow:0 10px 25px #0000001a}@keyframes fadeIn{0%{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}.header{text-align:center;margin-bottom:30px}.header h2{color:#2c3e50;margin-bottom:5px}.header p{color:#7f8c8d;margin-top:0;font-size:14px}h3{color:#3498db;border-bottom:1px solid #eee;margin-top:30px;padding-bottom:10px}.grid-2{grid-template-columns:1fr 1fr;gap:15px;display:grid}.input-group{margin-bottom:15px}label{color:#555;margin-bottom:5px;font-size:13px;font-weight:700;display:block}input,select{box-sizing:border-box;border:1px solid #ccc;border-radius:6px;width:100%;padding:12px;font-size:14px}input:focus,select:focus{border-color:#3498db;outline:none}#box-responsavel{background:#fff3e0;border:1px dashed #e67e22;border-radius:8px;margin-top:20px;padding:20px;display:none}button{color:#fff;cursor:pointer;background:#27ae60;border:none;border-radius:6px;width:100%;margin-top:20px;padding:15px;font-size:16px;font-weight:700;transition:all .3s}button:hover{background:#219653}.termo{color:#666;gap:10px;margin-top:20px;font-size:12px;display:flex}.contrato-box{color:#555;background:#f9f9f9;border:1px solid #ccc;border-radius:6px;height:200px;margin-top:20px;margin-bottom:10px;padding:15px;font-size:12px;line-height:1.5;overflow-y:auto}.contrato-box strong{color:#2c3e50}.contrato-box p,#corpoContratoLeitura p{margin:0 0 10px}.contrato-box h1,.contrato-box h2,.contrato-box h3,.contrato-box h4,#corpoContratoLeitura h1,#corpoContratoLeitura h2,#corpoContratoLeitura h3,#corpoContratoLeitura h4{color:#1e293b;text-align:left;border:none;margin:14px 0 8px;padding:0;line-height:1.3}.contrato-box ul,.contrato-box ol,#corpoContratoLeitura ul,#corpoContratoLeitura ol{margin:8px 0 12px;padding-left:22px}.contrato-box li,#corpoContratoLeitura li{margin-bottom:4px}.contrato-box blockquote,#corpoContratoLeitura blockquote{background:#f1f5f9;border-left:3px solid #3498db;margin:10px 0;padding:6px 12px}.contrato-box hr,#corpoContratoLeitura hr{border:none;border-top:1px solid #cbd5e1;margin:14px 0}.contrato-box table,#corpoContratoLeitura table{border-collapse:collapse;text-align:left;background:#fff;width:100%;margin:14px 0;font-size:.9em}.contrato-box th,.contrato-box td,#corpoContratoLeitura th,#corpoContratoLeitura td{vertical-align:top;border:1px solid #94a3b8;padding:7px 9px}.contrato-box th,#corpoContratoLeitura th{color:#0f172a;background:#f1f5f9;font-weight:700}.contrato-box .ql-align-center,#corpoContratoLeitura .ql-align-center{text-align:center}.contrato-box .ql-align-right,#corpoContratoLeitura .ql-align-right{text-align:right}.contrato-box .ql-align-justify,#corpoContratoLeitura .ql-align-justify{text-align:justify}@media (width<=768px){.contrato-box table,#corpoContratoLeitura table{-webkit-overflow-scrolling:touch;max-width:100%;display:block;overflow-x:auto}}#modalLeitura{z-index:9999;box-sizing:border-box;background:#fff;width:100%;height:100%;padding:40px 20px;display:none;position:fixed;top:0;left:0;overflow:hidden auto}.texto-contrato-gigante{color:#2c3e50;text-align:justify;word-wrap:break-word;overflow-wrap:break-word;width:100%;max-width:800px;margin:0 auto;font-size:18px;line-height:1.6}.btn-fixo-leitura{color:#fff;cursor:pointer;text-align:center;white-space:normal;background:#27ae60;border:none;border-radius:50px;width:90%;max-width:400px;margin:40px auto 20px;padding:15px 20px;font-weight:700;line-height:1.4;display:block;box-shadow:0 5px 15px #0003}@media (width<=768px){#modalLeitura{padding:20px 15px}.texto-contrato-gigante{font-size:15px}}</style>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-  <meta name="app-build-version" content="1796060628346">
+  <meta name="app-build-version" content="1796064485057">
 <link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
 
@@ -149,6 +149,20 @@
 <div class="termo" style="margin-top: 12px;">
     <input type="checkbox" id="autorizo_comunicacao" required style="width: auto; transform: scale(1.2); margin-top: 2px;">
     <label for="autorizo_comunicacao" style="font-weight: bold; margin:0; color: #2c3e50; cursor: pointer;">Autorizo o envio de notificações, avisos e mensagens para o WhatsApp e E-mail cadastrados.*</label>
+</div>
+
+<div class="termo" style="margin-top: 12px; align-items: flex-start;">
+    <input type="checkbox" id="aceito_contrato" required style="width: auto; flex-shrink: 0; transform: scale(1.2); margin-top: 3px;">
+    <label for="aceito_contrato" style="font-weight: bold; margin:0; color: #1e293b; cursor: pointer; line-height: 1.45;">
+        Li, compreendi e aceito integralmente os termos do Contrato de Prestação de Serviços Educacionais da PTT Cursos. <span style="color:#dc2626;">(Obrigatório)*</span>
+    </label>
+</div>
+
+<div class="termo" style="margin-top: 12px; align-items: flex-start; background: #f8fafc; border: 1px dashed #cbd5e1; padding: 10px; border-radius: 6px;">
+    <input type="checkbox" id="autorizo_imagem_voz" style="width: auto; flex-shrink: 0; transform: scale(1.2); margin-top: 3px;">
+    <label for="autorizo_imagem_voz" style="font-weight: 600; margin:0; color: #475569; cursor: pointer; line-height: 1.45;">
+        Autorizo, de forma livre e gratuita, o uso da minha imagem e voz (ou do menor sob minha responsabilidade legal) captadas em aula para fins de divulgação institucional e publicitária nos canais oficiais da PTT Cursos, ciente de que posso revogar esta autorização a qualquer momento. <span style="color:#2563eb; font-weight:bold;">(Opcional)</span>
+    </label>
 </div>
 
         <button type="submit" id="btnSubmit">Revisar Dados e Concluir Matrícula</button>
@@ -440,6 +454,8 @@
                 <strong style="color:#27ae60;">Curso Escolhido:</strong> ${document.getElementById('plano_curso')?.value || '-'} <br>
                 <strong style="color:#27ae60;">Vencimento:</strong> Dia ${document.getElementById('dia_vencimento')?.value || '-'} <br>
                 <strong style="color:#27ae60;">Horário:</strong> ${document.getElementById('horarioPreferencia')?.value || '-'}
+                <br><strong style="color:#2c3e50;">Aceite do Contrato:</strong> ✅ Sim (Integral)<br>
+                <strong style="color:#2c3e50;">Uso de Imagem e Voz (Opcional):</strong> ${document.getElementById('autorizo_imagem_voz')?.checked ? '✅ Autorizado' : '❌ Não autorizado'}
             </div>
         `;
 

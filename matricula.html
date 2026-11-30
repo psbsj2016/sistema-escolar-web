@@ -272,6 +272,20 @@
     <label for="autorizo_comunicacao" style="font-weight: bold; margin:0; color: #2c3e50; cursor: pointer;">Autorizo o envio de notificações e mensagens para o WhatsApp e e-mail cadastrados.*</label>
 </div>
 
+<div class="termo" style="margin-top: 12px; align-items: flex-start;">
+    <input type="checkbox" id="aceito_contrato" required style="width: auto; flex-shrink: 0; transform: scale(1.2); margin-top: 3px;">
+    <label for="aceito_contrato" style="font-weight: bold; margin:0; color: #1e293b; cursor: pointer; line-height: 1.45;">
+        Li, compreendi e aceito integralmente os termos do Contrato de Prestação de Serviços Educacionais da PTT Cursos. <span style="color:#dc2626;">(Obrigatório)*</span>
+    </label>
+</div>
+
+<div class="termo" style="margin-top: 12px; align-items: flex-start; background: #f8fafc; border: 1px dashed #cbd5e1; padding: 10px; border-radius: 6px;">
+    <input type="checkbox" id="autorizo_imagem_voz" style="width: auto; flex-shrink: 0; transform: scale(1.2); margin-top: 3px;">
+    <label for="autorizo_imagem_voz" style="font-weight: 600; margin:0; color: #475569; cursor: pointer; line-height: 1.45;">
+        Autorizo, de forma livre e gratuita, o uso da minha imagem e voz (ou do menor sob minha responsabilidade legal) captadas em aula para fins de divulgação institucional e publicitária nos canais oficiais da PTT Cursos, ciente de que posso revogar esta autorização a qualquer momento. <span style="color:#2563eb; font-weight:bold;">(Opcional)</span>
+    </label>
+</div>
+
         <button type="submit" id="btnSubmit">Revisar Dados e Concluir Matrícula</button>
     </form>
 </div>
@@ -567,6 +581,8 @@ if ('serviceWorker' in navigator) {
                 <strong style="color:#27ae60;">Curso Escolhido:</strong> ${document.getElementById('plano_curso')?.value || '-'} <br>
                 <strong style="color:#27ae60;">Vencimento:</strong> Dia ${document.getElementById('dia_vencimento')?.value || '-'} <br>
                 <strong style="color:#27ae60;">Horário:</strong> ${document.getElementById('horarioPreferencia')?.value || '-'}
+                <br><strong style="color:#2c3e50;">Aceite do Contrato:</strong> ✅ Sim (Integral)<br>
+                <strong style="color:#2c3e50;">Uso de Imagem e Voz (Opcional):</strong> ${document.getElementById('autorizo_imagem_voz')?.checked ? '✅ Autorizado' : '❌ Não autorizado'}
             </div>
         `;
 
@@ -777,6 +793,8 @@ if ('serviceWorker' in navigator) {
             resp_cpf: document.getElementById('resp_cpf')?.value || '',
             resp_zap: document.getElementById('resp_zap')?.value || '',
             autorizoComunicacao: document.getElementById('autorizo_comunicacao')?.checked ? 'Sim' : 'Não',
+            aceitoContrato: document.getElementById('aceito_contrato')?.checked ? 'Sim' : 'Não',
+            autorizoImagemVoz: document.getElementById('autorizo_imagem_voz')?.checked ? 'Sim' : 'Não',
 
             conteudoHTML: document.getElementById('corpoContratoLeitura').innerHTML,
             codigoOtp: codigoOtp,
