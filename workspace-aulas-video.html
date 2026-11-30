@@ -1586,6 +1586,7 @@
     let catalogoVideos = [];
     let catalogoSequencias = [];
     let minhasTurmasNorm = [];
+    let meusIdsVinculados = [USER_ID, ALUNO_REF_ID].filter(Boolean).map(String);
     let historicoLivesCache = [];
     let assuntoFiltroAtual = 'TODOS';
     let videoAtualObj = null;
@@ -1667,7 +1668,7 @@
       if (IS_GESTOR_OU_PROF) return true;
       if (!item) return false;
       const convidados = Array.isArray(item.alunosConvidados) ? item.alunosConvidados.map(String) : [];
-      if ((USER_ID && convidados.includes(String(USER_ID))) || (ALUNO_REF_ID && convidados.includes(String(ALUNO_REF_ID)))) {
+      if (meusIdsVinculados.some(id => convidados.includes(id))) {
         return true;
       }
       const d = normalizarStr(item.destino || '');
@@ -2184,6 +2185,9 @@
         }
 
         minhasTurmasNorm = Array.isArray(data.minhasTurmas) ? data.minhasTurmas : [];
+        if (Array.isArray(data.meusIdsVinculados) && data.meusIdsVinculados.length > 0) {
+                    meusIdsVinculados = Array.from(new Set([...meusIdsVinculados, ...data.meusIdsVinculados.map(String)]));
+                     }
         catalogoVideos = Array.isArray(data.videos) ? data.videos : [];
         catalogoSequencias = Array.isArray(data.sequencias) ? data.sequencias : [];
         if (Array.isArray(data.historicoLives)) {
@@ -3181,7 +3185,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       if (IS_GESTOR_OU_PROF) return true;
       if (!live) return false;
       const lista = Array.isArray(live.alunosAutorizados) ? live.alunosAutorizados.map(String) : [];
-      return (USER_ID && lista.includes(String(USER_ID))) || (ALUNO_REF_ID && lista.includes(String(ALUNO_REF_ID)));
+      return meusIdsVinculados.some(id => lista.includes(id));
     }
 
     function atualizarBannerLive() {
@@ -3422,7 +3426,165 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       }
     }
  
-   // 🎤📷 SOLICITAÇÃO EXPLÍCITA DE MICROFONE E CÂMERA (SEMPRE NO CLIQUE DIRETO DO USUÁRIO)
+   // 🎤📷 MOTOR RESILIENTE DE PERMISSÃO E CAPTURA (CASCATA + TIMEOUT + DESBLOQUEIO FORA DO IFRAME)
+    let autorizandoMidiaAgora = false;
+
+    function estaEmNavegadorInternoApp() {
+      const ua = navigator.userAgent || '';
+      return /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|WhatsApp/i.test(ua);
+    }
+
+    function estaDentroDeIframe() {
+      try { return window.self !== window.top; } catch (e) { return true; }
+    }
+
+    function abrirLiveForaDoIframe() {
+      try {
+        const urlAtual = new URL(window.location.href);
+        if (liveAtivaObj && (liveAtivaObj.tokenCriptografado || liveAtivaObj.codigoSala)) {
+          urlAtual.searchParams.set('live', liveAtivaObj.tokenCriptografado || liveAtivaObj.codigoSala);
+        }
+        const novaAba = window.open(urlAtual.toString(), '_blank');
+        if (!novaAba && window.top) {
+          window.top.location.href = urlAtual.toString();
+        }
+      } catch (e) {
+        window.open(window.location.href, '_blank');
+      }
+    }
+
+    function capturarMidiaComTimeout(constraints, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        let finalizado = false;
+        const timer = setTimeout(() => {
+          if (!finalizado) {
+            finalizado = true;
+            const err = new Error('O navegador não respondeu ao pedido de permissão.');
+            err.name = 'TimeoutError';
+            reject(err);
+          }
+        }, timeoutMs);
+
+        navigator.mediaDevices.getUserMedia(constraints).then((stream) => {
+          if (finalizado) {
+            stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+            return;
+          }
+          finalizado = true;
+          clearTimeout(timer);
+          resolve(stream);
+        }).catch((err) => {
+          if (finalizado) return;
+          finalizado = true;
+          clearTimeout(timer);
+          reject(err);
+        });
+      });
+    }
+
+    function diagnosticarErroMidia(err) {
+      const nome = err?.name || 'Error';
+      if (!window.isSecureContext || nome === 'NotSupported') {
+        return {
+          motivo: 'NotSupported',
+          titulo: '⚠️ Navegador sem suporte nesta janela',
+          dicas: [
+            'Abra a aula diretamente no <b>Google Chrome</b> ou <b>Safari</b> atualizado.',
+            estaEmNavegadorInternoApp() ? 'Você parece estar no navegador interno de um app (WhatsApp/Instagram). Toque em <b>Abrir no Chrome/Safari</b>.' : 'Use o botão <b>Abrir Live em Nova Aba</b> abaixo.'
+          ]
+        };
+      }
+      if (nome === 'TimeoutError') {
+        return {
+          motivo: 'TimeoutError',
+          titulo: '⏳ O pedido de permissão não apareceu na tela',
+          dicas: [
+            'Alguns celulares escondem a janela de permissão quando a live abre dentro do painel.',
+            'Toque em <b>🪟 Abrir Live em Nova Aba</b> abaixo para liberar o microfone/câmara direto no navegador.'
+          ]
+        };
+      }
+      if (nome === 'NotReadableError' || nome === 'TrackStartError') {
+        return {
+          motivo: 'NotReadableError',
+          titulo: '🔌 Microfone ou Câmara ocupado por outro aplicativo',
+          dicas: [
+            'Feche outros apps ou abas que estejam usando o microfone/câmara (chamada do WhatsApp, Meet, Zoom, gravador).',
+            'Depois clique em <b>🔄 Tentar Novamente</b>.'
+          ]
+        };
+      }
+      if (nome === 'NotFoundError' || nome === 'DevicesNotFoundError') {
+        return {
+          motivo: 'NotFoundError',
+          titulo: '🎧 Nenhum microfone ou câmara detectado',
+          dicas: [
+            'Verifique se o fone/microfone está conectado corretamente ao aparelho.',
+            'Você pode usar <b>🎧 Entrar apenas ouvindo</b> abaixo para acompanhar a aula normalmente.'
+          ]
+        };
+      }
+      return {
+        motivo: nome,
+        titulo: '🚫 Acesso ao Microfone/Câmara bloqueado',
+        dicas: [
+          'Toque no ícone de <b>cadeado 🔒</b> ou <b>ajustes</b> ao lado do endereço do site lá em cima e permita <b>Microfone</b> e <b>Câmara</b>.',
+          estaDentroDeIframe() ? 'Se o aviso do navegador nem chegou a aparecer, toque em <b>🪟 Abrir Live em Nova Aba</b> abaixo.' : 'Depois toque em <b>🔄 Testar e Liberar Novamente</b>.'
+        ]
+      };
+    }
+
+    async function capturarStreamResiliente(modo = 'ambos') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const err = new Error('getUserMedia indisponível.');
+        err.name = 'NotSupported';
+        throw err;
+      }
+
+      const tentativas = [];
+      if (modo === 'ambos') {
+        tentativas.push(
+          { video: obterOpcoesVideoLocal(), audio: OPCOES_AUDIO_ANTI_ECO },
+          { video: { facingMode: 'user' }, audio: true },
+          { video: true, audio: true },
+          { video: false, audio: OPCOES_AUDIO_ANTI_ECO },
+          { video: false, audio: true }
+        );
+      } else if (modo === 'audio') {
+        tentativas.push(
+          { audio: OPCOES_AUDIO_ANTI_ECO, video: false },
+          { audio: true, video: false }
+        );
+      } else if (modo === 'video') {
+        tentativas.push(
+          { video: obterOpcoesVideoLocal(), audio: false },
+          { video: { facingMode: 'user' }, audio: false },
+          { video: true, audio: false }
+        );
+      }
+
+      let ultimoErro = null;
+      for (const constraints of tentativas) {
+        try {
+          const stream = await capturarMidiaComTimeout(constraints, 15000);
+          if (stream && stream.getTracks().length > 0) {
+            return stream;
+          }
+        } catch (err) {
+          ultimoErro = err;
+          // Se o usuário recusou explicitamente na tentativa só-áudio ou só-vídeo, não repete o mesmo pedido
+          if (modo !== 'ambos' && (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError' || err?.name === 'TimeoutError')) {
+            break;
+          }
+          // Se deu Timeout na primeira tentativa, interrompe para não travar o usuário por 60s
+          if (err?.name === 'TimeoutError') {
+            break;
+          }
+        }
+      }
+      throw ultimoErro || new Error('Não foi possível acessar microfone ou câmara.');
+    }
+
     async function preAutorizarMidiaNoClique(modo = 'ambos') {
       if (streamPreAutorizado) {
         streamPreAutorizado.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
@@ -3435,36 +3597,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         return { ok: true, temAudio: false, temVideo: false };
       }
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        return { ok: false, motivo: 'NotSupported', mensagem: 'Este navegador não suporta captura de microfone/câmara nesta conexão.' };
-      }
-
       try {
-        let streamObtido = null;
-        if (modo === 'ambos') {
-          try {
-            streamObtido = await navigator.mediaDevices.getUserMedia({
-              video: obterOpcoesVideoLocal(),
-              audio: OPCOES_AUDIO_ANTI_ECO
-            });
-          } catch (errAmbos) {
-            if (errAmbos && ['NotFoundError', 'DevicesNotFoundError', 'OverconstrainedError', 'NotReadableError'].includes(errAmbos.name)) {
-              streamObtido = await navigator.mediaDevices.getUserMedia({
-                audio: OPCOES_AUDIO_ANTI_ECO,
-                video: false
-              });
-            } else {
-              throw errAmbos;
-            }
-          }
-        } else {
-          streamObtido = await navigator.mediaDevices.getUserMedia({
-            audio: OPCOES_AUDIO_ANTI_ECO,
-            video: false
-          });
-        }
-
-        // Entra na sala com ambos desativados (sem eco), mas com a permissão real já garantida pelo navegador!
+        const streamObtido = await capturarStreamResiliente(modo);
         streamObtido.getAudioTracks().forEach(t => { t.enabled = false; });
         streamObtido.getVideoTracks().forEach(t => { t.enabled = false; });
         streamPreAutorizado = streamObtido;
@@ -3477,8 +3611,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       } catch (err) {
         return {
           ok: false,
-          motivo: err?.name || 'Error',
-          mensagem: err?.message || 'Permissão negada pelo navegador.'
+          erroObj: err,
+          diagnostico: diagnosticarErroMidia(err)
         };
       }
     }
@@ -3488,39 +3622,48 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       if (!stage) return;
       stage.dataset.salaMontada = `PERMISSAO_${codigoSala}`;
 
-      const avisoBloqueioHTML = erroAnterior ? `
-        <div style="background:rgba(225,29,72,0.16); border:1px solid #f43f5e; border-radius:12px; padding:14px; margin-bottom:16px; text-align:left; font-size:12.5px; color:#fecdd3; line-height:1.5;">
-          <div style="font-weight:800; color:#fda4af; margin-bottom:6px;">🚫 O navegador bloqueou o acesso ao Microfone/Câmara</div>
-          <div>1. Toque no ícone de <b>cadeado 🔒</b> ou <b>ajustes</b> ao lado do endereço do site lá em cima.</div>
-          <div>2. Em <b>Permissões</b>, mude <b>Microfone</b> e <b>Câmara</b> para <b>Permitir</b>.</div>
-          <div>3. Clique em <b>"🔄 Testar e Liberar Novamente"</b> abaixo.</div>
+      const diag = erroAnterior?.diagnostico || (erroAnterior ? diagnosticarErroMidia(erroAnterior) : null);
+      const avisoBloqueioHTML = diag ? `
+        <div style="background:rgba(225,29,72,0.16); border:1px solid #f43f5e; border-radius:12px; padding:14px; margin-bottom:14px; text-align:left; font-size:12.5px; color:#fecdd3; line-height:1.5;">
+          <div style="font-weight:800; color:#fda4af; margin-bottom:6px;">${diag.titulo}</div>
+          ${diag.dicas.map((d, i) => `<div>${i + 1}. ${d}</div>`).join('')}
         </div>
       ` : '';
 
+      const mostrarBotaoNovaAba = Boolean(diag || estaDentroDeIframe() || estaEmNavegadorInternoApp());
+      const btnNovaAbaHTML = mostrarBotaoNovaAba ? `
+        <button type="button" class="vc-btn" style="padding:11px 18px; font-size:13px; border-radius:12px; width:100%; background:#0f172a; color:#38bdf8; border:1px solid #38bdf8;" onclick="abrirLiveForaDoIframe()">
+          🪟 Abrir Live em Nova Aba (Se não aparecer o pedido)
+        </button>
+      ` : '';
+
       stage.innerHTML = `
-        <div style="width:100%; height:100%; display:flex; flex-direction:column; background:#050811; color:#fff; overflow-y:auto;">
+        <div style="width:100%; height:100%; display:flex; flex-direction:column; background:#050811; color:#fff; overflow-y:auto; -webkit-overflow-scrolling:touch;">
           <div style="padding:12px 18px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1e293b; flex-shrink:0;">
             <span style="color:#34d399; font-size:13px; font-weight:800;">🎤 Verificação de Microfone e Câmara</span>
             <button type="button" class="vc-btn danger" style="padding:6px 14px; font-size:12px;" onclick="alternarAba('catalogo')">↩ Voltar</button>
           </div>
-          <div style="text-align:center; padding:26px 20px; max-width:480px; margin:auto;">
-            <div style="width:74px; height:74px; border-radius:50%; background:rgba(29,125,250,0.16); border:2px solid #3b82f6; display:flex; align-items:center; justify-content:center; font-size:34px; margin:0 auto 14px auto;">🎤</div>
-            <h3 style="margin:0 0 8px 0; font-size:20px; font-weight:900;">${esc(tituloLive || 'Aula Ao Vivo')}</h3>
-            <p style="color:#cbd5e1; font-size:13.5px; line-height:1.5; margin:0 0 18px 0;">
-              Para falar com o professor e ouvir todos os colegas sem bloqueios, clique abaixo e toque em <b>Permitir</b> no aviso do navegador.<br>
-              <span style="font-size:12px; color:#93c5fd;">(Você entrará com microfone e câmara desligados — ligue só quando quiser falar.)</span>
-            </p>
-            ${avisoBloqueioHTML}
-            <div style="display:flex; flex-direction:column; gap:10px;">
-              <button type="button" id="btn-autorizar-ambos-live" class="vc-btn primary" style="padding:14px 20px; font-size:14.5px; border-radius:12px; width:100%;" onclick="confirmarPermissaoEEntrarLive('${esc(codigoSala)}', 'ambos', this)">
-                ${erroAnterior ? '🔄 Testar e Liberar Microfone + Câmara' : '🎤📷 Liberar Microfone e Câmara e Entrar'}
-              </button>
-              <button type="button" class="vc-btn" style="padding:12px 18px; font-size:13.5px; border-radius:12px; width:100%; background:#1e293b; color:#e2e8f0; border-color:#334155;" onclick="confirmarPermissaoEEntrarLive('${esc(codigoSala)}', 'audio', this)">
-                🎤 Liberar Apenas Microfone e Entrar
-              </button>
-              <button type="button" style="background:transparent; border:none; color:#94a3b8; font-size:12.5px; font-weight:700; cursor:pointer; padding:6px; text-decoration:underline;" onclick="confirmarPermissaoEEntrarLive('${esc(codigoSala)}', 'ouvinte', this)">
-                🎧 Entrar apenas ouvindo (sem microfone)
-              </button>
+          <div style="flex:1; display:flex; align-items:center; justify-content:center; padding:20px 16px 32px 16px;">
+            <div style="text-align:center; width:100%; max-width:480px;">
+              <div style="width:68px; height:68px; border-radius:50%; background:rgba(29,125,250,0.16); border:2px solid #3b82f6; display:flex; align-items:center; justify-content:center; font-size:32px; margin:0 auto 12px auto;">🎤</div>
+              <h3 style="margin:0 0 8px 0; font-size:19px; font-weight:900;">${esc(tituloLive || 'Aula Ao Vivo')}</h3>
+              <p style="color:#cbd5e1; font-size:13px; line-height:1.5; margin:0 0 16px 0;">
+                Toque abaixo e clique em <b>Permitir</b> no aviso do navegador.<br>
+                <span style="font-size:12px; color:#93c5fd;">(Você entra com microfone e câmara desligados — ligue só quando quiser falar.)</span>
+              </p>
+              ${avisoBloqueioHTML}
+              <div id="perm-actions-wrap" style="display:flex; flex-direction:column; gap:10px;">
+                <button type="button" id="btn-autorizar-ambos-live" class="vc-btn primary" style="padding:14px 18px; font-size:14px; border-radius:12px; width:100%;" onclick="confirmarPermissaoEEntrarLive('${esc(codigoSala)}', 'ambos', this)">
+                  ${diag ? '🔄 Tentar Novamente (Microfone + Câmara)' : '🎤📷 Liberar Microfone e Câmara e Entrar'}
+                </button>
+                <button type="button" class="vc-btn" style="padding:12px 18px; font-size:13.5px; border-radius:12px; width:100%; background:#1e293b; color:#e2e8f0; border-color:#334155;" onclick="confirmarPermissaoEEntrarLive('${esc(codigoSala)}', 'audio', this)">
+                  🎤 Liberar Apenas Microfone e Entrar
+                </button>
+                ${btnNovaAbaHTML}
+                <button type="button" class="vc-btn" style="padding:11px 16px; font-size:13px; border-radius:12px; width:100%; background:transparent; color:#94a3b8; border:1px dashed #475569;" onclick="confirmarPermissaoEEntrarLive('${esc(codigoSala)}', 'ouvinte', this)">
+                  🎧 Entrar apenas ouvindo (sem microfone)
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -3528,19 +3671,36 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
     }
 
     async function confirmarPermissaoEEntrarLive(codigoSala, modo, btnEl) {
+      if (autorizandoMidiaAgora) return;
+      autorizandoMidiaAgora = true;
+
+      const wrap = document.getElementById('perm-actions-wrap');
+      const botoes = wrap ? Array.from(wrap.querySelectorAll('button')) : [];
       const txtOrig = btnEl ? btnEl.innerText : '';
-      if (btnEl) { btnEl.disabled = true; btnEl.innerText = '⏳ Aguardando sua autorização no navegador...'; }
+      botoes.forEach(b => { b.disabled = true; b.style.opacity = '0.65'; });
+      if (btnEl) { btnEl.innerText = '⏳ Aguardando sua autorização...'; btnEl.style.opacity = '1'; }
 
-      const resp = await preAutorizarMidiaNoClique(modo);
-      if (!resp.ok) {
-        if (btnEl) { btnEl.disabled = false; btnEl.innerText = txtOrig; }
-        mostrarTelaPermissaoMidiaLive(codigoSala, liveAtivaObj?.titulo || 'Aula Ao Vivo', resp);
-        return;
+      try {
+        const resp = await preAutorizarMidiaNoClique(modo);
+        if (!resp.ok) {
+          mostrarTelaPermissaoMidiaLive(codigoSala, liveAtivaObj?.titulo || 'Aula Ao Vivo', resp);
+          return;
+        }
+
+        if (modo === 'ambos' && !resp.temVideo && resp.temAudio) {
+          mostrarToast('🎤 Microfone liberado! (Câmara indisponível neste momento — você pode tentar ligá-la dentro da sala.)', '#f59e0b');
+        }
+
+        const stage = document.getElementById('meet-stage-container');
+        if (stage) stage.dataset.salaMontada = '';
+        montarPalcoMeetAoVivo(codigoSala, liveAtivaObj?.titulo || 'Aula Ao Vivo');
+      } finally {
+        autorizandoMidiaAgora = false;
+        if (btnEl && document.body.contains(btnEl)) {
+          btnEl.innerText = txtOrig;
+          botoes.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+        }
       }
-
-      const stage = document.getElementById('meet-stage-container');
-      if (stage) stage.dataset.salaMontada = '';
-      montarPalcoMeetAoVivo(codigoSala, liveAtivaObj?.titulo || 'Aula Ao Vivo');
     }
 
   async function montarPalcoMeetAoVivo(codigoSala, tituloLive) {
@@ -3850,22 +4010,13 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       if (removidos === 0 && chaveAluno) {
         document.querySelectorAll(`[data-aluno-chave="${CSS.escape(chaveAluno)}"]`).forEach(el => el.remove());
       }
-      if (nomeLimpo) delete estadoMicsParticipantes[nomeLimpo];
-      if (idLimpo && maosLevantadasMap.has(idLimpo)) {
-        maosLevantadasMap.delete(idLimpo);
-        renderizarPainelMaosLevantadas();
-      } else if (chaveAluno) {
-        let removeuMao = false;
-        maosLevantadasMap.forEach((v, k) => {
-          if (normalizarStr(v.nome) === chaveAluno) { maosLevantadasMap.delete(k); removeuMao = true; }
-        });
-        if (removeuMao) renderizarPainelMaosLevantadas();
-      }
+      if (idLimpo) delete estadoMicsParticipantes[idLimpo];
+      else if (chaveAluno) delete estadoMicsParticipantes[chaveAluno];
 
       const summary = document.getElementById('webrtc-mics-summary');
       if (summary) {
-        const entradas = Object.entries(estadoMicsParticipantes);
-        summary.innerHTML = entradas.map(([nome, ativo]) => `
+        const entradas = Object.values(estadoMicsParticipantes);
+        summary.innerHTML = entradas.map(({ nome, ativo }) => `
           <span style="background:${ativo ? 'rgba(16,185,129,0.18)' : 'rgba(225,29,72,0.18)'}; border:1px solid ${ativo ? '#10b981' : '#f43f5e'}; color:${ativo ? '#6ee7b7' : '#fda4af'}; padding:2px 8px; border-radius:99px; font-weight:800; display:inline-flex; align-items:center; gap:4px;">
             ${ativo ? '🎤' : '🔇'} ${esc(nome)}: ${ativo ? 'Ativo' : 'Silencioso'}
           </span>
@@ -4254,8 +4405,9 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const idLimpo = String(participantId || '').trim();
       const chaveNome = String(nomePessoa || '').trim();
 
+      const chaveResumo = idLimpo || normalizarStr(chaveNome);
       if (idLimpo) estadoMicsPorId[idLimpo] = ativo;
-      if (chaveNome) estadoMicsParticipantes[chaveNome] = ativo;
+      if (chaveResumo) estadoMicsParticipantes[chaveResumo] = { nome: chaveNome || 'Aluno', ativo };
 
       let badges = [];
       if (idLimpo) {
@@ -4274,12 +4426,12 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
       const summary = document.getElementById('webrtc-mics-summary');
       if (!summary) return;
-      const entradas = Object.entries(estadoMicsParticipantes);
+      const entradas = Object.values(estadoMicsParticipantes);
       if (entradas.length === 0) {
         summary.innerHTML = '';
         return;
       }
-      summary.innerHTML = entradas.map(([nome, st]) => `
+      summary.innerHTML = entradas.map(({ nome, ativo: st }) => `
         <span style="background:${st ? 'rgba(16,185,129,0.18)' : 'rgba(225,29,72,0.18)'}; border:1px solid ${st ? '#10b981' : '#f43f5e'}; color:${st ? '#6ee7b7' : '#fda4af'}; padding:2px 8px; border-radius:99px; font-weight:800; display:inline-flex; align-items:center; gap:4px;">
           ${st ? '🎤' : '🔇'} ${esc(nome)}: ${st ? 'Ativo' : 'Silencioso'}
         </span>
@@ -5046,24 +5198,24 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
     })();
 
     // ⚙️ Configurações de Áudio (Anti-Eco e Anti-Microfonia) e Vídeo (Leve para vários alunos)
-    const OPCOES_AUDIO_ANTI_ECO = {
-      echoCancellation: { ideal: true },
-      noiseSuppression: { ideal: true },
-      autoGainControl: { ideal: true },
-      channelCount: { ideal: 1 }
+   const OPCOES_AUDIO_ANTI_ECO = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
     };
 
     function obterOpcoesVideoLocal() {
       if (IS_GESTOR_OU_PROF) {
         return ehDispositivoMobile()
-          ? { width: { ideal: 640, max: 960 }, height: { ideal: 360, max: 540 }, frameRate: { ideal: 20, max: 24 } }
-          : { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 24, max: 30 } };
+          ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20 } }
+          : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 } };
       }
-      // Alunos transmitem em resolução leve de miniatura para suportar vários participantes sem travar celulares
+      // Apenas valores ideais (sem teto max rígido que causa OverconstrainedError em celulares e webcams HD)
       return {
-        width: { ideal: 320, max: 480 },
-        height: { ideal: 240, max: 360 },
-        frameRate: { ideal: 15, max: 20 }
+        facingMode: 'user',
+        width: { ideal: 360 },
+        height: { ideal: 240 },
+        frameRate: { ideal: 15 }
       };
     }
 
@@ -5700,9 +5852,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
       if (!micAtivo && (!audioTrack || audioTrack._isFallbackTrack || audioTrack.readyState === 'ended')) {
         try {
-          const novoAudioStream = await navigator.mediaDevices.getUserMedia({
-            audio: OPCOES_AUDIO_ANTI_ECO
-          });
+          const novoAudioStream = await capturarStreamResiliente('audio');
           const novaTrilhaAudio = novoAudioStream.getAudioTracks()[0];
           if (novaTrilhaAudio) {
             if (audioTrack) {
@@ -5715,7 +5865,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
             precisouCapturar = true;
           }
         } catch (errPerm) {
-          mostrarToast('⚠️ Microfone bloqueado no navegador. Toque no cadeado 🔒 da barra de endereço e permita o Microfone.', '#f59e0b');
+          const diag = diagnosticarErroMidia(errPerm);
+          mostrarToast(`${diag.titulo} — verifique o cadeado 🔒 ou feche apps usando o microfone.`, '#f59e0b');
           return;
         }
       }
@@ -5723,7 +5874,6 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       micAtivo = !micAtivo;
       meuStreamLocal.getAudioTracks().forEach(t => { t.enabled = micAtivo; });
 
-      // Atualiza as ligações UMA única vez se a trilha real acabou de ser capturada ou se o sender ainda não a possui
       if (micAtivo && audioTrack && !audioTrack._isFallbackTrack) {
         const trilhaEnvio = (telaPartilhadaAudioTrackAtual && telaPartilhadaAudioTrackAtual.readyState === 'live')
           ? (criarFaixaAudioCombinadaTelaEMic(telaPartilhadaAudioTrackAtual) || audioTrack)
@@ -5737,8 +5887,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       transmitirMeuStatusMicrofone();
     }
 
-    // 📷 LIGAR / DESLIGAR CÂMARA (COM RESOLUÇÃO LEVE + TROCA GARANTIDA EM TODAS AS CONEXÕES!)
-   async function alternarMinhaCamara() {
+    // 📷 LIGAR / DESLIGAR CÂMARA (COM FALLBACK AUTOMÁTICO PARA QUALQUER CELULAR/WEBCAM)
+    async function alternarMinhaCamara() {
       if (!meuStreamLocal) {
         meuStreamLocal = new MediaStream();
         if (!streamTransmissaoAtual) streamTransmissaoAtual = meuStreamLocal;
@@ -5749,9 +5899,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
       if (!camAtiva && (!videoTrack || videoTrack._isFallbackTrack || videoTrack.readyState === 'ended')) {
         try {
-          const novoVideoStream = await navigator.mediaDevices.getUserMedia({
-            video: obterOpcoesVideoLocal()
-          });
+          const novoVideoStream = await capturarStreamResiliente('video');
           const novaTrilhaVideo = novoVideoStream.getVideoTracks()[0];
           if (novaTrilhaVideo) {
             if (videoTrack) {
@@ -5764,7 +5912,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
             precisouCapturar = true;
           }
         } catch (errPerm) {
-          mostrarToast('⚠️ Permissão de câmara negada no navegador. Autorize no ícone de cadeado da barra de endereço.', '#f59e0b');
+          const diag = diagnosticarErroMidia(errPerm);
+          mostrarToast(`${diag.titulo} — verifique o cadeado 🔒 ou se outro app está usando a câmara.`, '#f59e0b');
           return;
         }
       }
