@@ -128,7 +128,85 @@
                 font-size: 15px; 
             }
         }
- 
+         /* 🔍 Bloco de Revisão Organizado com Divisórias Discretas (Desktop e Celular) */
+        .revisao-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 28px;
+            text-align: left;
+        }
+        .revisao-box-titulo {
+            margin: 0 0 14px 0;
+            color: #2563eb;
+            font-size: 16px;
+            font-weight: 800;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .revisao-secao {
+            padding: 12px 0;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+        .revisao-secao:first-child { padding-top: 2px; }
+        .revisao-secao:last-child { border-bottom: none; padding-bottom: 0; }
+        .revisao-secao-titulo {
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            margin: 0 0 10px 0;
+        }
+        .revisao-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 16px;
+        }
+        .revisao-item {
+            font-size: 13.5px;
+            color: #1e293b;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .revisao-item.full { grid-column: 1 / -1; }
+        .revisao-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+        .revisao-valor {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .revisao-valor.destaque { color: #15803d; font-weight: 700; }
+        .revisao-responsavel {
+            background: #fff7ed;
+            border: 1px dashed #fb923c;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin: 12px 0;
+        }
+        .revisao-aceites-lista {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            font-size: 13px;
+            color: #334155;
+        }
+        @media (max-width: 600px) {
+            .revisao-box { padding: 14px; }
+            .revisao-grid { grid-template-columns: 1fr; gap: 8px; }
+            .revisao-item {
+                padding-bottom: 7px;
+                border-bottom: 1px solid #eef2f7;
+            }
+            .revisao-item:last-child { border-bottom: none; padding-bottom: 0; }
+        } 
+
     </style>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -295,13 +373,11 @@
     <div class="texto-contrato-gigante">
         <h2 style="text-align: center; border-bottom: 2px solid #eee; padding-bottom: 15px;">Revisão da Matrícula</h2>
         
-        <div style="background: #f8f9fa; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; margin-bottom: 30px;">
-            <h3 style="margin-top: 0; color: #3498db; font-size: 16px; margin-bottom: 15px;">🔍 Confirme os seus dados:</h3>
-            <div id="resumoDadosBox" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; font-size: 14px; color: #334155;">
-                </div>
+       <div class="revisao-box">
+            <h3 class="revisao-box-titulo">🔍 Confirme os seus dados:</h3>
+            <div id="resumoDadosBox"></div>
         </div>
 
-        <h3 style="text-align: center; color: #2c3e50; font-size: 18px; margin-top: 40px; margin-bottom: 20px;">Contrato de Prestação de Serviços</h3>
         <div id="corpoContratoLeitura" style="margin-bottom: 40px;"></div>
         
         <!-- 🔐 BLOCO DE AUTORIA E ASSINATURA ELETRÔNICA -->
@@ -557,41 +633,84 @@
         }
 
         // 🚀 NOVO: MONTA O RESUMO DOS DADOS AUTOMATICAMENTE
+        const esc = (v) => String(v || '').trim()
+            ? String(v).trim().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))
+            : '-';
+
         const rawDate = document.getElementById('nascimento')?.value || '';
         const dataBr = rawDate ? rawDate.split('-').reverse().join('/') : '-';
-        
-        let htmlResumo = `
-            <div><strong>Nome:</strong> ${document.getElementById('nome')?.value || '-'}</div>
-            <div><strong>CPF:</strong> ${document.getElementById('cpf')?.value || '-'}</div>
-            <div><strong>WhatsApp:</strong> ${document.getElementById('whatsapp')?.value || '-'}</div>
-            <div><strong>E-mail:</strong> ${document.getElementById('email')?.value || '-'}</div>
-            <div><strong>Data de Nasc.:</strong> ${dataBr}</div>
-            <div><strong>RG:</strong> ${document.getElementById('rg')?.value || '-'}</div>
-            
-            <div style="grid-column: 1 / -1; padding-top: 10px; border-top: 1px dashed #cbd5e1; margin-top: 5px;">
-                <strong>Endereço:</strong> ${document.getElementById('rua')?.value || '-'}, ${document.getElementById('numero')?.value || '-'} - ${document.getElementById('bairro')?.value || '-'}, ${document.getElementById('cidade')?.value || '-'}
-            </div>
-            
-            <div style="grid-column: 1 / -1; padding-top: 10px; border-top: 1px dashed #cbd5e1; margin-top: 5px;">
-                <strong style="color:#27ae60;">Curso Escolhido:</strong> ${document.getElementById('plano_curso')?.value || '-'} <br>
-                <strong style="color:#27ae60;">Vencimento:</strong> Dia ${document.getElementById('dia_vencimento')?.value || '-'} <br>
-                <strong style="color:#27ae60;">Horário:</strong> ${document.getElementById('horarioPreferencia')?.value || '-'}
-                <br><strong style="color:#2c3e50;">Aceite do Contrato:</strong> ✅ Sim (Integral)<br>
-                <strong style="color:#2c3e50;">Uso de Imagem e Voz (Opcional):</strong> ${document.getElementById('autorizo_imagem_voz')?.checked ? '✅ Autorizado' : '❌ Não autorizado'}
-            </div>
-        `;
+        const modRaw = document.querySelector('input[name="modalidade_escolhida"]')?.value || 'Presencial';
+        const modalidadeExibicao = modRaw === 'Online' ? 'Online (EAD)' : modRaw;
 
-        // Se o aluno for menor e preencheu o responsável, adicionamos com destaque!
+        const veracidadeOk = document.getElementById('aceito')?.checked;
+        const comunicacaoOk = document.getElementById('autorizo_comunicacao')?.checked;
+        const contratoOk = document.getElementById('aceito_contrato')?.checked;
+        const imagemVozOk = document.getElementById('autorizo_imagem_voz')?.checked;
+
         const boxResp = document.getElementById('box-responsavel');
+        let htmlResponsavel = '';
         if (boxResp && boxResp.style.display === 'block') {
-            htmlResumo += `
-                <div style="grid-column: 1 / -1; padding: 12px; background: #fff3e0; border: 1px dashed #e67e22; border-radius: 6px; margin-top: 10px;">
-                    <strong style="color:#d35400;">Responsável Legal:</strong> ${document.getElementById('resp_nome')?.value || '-'} (CPF: ${document.getElementById('resp_cpf')?.value || '-'})
+            htmlResponsavel = `
+                <div class="revisao-responsavel">
+                    <div class="revisao-secao-titulo" style="color:#c2410c;">👤 Responsável Legal</div>
+                    <div class="revisao-grid">
+                        <div class="revisao-item"><span class="revisao-label">Nome do Responsável</span><span class="revisao-valor">${esc(document.getElementById('resp_nome')?.value)}</span></div>
+                        <div class="revisao-item"><span class="revisao-label">Parentesco</span><span class="revisao-valor">${esc(document.getElementById('resp_parentesco')?.value)}</span></div>
+                        <div class="revisao-item"><span class="revisao-label">CPF do Responsável</span><span class="revisao-valor">${esc(document.getElementById('resp_cpf')?.value)}</span></div>
+                        <div class="revisao-item"><span class="revisao-label">WhatsApp do Responsável</span><span class="revisao-valor">${esc(document.getElementById('resp_zap')?.value)}</span></div>
+                    </div>
                 </div>
             `;
         }
 
-        // Injeta o resumo na tela
+        const htmlResumo = `
+            <div class="revisao-secao">
+                <div class="revisao-secao-titulo">1. Dados Pessoais</div>
+                <div class="revisao-grid">
+                    <div class="revisao-item"><span class="revisao-label">Nome Completo</span><span class="revisao-valor">${esc(document.getElementById('nome')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">CPF</span><span class="revisao-valor">${esc(document.getElementById('cpf')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">RG</span><span class="revisao-valor">${esc(document.getElementById('rg')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">Data de Nascimento</span><span class="revisao-valor">${esc(dataBr)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">Sexo</span><span class="revisao-valor">${esc(document.getElementById('sexo')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">Profissão / Ocupação</span><span class="revisao-valor">${esc(document.getElementById('profissao')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">WhatsApp</span><span class="revisao-valor">${esc(document.getElementById('whatsapp')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">E-mail</span><span class="revisao-valor">${esc(document.getElementById('email')?.value)}</span></div>
+                </div>
+            </div>
+
+            ${htmlResponsavel}
+
+            <div class="revisao-secao">
+                <div class="revisao-secao-titulo">2. Endereço</div>
+                <div class="revisao-grid">
+                    <div class="revisao-item full">
+                        <span class="revisao-label">Endereço Completo</span>
+                        <span class="revisao-valor">${esc(document.getElementById('rua')?.value)}, Nº ${esc(document.getElementById('numero')?.value)} — ${esc(document.getElementById('bairro')?.value)}, ${esc(document.getElementById('cidade')?.value)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="revisao-secao">
+                <div class="revisao-secao-titulo">3. Curso e Pagamento</div>
+                <div class="revisao-grid">
+                    <div class="revisao-item"><span class="revisao-label">Modalidade</span><span class="revisao-valor destaque">${esc(modalidadeExibicao)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">Curso Escolhido</span><span class="revisao-valor destaque">${esc(document.getElementById('plano_curso')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">Vencimento da Mensalidade</span><span class="revisao-valor">Dia ${esc(document.getElementById('dia_vencimento')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">Horário de Preferência</span><span class="revisao-valor">${esc(document.getElementById('horarioPreferencia')?.value)}</span></div>
+                </div>
+            </div>
+
+            <div class="revisao-secao">
+                <div class="revisao-secao-titulo">4. Declarações e Aceites</div>
+                <div class="revisao-aceites-lista">
+                    <div><strong>Veracidade das informações:</strong> ${veracidadeOk ? '✅ Confirmada' : '❌ Não marcada'}</div>
+                    <div><strong>Notificações (WhatsApp e E-mail):</strong> ${comunicacaoOk ? '✅ Autorizadas' : '❌ Não autorizadas'}</div>
+                    <div><strong>Aceite integral do contrato:</strong> ${contratoOk ? '✅ Aceito' : '❌ Não aceito'}</div>
+                    <div><strong>Uso de imagem e voz (opcional):</strong> ${imagemVozOk ? '✅ Autorizado' : '❌ Não autorizado'}</div>
+                </div>
+            </div>
+        `;
+
         document.getElementById('resumoDadosBox').innerHTML = htmlResumo;
 
         const textoContrato = document.getElementById('previewContrato').innerHTML;
