@@ -509,16 +509,47 @@ if ('serviceWorker' in navigator) {
             if(config.descHeader) document.getElementById('desc-matricula').innerText = config.descHeader;
 
             // Opções do Plano de Curso
-            if(config.opcoesPlano) {
-                const selectPlano = document.getElementById('plano_curso');
-                selectPlano.innerHTML = '<option value="">-- Selecione --</option>';
-                config.opcoesPlano.split(',').forEach(plano => {
-                    const option = document.createElement('option');
-                    option.value = plano.trim();
-                    option.innerText = plano.trim();
-                    selectPlano.appendChild(option);
+            const cursosCadastrados = Array.isArray(dados.cursos) ? dados.cursos : [];
+            const normalizarCurso = (str) => String(str || '')
+                .split(/\s*[—–-]\s*R\$/i)[0]
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+            const formatarValorBRL = (v) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            const selectPlano = document.getElementById('plano_curso');
+            selectPlano.innerHTML = '<option value="">-- Selecione --</option>';
+
+            let itensCurso = [];
+            if (Array.isArray(config.cursosIds) && config.cursosIds.length > 0 && cursosCadastrados.length > 0) {
+                itensCurso = config.cursosIds
+                    .map(cid => cursosCadastrados.find(c => String(c.id) === String(cid)))
+                    .filter(Boolean)
+                    .map(c => ({ id: c.id, nome: c.nome, valor: c.valor, temValor: true }));
+            } else if (config.opcoesPlano) {
+                itensCurso = String(config.opcoesPlano).split(',').map(p => p.trim()).filter(Boolean).map(nomeRaw => {
+                    const match = cursosCadastrados.find(c => normalizarCurso(c.nome) === normalizarCurso(nomeRaw));
+                    if (match) return { id: match.id, nome: match.nome, valor: match.valor, temValor: true };
+                    return { id: '', nome: nomeRaw, valor: null, temValor: false };
                 });
+            } else if (cursosCadastrados.length > 0) {
+                itensCurso = cursosCadastrados.map(c => ({ id: c.id, nome: c.nome, valor: c.valor, temValor: true }));
             }
+
+            itensCurso.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.nome;
+                option.dataset.cursoId = item.id || '';
+                if (item.temValor && item.valor !== null && !isNaN(Number(item.valor))) {
+                    option.dataset.valor = String(item.valor);
+                    option.innerText = `${item.nome} — ${formatarValorBRL(item.valor)}`;
+                } else {
+                    option.innerText = item.nome;
+                }
+                selectPlano.appendChild(option);
+            });
 
             // Opções de Dia de Vencimento
             if(config.opcoesVencimento) {
@@ -699,7 +730,7 @@ if ('serviceWorker' in navigator) {
                 <div class="revisao-secao-titulo">3. Curso e Pagamento</div>
                 <div class="revisao-grid">
                     <div class="revisao-item"><span class="revisao-label">Modalidade</span><span class="revisao-valor destaque">${esc(modalidadeExibicao)}</span></div>
-                    <div class="revisao-item"><span class="revisao-label">Curso Escolhido</span><span class="revisao-valor destaque">${esc(document.getElementById('plano_curso')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">Curso Escolhido</span><span class="revisao-valor destaque">${esc((() => { const s = document.getElementById('plano_curso'); return s && s.selectedIndex > 0 ? s.options[s.selectedIndex].text : s?.value; })())}</span></div>
                     <div class="revisao-item"><span class="revisao-label">Vencimento da Mensalidade</span><span class="revisao-valor">Dia ${esc(document.getElementById('dia_vencimento')?.value)}</span></div>
                     <div class="revisao-item"><span class="revisao-label">Horário de Preferência</span><span class="revisao-valor">${esc(document.getElementById('horarioPreferencia')?.value)}</span></div>
                 </div>
@@ -900,9 +931,10 @@ if ('serviceWorker' in navigator) {
             estado: document.getElementById('estado')?.value || '',
             pais: document.getElementById('pais')?.value || 'Brasil',
             
-            curso: document.getElementById('curso')?.value || '', 
-            turma: document.getElementById('turma')?.value || '', 
-            planoCurso: document.getElementById('plano_curso')?.value || '', 
+            curso: document.getElementById('plano_curso')?.value || '',
+            cursoId: (() => { const s = document.getElementById('plano_curso'); return s?.options[s.selectedIndex]?.dataset?.cursoId || ''; })(),
+            turma: document.getElementById('turma')?.value || '',
+            planoCurso: document.getElementById('plano_curso')?.value || '',
             diaVencimento: document.getElementById('dia_vencimento')?.value || '',
             
             horarioPreferencia: document.getElementById('horarioPreferencia')?.value || '', // 🚀 O novo campo a ser salvo!

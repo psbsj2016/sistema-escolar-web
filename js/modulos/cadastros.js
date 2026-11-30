@@ -14,7 +14,10 @@ const lerInput = (id) => {
 const lerNum = (id) => { 
     const el = document.getElementById(id); 
     if (!el || !el.value) return 0;
-    const val = parseFloat(el.value);
+    let s = String(el.value).trim();
+    if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (s.includes(',')) s = s.replace(',', '.');
+    const val = parseFloat(s);
     return isNaN(val) ? 0 : val;
 };
 
@@ -227,7 +230,7 @@ App.abrirModalCadastroModulo = async (tipo, id) => {
                 <div class="input-group">${UI.input('Nome do Curso *', 'cur-nome', dados.nome, 'Ex: Informática Essencial')}</div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
                     ${UI.input('Carga Horária (Horas)', 'cur-carga', dados.carga, 'Ex: 80', 'number')}
-                    ${UI.input('Valor Padrão (Mensalidade) R$', 'cur-valor', dados.valor || '0.00', '0.00', 'number')}
+                    ${UI.input('Valor Padrão (Mensalidade) R$', 'cur-valor', dados.valor !== undefined && dados.valor !== '' ? dados.valor : '', '0.00', 'number', 'step="0.01" min="0"')}
                 </div>
                 <div class="input-group"><label>Descrição Breve</label><textarea id="cur-desc" rows="3" style="width:100%; padding:10px; border-radius:5px; border:1px solid #ccc;">${dados.descricao || ''}</textarea></div>
             `;

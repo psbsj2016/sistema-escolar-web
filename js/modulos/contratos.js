@@ -128,7 +128,7 @@ Object.assign(App, {
                         <tr>
                             <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Curso Adquirido:</b> ${planoCurso}</td>
                             <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Dia de Vencimento:</b> ${vencimento}</td>
-                            <td colspan="2" style="padding: 6px; border-bottom: 1px solid #eee; color: #27ae60;"><b>🕒 Horário de Preferência:</b> ${horario}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee; color: #27ae60;"><b>Horário de Preferência:</b> ${horario}</td>
                         </tr>
                             <tr>
                             <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>📜 Aceite do Contrato:</b> ${aceitoContratoTxt}</td>
@@ -1157,7 +1157,12 @@ Object.assign(App, {
         area.innerHTML = '<p style="text-align:center; padding: 40px; color:#666;">A carregar o construtor da página de matrícula... ⏳</p>';
 
         try {
-            const escola = await App.api('/escola') || {};
+            const [escolaRes, cursosRes] = await Promise.all([
+                App.api('/escola'),
+                App.api('/cursos')
+            ]);
+            const escola = escolaRes || {};
+            App._cursosCadastrados = Array.isArray(cursosRes) ? cursosRes : [];
 
             const configPadrao = {
                 imagemHeader: 'https://placehold.co/1000x500?text=Sua+Imagem+de+Cabecalho',
@@ -1262,7 +1267,27 @@ Object.assign(App, {
             return `<option value="">-- Selecione --</option>` + itens.map(op => `<option>${App.escapeHTML(op)}</option>`).join('');
         };
 
-        const opcoesPlanoHTML = montarOpcoesSelect(config.opcoesPlano, isOnline ? 'Curso Online' : 'Curso Presencial');
+        const formatarValorBRL = (v) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const normNome = (s) => String(s || '').split(/\s*[—–-]\s*R\$/i)[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        const cursosDisp = Array.isArray(App._cursosCadastrados) ? App._cursosCadastrados : [];
+
+        let listaCursosPreview = [];
+        if (Array.isArray(config.cursosIds) && config.cursosIds.length > 0 && cursosDisp.length > 0) {
+            listaCursosPreview = config.cursosIds
+                .map(cid => cursosDisp.find(c => String(c.id) === String(cid)))
+                .filter(Boolean)
+                .map(c => `${c.nome} — ${formatarValorBRL(c.valor)}`);
+        } else if (config.opcoesPlano) {
+            listaCursosPreview = String(config.opcoesPlano).split(',').map(s => s.trim()).filter(Boolean).map(nomeItem => {
+                const match = cursosDisp.find(c => normNome(c.nome) === normNome(nomeItem));
+                return match ? `${match.nome} — ${formatarValorBRL(match.valor)}` : nomeItem;
+            });
+        } else if (cursosDisp.length > 0) {
+            listaCursosPreview = cursosDisp.map(c => `${c.nome} — ${formatarValorBRL(c.valor)}`);
+        }
+
+        const opcoesPlanoHTML = '<option value="">-- Selecione --</option>' +
+            listaCursosPreview.map(op => `<option>${App.escapeHTML(op)}</option>`).join('');
         const opcoesVencHTML = montarOpcoesSelect(config.opcoesVencimento, '08, 20');
         const opcoesHorarioHTML = montarOpcoesSelect(config.horarios, isOnline ? 'Manhã, Tarde, Noite, 100% Online' : 'Manhã, Tarde, Noite');
 
@@ -1427,7 +1452,7 @@ Object.assign(App, {
         `;
     },
 
-    editarConfig: (tipo) => {
+    editarConfig: async (tipo) => {
         const config = App.configTemp[App.abaAtiva];
 
         if (tipo === 'imagem') {
@@ -1517,13 +1542,53 @@ Object.assign(App, {
                     }
                 );
             }
-            else if (tipo === 'opcoes') {
+           else if (tipo === 'opcoes') {
+                // Recarrega os cursos do cadastro em tempo real para refletir qualquer alteração de valor
+                try {
+                    const cursosAtualizados = await App.api('/cursos');
+                    if (Array.isArray(cursosAtualizados)) App._cursosCadastrados = cursosAtualizados;
+                } catch (e) {}
+
+                const cursosCadastrados = Array.isArray(App._cursosCadastrados) ? App._cursosCadastrados : [];
+                const normNome = (s) => String(s || '').split(/\s*[—–-]\s*R\$/i)[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+                const idsSalvos = Array.isArray(config.cursosIds) ? config.cursosIds.map(String) : [];
+                const nomesSalvosNorm = String(config.opcoesPlano || '').split(',').map(normNome).filter(Boolean);
+
+                const htmlCursosCheck = cursosCadastrados.length > 0
+                    ? `
+                        <div style="max-height:175px; overflow-y:auto; border:1px solid #ced4da; border-radius:8px; padding:6px 10px; margin-top:6px; background:#f8fafc;">
+                            ${cursosCadastrados.map(c => {
+                                const marcado = idsSalvos.length > 0
+                                    ? idsSalvos.includes(String(c.id))
+                                    : (nomesSalvosNorm.length === 0 || nomesSalvosNorm.includes(normNome(c.nome)));
+                                const valFmt = `R$ ${Number(c.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                return `
+                                    <label style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 4px; border-bottom:1px solid #e2e8f0; cursor:pointer; font-size:13.5px; color:#1e293b;">
+                                        <span style="display:flex; align-items:center; gap:8px;">
+                                            <input type="checkbox" class="chk-curso-matricula" value="${App.escapeHTML(c.id)}" data-nome="${App.escapeHTML(c.nome)}" ${marcado ? 'checked' : ''} style="width:16px; height:16px; margin:0; cursor:pointer;">
+                                            <b>${App.escapeHTML(c.nome)}</b>
+                                        </span>
+                                        <span style="color:#15803d; font-weight:800; white-space:nowrap;">${valFmt}</span>
+                                    </label>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div style="font-size:11.5px; color:#64748b; margin-top:5px;">
+                            ✅ Os valores são puxados automaticamente do <b>Cadastro de Cursos</b> e atualizados no carnê do aluno.
+                        </div>
+                    `
+                    : `
+                        <div style="background:#fff7ed; border:1px dashed #fb923c; padding:10px; border-radius:8px; font-size:12px; color:#9a3412; margin-top:6px;">
+                            Nenhum curso cadastrado ainda em <b>Cadastros → Cursos</b>. Digite abaixo ou cadastre os cursos primeiro para sincronizar o valor automaticamente:
+                        </div>
+                        <input type="text" id="inputCursosFallback" class="modal-custom-input" placeholder="Ex: Inglês, Informática" value="${App.escapeHTML(config.opcoesPlano || '')}">
+                    `;
+
                 abrirModalBonito(
                     "⚙️ Dados Complementares",
                     `<div style="margin-bottom:16px;">
-                        <label class="modal-custom-label">Curso Adquirido</label><br>
-                        <span style="font-size:12px; color:#6c757d;">Separe as opções por vírgula</span>
-                        <input type="text" id="inputCursos" class="modal-custom-input" placeholder="Ex: Inglês, Informática" value="${App.escapeHTML(config.opcoesPlano || '')}">
+                        <label class="modal-custom-label">Cursos Disponíveis nesta Matrícula</label>
+                        ${htmlCursosCheck}
                      </div>
                      <div style="margin-bottom:16px;">
                         <label class="modal-custom-label">Dia de Vencimento</label><br>
@@ -1536,11 +1601,18 @@ Object.assign(App, {
                         <input type="text" id="inputHorarios" class="modal-custom-input" placeholder="Separe por vírgula" value="${App.escapeHTML(config.horarios || '')}">
                      </div>`,
                     (modal) => {
-                        App.configTemp[App.abaAtiva].opcoesPlano = modal.querySelector('#inputCursos').value;
+                        const checks = Array.from(modal.querySelectorAll('.chk-curso-matricula:checked'));
+                        if (cursosCadastrados.length > 0) {
+                            App.configTemp[App.abaAtiva].cursosIds = checks.map(chk => chk.value);
+                            App.configTemp[App.abaAtiva].opcoesPlano = checks.map(chk => chk.dataset.nome).join(', ');
+                        } else {
+                            App.configTemp[App.abaAtiva].cursosIds = [];
+                            App.configTemp[App.abaAtiva].opcoesPlano = modal.querySelector('#inputCursosFallback')?.value || '';
+                        }
                         App.configTemp[App.abaAtiva].opcoesVencimento = modal.querySelector('#inputDias').value;
                         App.configTemp[App.abaAtiva].horarios = modal.querySelector('#inputHorarios').value;
                         App.atualizarPreviewConfigurador();
-                    }
+                   }
                 );
             }
         }
