@@ -324,6 +324,8 @@
       // ✋ ESTADO DE INTERAÇÃO, ARRASTE, BORRACHA, MARCADOR E LASER
       let hoveredShape = null;
       let hoveredHandle = null; // 'resize' | 'move' | 'info_add' | 'info_edit'
+      let hoveredMapSlot = null;
+      let selectedShape = null;
       let isSpacePressed = false;
       let isPanningBoard = false;
       let panStartScreenPt = null;
@@ -438,10 +440,14 @@
           canvas.style.cursor = 'nwse-resize';
           return;
         }
-        if (['duplicate', 'info_add', 'info_remove', 'info_color', 'info_dup'].includes(hoveredHandle)) {
-                          canvas.style.cursor = 'pointer';
-                           return;
-                     }
+        if (['duplicate', 'info_add', 'info_remove', 'info_switch', 'info_color', 'info_eye', 'info_dup', 'info_bar', 'info_reveal'].includes(hoveredHandle)) {
+          canvas.style.cursor = 'pointer';
+          return;
+        }
+        if (hoveredMapSlot && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
+          canvas.style.cursor = 'text';
+          return;
+        }
         if (hoveredShape && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
           canvas.style.cursor = 'grab';
           return;
@@ -1022,6 +1028,35 @@
         return null;
       }
 
+      const PALETA_MULTICOLOR_MAPA = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5', '#db2777'];
+
+      function obterBotoesTopoMapa(item, baseW) {
+        const ehFlashcard = item && item.infoType === 'interativo';
+        const ehMulti = !!(item && item.multicolor);
+        const lista = [
+          { action: 'info_add', icon: '➕' },
+          { action: 'info_remove', icon: '➖' },
+          { action: 'info_switch', icon: '🔀' },
+          { action: 'info_color', icon: ehMulti ? '🌈' : '🎨' }
+        ];
+        if (ehFlashcard) {
+          lista.push({ action: 'info_eye', icon: item.hideAnswers ? '🙈' : '👁️' });
+        }
+        lista.push({ action: 'info_dup', icon: '📋' });
+
+        const btnW = 28;
+        const gap = 4;
+        const totalW = lista.length * btnW + (lista.length - 1) * gap;
+        const startX = baseW - totalW - 10;
+        return lista.map((bt, idx) => ({
+          ...bt,
+          x: startX + idx * (btnW + gap),
+          y: 8,
+          w: btnW,
+          h: 28
+        }));
+      }
+
       function calcularDimensoesInfografico(item) {
         const d = item.infoData || {};
         let baseW = 540;
@@ -1049,12 +1084,15 @@
           const linhas = Math.ceil(qtd / 3);
           baseH = Math.max(260, 74 + linhas * 150);
         } else if (t === 'relacional' || t === 'mm_aranha' || t === 'mm_ciclo' || t === 'mm_conceitos') {
-          baseW = 580;
-          baseH = 360;
+          // Expansão automática para 7+ ramos nunca encavalarem
+          const qtd = Math.max(4, (d.nodes || []).length || 4);
+          const extra = Math.max(0, qtd - 6);
+          baseW = Math.min(940, 580 + extra * 54);
+          baseH = Math.min(640, 360 + extra * 40);
         } else if (t === 'mm_arvore' || t === 'mm_organograma') {
           const qtd = (d.nodes || []).length || 4;
-          baseW = Math.max(560, qtd * 130);
-          baseH = 320;
+          baseW = Math.max(560, qtd * 134);
+          baseH = 325;
         } else if (t === 'interativo') {
           const qtd = (d.cards || []).length || 3;
           const linhas = Math.ceil(qtd / 3);
@@ -1070,22 +1108,34 @@
         const y = item.y || 80;
         const { w, h, scale } = calcularDimensoesInfografico(item);
         const cor = item.color || '#2563eb';
+        const ehMulti = !!item.multicolor;
+        const corRamo = (idx) => ehMulti ? PALETA_MULTICOLOR_MAPA[idx % PALETA_MULTICOLOR_MAPA.length] : cor;
         const d = item.infoData = item.infoData || {};
         const titulo = item.title || 'Mapa Mental';
         const t = item.infoType;
 
-        // Regista os campos editáveis sem poluir o JSON salvo no servidor (enumerable: false)
         const slots = [];
-        Object.defineProperty(item, '_editSlots', {
-          value: slots,
-          writable: true,
-          configurable: true,
-          enumerable: false
-        });
+        const hitZones = [];
+        Object.defineProperty(item, '_editSlots', { value: slots, writable: true, configurable: true, enumerable: false });
+        Object.defineProperty(item, '_hitZones', { value: hitZones, writable: true, configurable: true, enumerable: false });
 
         const desenharSlot = (key, textoExibir, sx, sy, sw, sh, opts, handlers) => {
           slots.push({ key, x: sx, y: sy, w: sw, h: sh, opts, ...handlers });
           const estaEditando = activeInlineMapEdit && activeInlineMapEdit.shape === item && activeInlineMapEdit.slotKey === key;
+          const estaEmHover = !estaEditando && !(role === 'aluno' && isReadonly) && hoveredMapSlot && hoveredMapSlot.shape === item && hoveredMapSlot.slotKey === key;
+
+          if (estaEmHover) {
+            c.save();
+            c.fillStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.16)' : 'rgba(37, 99, 235, 0.08)';
+            c.strokeStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.72)' : '#2563eb';
+            c.lineWidth = 1.2;
+            c.setLineDash([4, 3]);
+            roundRect(c, sx - 2, sy - 1, sw + 4, sh + 2, 6);
+            c.fill();
+            c.stroke();
+            c.restore();
+          }
+
           if (!estaEditando) {
             desenharTextoAjustado(c, textoExibir, sx, sy, sw, sh, opts);
           }
@@ -1103,40 +1153,44 @@
         c.fill();
         c.shadowColor = 'transparent';
         c.lineWidth = 2;
-        c.strokeStyle = cor;
+        c.strokeStyle = ehMulti ? '#6366f1' : cor;
         c.stroke();
 
-        // Cabeçalho colorido do Mapa
-        c.fillStyle = cor;
+        // Cabeçalho (cor sólida ou degradê no Modo Multicolorido)
+        if (ehMulti) {
+          const grad = c.createLinearGradient(0, 0, w, 0);
+          grad.addColorStop(0, '#2563eb');
+          grad.addColorStop(0.5, '#9333ea');
+          grad.addColorStop(1, '#db2777');
+          c.fillStyle = grad;
+        } else {
+          c.fillStyle = cor;
+        }
         roundRect(c, 0, 0, w, 44, 12);
         c.fill();
         c.fillRect(0, 28, w, 16);
 
-        // Título editável direto no cabeçalho
-        desenharSlot('title', titulo, 14, 4, w - 166, 36, {
+        const botoesTopo = obterBotoesTopoMapa(item, w);
+        const larguraTitulo = Math.max(120, (botoesTopo[0] ? botoesTopo[0].x : (w - 160)) - 22);
+
+        desenharSlot('title', titulo, 14, 4, larguraTitulo, 36, {
           weight: '800', maxFont: 15, minFont: 10, color: '#ffffff', align: 'left', vAlign: 'middle', darkBg: true
         }, {
           get: () => item.title || '',
           set: (val) => { item.title = val.trim() || 'Mapa Mental'; }
         });
 
-        // 4 Botões diretos no topo: ➕ Adicionar ramo | ➖ Remover último | 🎨 Cor | 📋 Duplicar
         if (!(role === 'aluno' && isReadonly)) {
-          const botoesTopo = [
-            { x: w - 142, icon: '➕' },
-            { x: w - 108, icon: '➖' },
-            { x: w - 74,  icon: '🎨' },
-            { x: w - 40,  icon: '📋' }
-          ];
           c.font = '800 13px "Segoe UI", sans-serif';
           c.textAlign = 'center';
           c.textBaseline = 'middle';
           botoesTopo.forEach(bt => {
-            c.fillStyle = 'rgba(255,255,255,0.22)';
-            roundRect(c, bt.x, 8, 30, 28, 7);
+            const ativoHover = hoveredShape === item && hoveredHandle === bt.action;
+            c.fillStyle = ativoHover ? 'rgba(255,255,255,0.40)' : 'rgba(255,255,255,0.22)';
+            roundRect(c, bt.x, bt.y, bt.w, bt.h, 7);
             c.fill();
             c.fillStyle = '#ffffff';
-            c.fillText(bt.icon, bt.x + 15, 22);
+            c.fillText(bt.icon, bt.x + bt.w / 2, bt.y + bt.h / 2);
           });
           c.textAlign = 'left';
         }
@@ -1151,6 +1205,7 @@
           itens.forEach((it, idx) => {
             const ry = bodyY + idx * rowH;
             const pct = Math.max(0, Math.min(100, Number(it.val) || 0));
+            const cItem = corRamo(idx);
 
             desenharSlot(`stat_label_${idx}`, it.label, 16, ry + 4, 145, rowH - 8, {
               weight: '700', maxFont: 13, minFont: 9.5, color: '#1e293b', align: 'left', vAlign: 'middle'
@@ -1163,13 +1218,22 @@
             const barX = 168;
             const barMaxW = w - 238;
             const barY = ry + (rowH - 22) / 2;
+            hitZones.push({ type: 'info_bar', idx, x: barX, y: barY - 6, w: barMaxW, h: 34 });
+
             c.fillStyle = '#e2e8f0';
             roundRect(c, barX, barY, barMaxW, 22, 11);
             c.fill();
             const barW = Math.max(14, (barMaxW * pct) / 100);
-            c.fillStyle = cor;
+            c.fillStyle = cItem;
             roundRect(c, barX, barY, barW, 22, 11);
             c.fill();
+
+            if (!(role === 'aluno' && isReadonly)) {
+              c.fillStyle = '#ffffff';
+              c.beginPath();
+              c.arc(barX + Math.min(barMaxW - 7, Math.max(7, barW - 7)), barY + 11, 5, 0, Math.PI * 2);
+              c.fill();
+            }
 
             desenharSlot(`stat_val_${idx}`, `${pct}%`, w - 62, ry + 4, 48, rowH - 8, {
               weight: '800', maxFont: 12.5, minFont: 10, color: '#0f172a', align: 'right', vAlign: 'middle'
@@ -1189,14 +1253,15 @@
           topicos.forEach((topico, idx) => {
             const ry = bodyY + idx * rowH;
             const boxH = rowH - 8;
+            const cItem = corRamo(idx);
             c.fillStyle = t === 'mm_texto' ? '#fefce8' : '#f8fafc';
             roundRect(c, 16, ry, w - 32, boxH, 10);
             c.fill();
-            c.strokeStyle = t === 'mm_texto' ? '#fde047' : '#cbd5e1';
+            c.strokeStyle = ehMulti ? cItem : (t === 'mm_texto' ? '#fde047' : '#cbd5e1');
             c.lineWidth = 1.5;
             c.stroke();
 
-            c.fillStyle = cor;
+            c.fillStyle = cItem;
             roundRect(c, 24, ry + (boxH - 24) / 2, 26, 24, 6);
             c.fill();
             c.fillStyle = '#ffffff';
@@ -1276,14 +1341,15 @@
             const sy = bodyY + r * rowH + 6;
             const boxW = stepW - 14;
             const boxH = rowH - 14;
+            const cItem = corRamo(idx);
             c.fillStyle = '#f8fafc';
             roundRect(c, sx + 4, sy, boxW, boxH, 10);
             c.fill();
-            c.strokeStyle = cor;
+            c.strokeStyle = cItem;
             c.lineWidth = 1.8;
             c.stroke();
 
-            c.fillStyle = cor;
+            c.fillStyle = cItem;
             c.beginPath();
             c.arc(sx + 4 + boxW / 2, sy + 20, 12, 0, Math.PI * 2);
             c.fill();
@@ -1302,7 +1368,7 @@
             });
 
             if (col < cols - 1 && idx < steps.length - 1) {
-              c.fillStyle = cor;
+              c.fillStyle = cItem;
               c.font = '900 15px "Segoe UI", sans-serif';
               c.textAlign = 'center';
               c.fillText('➔', sx + stepW - 3, sy + boxH / 2);
@@ -1312,7 +1378,7 @@
           if (!Array.isArray(d.events) || d.events.length === 0) d.events = [{ time: 'Past', label: 'Ação' }];
           const events = d.events;
           const midY = bodyY + bodyH / 2;
-          c.strokeStyle = cor;
+          c.strokeStyle = ehMulti ? '#6366f1' : cor;
           c.lineWidth = 3;
           c.beginPath();
           c.moveTo(26, midY);
@@ -1322,8 +1388,9 @@
           events.forEach((ev, idx) => {
             const cx = 26 + slotW * idx + slotW / 2;
             const acima = (idx % 2 === 0);
+            const cItem = corRamo(idx);
             c.fillStyle = '#ffffff';
-            c.strokeStyle = cor;
+            c.strokeStyle = cItem;
             c.lineWidth = 3;
             c.beginPath();
             c.arc(cx, midY, 8, 0, Math.PI * 2);
@@ -1337,7 +1404,7 @@
             const lblH = acima ? (midY - bodyY - 42) : (bodyH / 2 - 46);
 
             desenharSlot(`ev_time_${idx}`, ev.time, boxX, timeY, boxW, 24, {
-              weight: '800', maxFont: 13, minFont: 9.5, color: cor, align: 'center', vAlign: 'middle'
+              weight: '800', maxFont: 13, minFont: 9.5, color: cItem, align: 'center', vAlign: 'middle'
             }, {
               get: () => ev.time || '',
               set: (v) => { ev.time = v.trim() || 'Marco'; },
@@ -1366,11 +1433,12 @@
             const sy = bodyY + r * rowH + 8;
             const boxW = colW - 10;
             const boxH = rowH - 16;
+            const cItem = corRamo(idx);
             c.fillStyle = idx % 3 === 1 ? '#fef3c7' : (idx % 3 === 2 ? '#ecfdf5' : '#eff6ff');
             roundRect(c, sx + 4, sy, boxW, boxH, 12);
             c.fill();
-            c.strokeStyle = cor;
-            c.lineWidth = 1.5;
+            c.strokeStyle = cItem;
+            c.lineWidth = 1.6;
             c.stroke();
 
             desenharSlot(`st_place_${idx}`, st.place, sx + 12, sy + 8, boxW - 16, 30, {
@@ -1396,18 +1464,19 @@
           const centerText = d.center || titulo;
           const nodes = d.nodes;
           const total = Math.max(1, nodes.length);
-          const rx = w * 0.34;
-          const ry = bodyH * 0.35;
+          const rx = w * 0.36;
+          const ry = bodyH * 0.37;
 
+          // Curvas Bézier suaves conectando o núcleo central a cada ramo
           nodes.forEach((nd, idx) => {
             const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
             const nx = cx + Math.cos(ang) * rx;
             const ny = cy + Math.sin(ang) * ry;
-            c.strokeStyle = cor;
-            c.lineWidth = 2;
+            c.strokeStyle = corRamo(idx);
+            c.lineWidth = 2.4;
             c.beginPath();
             c.moveTo(cx, cy);
-            c.lineTo(nx, ny);
+            c.bezierCurveTo(cx + (nx - cx) * 0.48, cy, cx + (nx - cx) * 0.52, ny, nx, ny);
             c.stroke();
           });
 
@@ -1415,13 +1484,13 @@
             const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
             const nx = cx + Math.cos(ang) * rx;
             const ny = cy + Math.sin(ang) * ry;
-            const bw = 132;
-            const bh = 44;
+            const bw = total > 8 ? 116 : 132;
+            const bh = total > 8 ? 38 : 44;
             c.fillStyle = '#f8fafc';
             roundRect(c, nx - bw / 2, ny - bh / 2, bw, bh, 10);
             c.fill();
-            c.strokeStyle = cor;
-            c.lineWidth = 1.8;
+            c.strokeStyle = corRamo(idx);
+            c.lineWidth = 2;
             c.stroke();
 
             desenharSlot(`node_${idx}`, String(nd), nx - bw / 2 + 6, ny - bh / 2 + 4, bw - 12, bh - 8, {
@@ -1433,7 +1502,7 @@
             });
           });
 
-          c.fillStyle = cor;
+          c.fillStyle = ehMulti ? '#0f172a' : cor;
           roundRect(c, cx - 78, cy - 28, 156, 56, 28);
           c.fill();
           desenharSlot('center', centerText, cx - 70, cy - 22, 140, 44, {
@@ -1448,25 +1517,26 @@
           const cy = bodyY + bodyH / 2;
           const nodes = d.nodes;
           const total = Math.max(1, nodes.length);
-          const r = Math.min(w, bodyH) * 0.34;
+          const rx = w * 0.35;
+          const ry = bodyH * 0.36;
 
           c.strokeStyle = '#cbd5e1';
           c.lineWidth = 3;
           c.beginPath();
-          c.arc(cx, cy, r, 0, Math.PI * 2);
+          c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
           c.stroke();
 
           nodes.forEach((nd, idx) => {
             const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
-            const nx = cx + Math.cos(ang) * r;
-            const ny = cy + Math.sin(ang) * r;
-            const bw = 124;
-            const bh = 42;
+            const nx = cx + Math.cos(ang) * rx;
+            const ny = cy + Math.sin(ang) * ry;
+            const bw = total > 8 ? 114 : 128;
+            const bh = total > 8 ? 38 : 42;
             c.fillStyle = '#ffffff';
             roundRect(c, nx - bw / 2, ny - bh / 2, bw, bh, 12);
             c.fill();
-            c.strokeStyle = cor;
-            c.lineWidth = 2;
+            c.strokeStyle = corRamo(idx);
+            c.lineWidth = 2.2;
             c.stroke();
 
             desenharSlot(`node_${idx}`, `${idx + 1}. ${nd}`, nx - bw / 2 + 6, ny - bh / 2 + 4, bw - 12, bh - 8, {
@@ -1486,7 +1556,22 @@
           const rootH = 42;
           const rootX = (w - rootW) / 2;
 
-          c.fillStyle = cor;
+          const midY = topY + rootH + 28;
+          const childY = midY + 24;
+          const slotW = (w - 32) / Math.max(1, nodes.length);
+
+          // Curvas Bézier orgânicas saindo da raiz para cada ramo
+          nodes.forEach((nd, idx) => {
+            const cx = 16 + idx * slotW + slotW / 2;
+            c.strokeStyle = corRamo(idx);
+            c.lineWidth = 2.3;
+            c.beginPath();
+            c.moveTo(w / 2, topY + rootH);
+            c.bezierCurveTo(w / 2, midY + 4, cx, midY - 4, cx, childY);
+            c.stroke();
+          });
+
+          c.fillStyle = ehMulti ? '#0f172a' : cor;
           roundRect(c, rootX, topY, rootW, rootH, 10);
           c.fill();
           desenharSlot('center', rootText, rootX + 8, topY + 4, rootW - 16, rootH - 8, {
@@ -1496,33 +1581,15 @@
             set: (v) => { d.center = v.trim() || 'Raiz'; }
           });
 
-          const midY = topY + rootH + 28;
-          const childY = midY + 24;
-          const slotW = (w - 32) / Math.max(1, nodes.length);
-          c.strokeStyle = cor;
-          c.lineWidth = 2;
-          c.beginPath();
-          c.moveTo(w / 2, topY + rootH);
-          c.lineTo(w / 2, midY);
-          if (nodes.length > 1) {
-            c.moveTo(16 + slotW / 2, midY);
-            c.lineTo(w - 16 - slotW / 2, midY);
-          }
-          c.stroke();
-
           nodes.forEach((nd, idx) => {
             const cx = 16 + idx * slotW + slotW / 2;
-            c.beginPath();
-            c.moveTo(cx, midY);
-            c.lineTo(cx, childY);
-            c.stroke();
             const bw = Math.min(144, slotW - 10);
             const bh = bodyH - (childY - bodyY) - 14;
             c.fillStyle = '#f8fafc';
             roundRect(c, cx - bw / 2, childY, bw, bh, 10);
             c.fill();
-            c.strokeStyle = cor;
-            c.lineWidth = 1.6;
+            c.strokeStyle = corRamo(idx);
+            c.lineWidth = 1.8;
             c.stroke();
 
             desenharSlot(`node_${idx}`, String(nd), cx - bw / 2 + 6, childY + 6, bw - 12, bh - 12, {
@@ -1547,15 +1614,16 @@
             const cy = bodyY + r * rowH + 6;
             const bw = colW - 8;
             const bh = rowH - 12;
+            const cItem = corRamo(idx);
             c.fillStyle = '#f8fafc';
             roundRect(c, cx, cy, bw, bh, 10);
             c.fill();
-            c.strokeStyle = cor;
-            c.lineWidth = 1.6;
+            c.strokeStyle = cItem;
+            c.lineWidth = 1.8;
             c.stroke();
 
             desenharSlot(`card_front_${idx}`, `❓ ${cd.front || ''}`, cx + 8, cy + 6, bw - 16, bh * 0.42, {
-              weight: '800', maxFont: 12.5, minFont: 9, color: cor, align: 'center', vAlign: 'middle'
+              weight: '800', maxFont: 12.5, minFont: 9, color: cItem, align: 'center', vAlign: 'middle'
             }, {
               get: () => cd.front || '',
               set: (v) => { cd.front = v.trim() || 'Pergunta?'; },
@@ -1568,18 +1636,33 @@
             c.lineTo(cx + bw - 10, cy + bh * 0.48);
             c.stroke();
 
-            desenharSlot(`card_back_${idx}`, `💡 ${cd.back || ''}`, cx + 8, cy + bh * 0.52, bw - 16, bh * 0.42, {
-              weight: '600', maxFont: 12, minFont: 8.5, color: '#334155', align: 'center', vAlign: 'middle'
-            }, {
-              get: () => cd.back || '',
-              set: (v) => { cd.back = v.trim() || 'Resposta'; },
-              remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null
-            });
+            const ocultoAgora = !!item.hideAnswers && !cd.revealed;
+            if (ocultoAgora) {
+              const rx = cx + 10, ry = cy + bh * 0.54, rw = bw - 20, rh = Math.max(24, bh * 0.36);
+              c.fillStyle = '#e2e8f0';
+              roundRect(c, rx, ry, rw, rh, 8);
+              c.fill();
+              desenharTextoAjustado(
+                c,
+                (role === 'aluno' && isReadonly) ? '🔒 Resposta oculta' : '👁️ Revelar resposta',
+                rx + 4, ry + 2, rw - 8, rh - 4,
+                { weight: '800', maxFont: 11.5, minFont: 8.5, color: '#475569', align: 'center', vAlign: 'middle' }
+              );
+              hitZones.push({ type: 'info_reveal', idx, x: rx, y: ry, w: rw, h: rh });
+            } else {
+              desenharSlot(`card_back_${idx}`, `💡 ${cd.back || ''}`, cx + 8, cy + bh * 0.52, bw - 16, bh * 0.42, {
+                weight: '600', maxFont: 12, minFont: 8.5, color: '#334155', align: 'center', vAlign: 'middle'
+              }, {
+                get: () => cd.back || '',
+                set: (v) => { cd.back = v.trim() || 'Resposta'; },
+                remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null
+              });
+            }
           });
         }
 
         if (!(role === 'aluno' && isReadonly)) {
-          c.fillStyle = cor;
+          c.fillStyle = ehMulti ? '#6366f1' : cor;
           roundRect(c, w - 24, h - 24, 22, 22, 6);
           c.fill();
           c.fillStyle = '#ffffff';
@@ -2001,14 +2084,23 @@
             }
           }
 
-          if (s.tool === 'infographic') {
+         if (s.tool === 'infographic') {
             const localX = (pt.x - s.x) / (box.scale || 1);
             const localY = (pt.y - s.y) / (box.scale || 1);
-            if (localY >= 6 && localY <= 38) {
-              if (localX >= box.baseW - 144 && localX <= box.baseW - 110) return { shape: s, action: 'info_add', box };
-              if (localX >= box.baseW - 110 && localX <= box.baseW - 76)  return { shape: s, action: 'info_remove', box };
-              if (localX >= box.baseW - 76  && localX <= box.baseW - 42)  return { shape: s, action: 'info_color', box };
-              if (localX >= box.baseW - 42  && localX <= box.baseW - 8)   return { shape: s, action: 'info_dup', box };
+
+            const botoesTopo = obterBotoesTopoMapa(s, box.baseW);
+            for (const bt of botoesTopo) {
+              if (localX >= bt.x - 2 && localX <= bt.x + bt.w + 2 && localY >= bt.y - 2 && localY <= bt.y + bt.h + 2) {
+                return { shape: s, action: bt.action, box };
+              }
+            }
+
+            if (Array.isArray(s._hitZones)) {
+              for (const hz of s._hitZones) {
+                if (localX >= hz.x && localX <= hz.x + hz.w && localY >= hz.y && localY <= hz.y + hz.h) {
+                  return { shape: s, action: hz.type, zone: hz, localX, box };
+                }
+              }
             }
           }
 
@@ -2265,12 +2357,28 @@
               removerUltimoItemMapaMental(hit.shape);
               return;
             }
+            if (hit.action === 'info_switch') {
+              trocarFormatoMapaMental(hit.shape);
+              return;
+            }
             if (hit.action === 'info_color') {
               trocarCorMapaMental(hit.shape);
               return;
             }
+            if (hit.action === 'info_eye') {
+              alternarOcultarRespostasMapa(hit.shape);
+              return;
+            }
             if (hit.action === 'info_dup') {
               duplicarMapaMental(hit.shape);
+              return;
+            }
+            if (hit.action === 'info_bar' && hit.zone) {
+              ajustarBarraEstatisticaNoPonto(hit.shape, hit.zone, hit.localX);
+              return;
+            }
+            if (hit.action === 'info_reveal' && hit.zone) {
+              revelarCardFlashcard(hit.shape, hit.zone.idx);
               return;
             }
             if (hit.action === 'resize') {
@@ -2284,6 +2392,7 @@
               return;
             }
             if (hit.action === 'move') {
+              selectedShape = hit.shape;
               transformBeforeSnapshot = clonarShapes(shapes);
               movingShape = hit.shape;
               moveLastPt = pt;
@@ -2297,6 +2406,8 @@
             }
           }
         }
+
+        selectedShape = null;
 
         // 3. Ferramenta Texto: digita diretamente no ponto clicado da lousa
         if (currentTool === 'text') {
@@ -2490,14 +2601,22 @@
           }
 
           const hit = encontrarElementoNoPonto(pt);
-          const novoHover = hit ? hit.shape : null;
-          const novoHandle = hit ? hit.action : null;
-          if (novoHover !== hoveredShape || novoHandle !== hoveredHandle) {
-            hoveredShape = novoHover;
-            hoveredHandle = novoHandle;
-            atualizarCursorCanvas();
-            desenharQuadro();
-          }
+                          const novoHover = hit ? hit.shape : null;
+                          const novoHandle = hit ? hit.action : null;
+                          let novoSlotHover = null;
+                          if (hit && hit.shape && hit.shape.tool === 'infographic' && hit.action === 'move') {
+                         const sl = encontrarSlotNoMapa(hit.shape, pt);
+                        if (sl) novoSlotHover = { shape: hit.shape, slotKey: sl.key };
+                          }
+
+                       const mudouSlot = (novoSlotHover?.shape !== hoveredMapSlot?.shape) || (novoSlotHover?.slotKey !== hoveredMapSlot?.slotKey);
+                       if (novoHover !== hoveredShape || novoHandle !== hoveredHandle || mudouSlot) {
+                      hoveredShape = novoHover;
+                     hoveredHandle = novoHandle;
+                     hoveredMapSlot = novoSlotHover;
+                    atualizarCursorCanvas();
+                    desenharQuadro();
+                          }
         }
       });
 
@@ -2505,6 +2624,7 @@
         let precisaRedesenhar = false;
         if (eraserHoverPt) { eraserHoverPt = null; precisaRedesenhar = true; }
         if (highlighterHoverSnap) { highlighterHoverSnap = null; precisaRedesenhar = true; }
+        if (hoveredMapSlot) { hoveredMapSlot = null; precisaRedesenhar = true; }
         if (currentTool === 'laser' && laserHead) {
           laserHead = null;
           iniciarAnimacaoLaser();
@@ -3570,16 +3690,163 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         }
       }
 
+      const FORMATOS_MAPA_ORDEM = [
+        'mm_aranha', 'mm_arvore', 'mm_fluxo', 'mm_ciclo',
+        'informativo', 'linha_tempo', 'comparativo', 'estatistico',
+        'espaco_tempo', 'interativo'
+      ];
+
+      function extrairConteudoUniversalMapa(shape) {
+        const d = shape.infoData || {};
+        const t = shape.infoType;
+        const center = d.center || shape.title || 'Tema Central';
+        let pares = [];
+
+        if (t === 'comparativo') {
+          const a = Array.isArray(d.itemsA) ? d.itemsA : [];
+          const b = Array.isArray(d.itemsB) ? d.itemsB : [];
+          const max = Math.max(a.length, b.length);
+          for (let i = 0; i < max; i++) {
+            pares.push({ k: String(a[i] || `Item ${i + 1}`), v: String(b[i] || ''), pct: 75 });
+          }
+        } else if (t === 'estatistico') {
+          (d.items || []).forEach(it => {
+            pares.push({ k: String(it.label || 'Item'), v: `${it.val ?? 75}%`, pct: Number(it.val) || 75 });
+          });
+        } else if (t === 'linha_tempo' || t === 'mm_linha_tempo') {
+          (d.events || []).forEach(ev => {
+            pares.push({ k: String(ev.time || 'Marco'), v: String(ev.label || ''), pct: 75 });
+          });
+        } else if (t === 'espaco_tempo') {
+          (d.stages || []).forEach(st => {
+            pares.push({ k: String(st.place || 'Local'), v: String(st.desc || ''), pct: 75 });
+          });
+        } else if (t === 'interativo') {
+          (d.cards || []).forEach(cd => {
+            pares.push({ k: String(cd.front || 'Pergunta'), v: String(cd.back || ''), pct: 75 });
+          });
+        } else {
+          const lista = (t === 'processos' || t === 'mm_fluxo') ? (d.steps || [])
+            : (t === 'informativo' || t === 'mm_texto') ? (d.topics || [])
+            : (d.nodes || []);
+          lista.forEach((txt, i) => {
+            const s = String(txt || `Item ${i + 1}`);
+            const sep = s.indexOf(' — ');
+            if (sep > 0) {
+              pares.push({ k: s.slice(0, sep).trim(), v: s.slice(sep + 3).trim(), pct: 75 });
+            } else {
+              pares.push({ k: s, v: '', pct: 75 });
+            }
+          });
+        }
+
+        if (pares.length === 0) {
+          pares = [{ k: 'Item 1', v: '', pct: 80 }, { k: 'Item 2', v: '', pct: 75 }, { k: 'Item 3', v: '', pct: 85 }];
+        }
+        return { center, pares };
+      }
+
+      function trocarFormatoMapaMental(shape) {
+        if (!shape) return;
+        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+        registrarHistoricoUndo();
+
+        const mapaNormalizado = shape.infoType === 'relacional' || shape.infoType === 'mm_conceitos' ? 'mm_aranha'
+          : shape.infoType === 'mm_organograma' ? 'mm_arvore'
+          : shape.infoType === 'processos' ? 'mm_fluxo'
+          : shape.infoType === 'mm_linha_tempo' ? 'linha_tempo'
+          : shape.infoType === 'mm_texto' ? 'informativo'
+          : shape.infoType;
+
+        const idxAtual = FORMATOS_MAPA_ORDEM.indexOf(mapaNormalizado);
+        const novoTipo = FORMATOS_MAPA_ORDEM[(idxAtual + 1) % FORMATOS_MAPA_ORDEM.length];
+        const { center, pares } = extrairConteudoUniversalMapa(shape);
+        const textosSimples = pares.map(p => (p.v && !/^\d+%$/.test(p.v)) ? `${p.k} — ${p.v}` : p.k);
+
+        const novoData = { center };
+        if (novoTipo === 'comparativo') {
+          novoData.colA = shape.infoData?.colA || 'Lado A';
+          novoData.colB = shape.infoData?.colB || 'Lado B';
+          novoData.itemsA = pares.map(p => p.k);
+          novoData.itemsB = pares.map((p, i) => p.v || `Detalhe ${i + 1}`);
+        } else if (novoTipo === 'estatistico') {
+          novoData.items = pares.map((p, i) => ({ label: p.k, val: p.pct || Math.min(95, 65 + (i * 10) % 30) }));
+        } else if (novoTipo === 'linha_tempo') {
+          novoData.events = pares.map((p, i) => ({ time: p.v ? p.k : `Etapa ${i + 1}`, label: p.v || p.k }));
+        } else if (novoTipo === 'espaco_tempo') {
+          novoData.stages = pares.map(p => ({ place: p.k, desc: p.v || 'Exemplo de uso' }));
+        } else if (novoTipo === 'interativo') {
+          novoData.cards = pares.map(p => ({ front: p.k, back: p.v || 'Resposta...', revealed: false }));
+        } else if (novoTipo === 'mm_fluxo') {
+          novoData.steps = textosSimples;
+        } else if (novoTipo === 'informativo') {
+          novoData.topics = textosSimples;
+        } else {
+          novoData.nodes = textosSimples;
+        }
+
+        shape.infoType = novoTipo;
+        shape.infoData = novoData;
+        selectedShape = shape;
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+      }
+
       function trocarCorMapaMental(shape) {
         if (!shape) return;
         registrarHistoricoUndo();
         const atual = String(shape.color || '#2563eb').toLowerCase();
-        if (currentColor && !['#0f172a', '#ffffff'].includes(currentColor.toLowerCase()) && currentColor.toLowerCase() !== atual) {
+
+        // Se o professor escolheu uma cor específica na paleta principal, aplica direto
+        if (!shape.multicolor && currentColor && !['#0f172a', '#ffffff'].includes(currentColor.toLowerCase()) && currentColor.toLowerCase() !== atual) {
           shape.color = currentColor;
+          shape.multicolor = false;
+        } else if (!shape.multicolor && atual === '#2563eb') {
+          // 1º clique no 🎨 a partir do azul padrão já ativa o Modo Multicolorido (🌈)!
+          shape.multicolor = true;
+        } else if (shape.multicolor) {
+          shape.multicolor = false;
+          shape.color = CORES_MAPAS[1]; // passa para o roxo e segue o ciclo
         } else {
           const idx = CORES_MAPAS.findIndex(c => c.toLowerCase() === atual);
           shape.color = CORES_MAPAS[(idx + 1) % CORES_MAPAS.length];
         }
+
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+      }
+
+      function alternarOcultarRespostasMapa(shape) {
+        if (!shape || shape.infoType !== 'interativo') return;
+        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+        registrarHistoricoUndo();
+        shape.hideAnswers = !shape.hideAnswers;
+        const cards = shape.infoData?.cards || [];
+        cards.forEach(cd => { cd.revealed = !shape.hideAnswers; });
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+      }
+
+      function revelarCardFlashcard(shape, idx) {
+        const cards = shape?.infoData?.cards;
+        if (!Array.isArray(cards) || !cards[idx]) return;
+        registrarHistoricoUndo();
+        cards[idx].revealed = true;
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+      }
+
+      function ajustarBarraEstatisticaNoPonto(shape, zone, localX) {
+        const items = shape?.infoData?.items;
+        if (!Array.isArray(items) || !items[zone.idx]) return;
+        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+        registrarHistoricoUndo();
+        const pctBruto = ((localX - zone.x) / Math.max(1, zone.w)) * 100;
+        items[zone.idx].val = Math.max(0, Math.min(100, Math.round(pctBruto / 5) * 5));
         guardarEstadoNaTelaAtual();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
@@ -3595,13 +3862,14 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         copia.y = Math.round((shape.y || 80) + 28);
         shapes.push(copia);
         hoveredShape = copia;
+        selectedShape = copia;
         guardarEstadoNaTelaAtual();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
       }
 
-      // Eventos do Editor Inline do Mapa Mental
+      // Eventos do Editor Inline do Mapa Mental (com Tab / Shift+Tab contínuo!)
       document.getElementById('inline-map-ok').onclick = () => fecharEditorInlineMapa(true);
       document.getElementById('inline-map-cancel').onclick = () => fecharEditorInlineMapa(false);
       if (inlineMapDelBtn) {
@@ -3618,7 +3886,19 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         };
       }
       inlineMapInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Tab' && activeInlineMapEdit) {
+          e.preventDefault();
+          const shapeRef = activeInlineMapEdit.shape;
+          const keyAtual = activeInlineMapEdit.slotKey;
+          const dir = e.shiftKey ? -1 : 1;
+          fecharEditorInlineMapa(true);
+          const slots = Array.isArray(shapeRef?._editSlots) ? shapeRef._editSlots : [];
+          if (slots.length > 0) {
+            const idxAtual = slots.findIndex(sl => sl.key === keyAtual);
+            const proxIdx = idxAtual >= 0 ? (idxAtual + dir + slots.length) % slots.length : 0;
+            abrirEditorInlineMapa(shapeRef, slots[proxIdx]);
+          }
+        } else if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           fecharEditorInlineMapa(true);
         } else if (e.key === 'Escape') {
@@ -3849,7 +4129,32 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           e.preventDefault();
           executarRedo();
         }
-      });
+          } else if (e.key === 'Delete' && !(role === 'aluno' && isReadonly)) {
+              const alvoApagar = hoveredShape || selectedShape;
+              if (alvoApagar && shapes.includes(alvoApagar)) {
+              e.preventDefault();
+              const ehMapa = alvoApagar.tool === 'infographic';
+             abrirConfirmacaoBonita({
+              icone: '🗑️',
+              titulo: ehMapa ? 'Apagar este Mapa Mental?' : 'Apagar elemento selecionado?',
+              mensagem: ehMapa
+                ? `O mapa "${alvoApagar.title || 'Mapa Mental'}" será removido desta tela. Você poderá usar Ctrl+Z se mudar de ideia.`
+                : 'O elemento selecionado será removido desta tela. Você poderá usar Ctrl+Z se mudar de ideia.',
+              textoConfirmar: 'Sim, apagar',
+              onConfirm: () => {
+                registrarHistoricoUndo();
+                shapes = shapes.filter(s => s !== alvoApagar);
+                if (hoveredShape === alvoApagar) hoveredShape = null;
+                if (selectedShape === alvoApagar) selectedShape = null;
+                hoveredMapSlot = null;
+                guardarEstadoNaTelaAtual();
+                atualizarBarraNumeracaoTelas();
+                desenharQuadro();
+                agendarSalvamentoNuvem(30);
+              }
+            });
+          }
+   });
 
       window.addEventListener('keyup', (e) => {
         if (e.code === 'Space') {
