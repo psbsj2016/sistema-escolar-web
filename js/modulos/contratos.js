@@ -75,6 +75,17 @@ Object.assign(App, {
             // 4. Montar o HTML super otimizado e segmentado
             document.getElementById('modal-titulo').innerText = `Matrícula: ${nomeAluno}`;
             document.getElementById('modal-form-content').innerHTML = `
+                App._contratoAbertoAtual = {
+                id: contrato.id || idContrato,
+                email: contrato.email || '',
+                nome: nomeAluno,
+                alunoId: contrato.alunoId || ''
+            };
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                    <button type="button" onclick="App.abrirModalReenvioContratoCofre()" style="background:#16a34a; color:#fff; border:none; padding:9px 15px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 3px 8px rgba(22,163,74,0.25);">
+                        📧 Reenviar Contrato + Carnê por E-mail
+                    </button>
+                </div>
                 <div id="area-impressao-contrato" style="padding: 30px; border: 1px solid #ccc; background: #fff; position:relative; color: #333; font-family: Arial, sans-serif;">
                     
                     <div style="text-align:center; margin-bottom:20px; border-bottom:2px solid #2c3e50; padding-bottom:15px;">
@@ -2762,6 +2773,69 @@ Object.assign(App, {
         } catch (e) {
             App.showToast('Erro de comunicação ao reenviar.', 'error');
             if (btn) { btn.disabled = false; btn.innerText = '📤 Enviar Agora'; }
+        }
+    },
+
+abrirModalReenvioContratoCofre: () => {
+        const info = App._contratoAbertoAtual;
+        if (!info || !info.id) return;
+
+        document.getElementById('modal-reenvio-cofre')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'modal-reenvio-cofre';
+        overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.72); backdrop-filter:blur(4px); z-index:10080; display:flex; align-items:center; justify-content:center; padding:16px;';
+
+        overlay.innerHTML = `
+            <div style="background:#fff; width:100%; max-width:460px; border-radius:14px; padding:22px; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+                <h3 style="margin:0 0 8px 0; color:#0f172a; font-size:17px;">📧 Reenviar Contrato + Carnê</h3>
+                <p style="margin:0 0 14px 0; font-size:12.5px; color:#64748b; line-height:1.5;">
+                    Os PDFs oficiais de <b>${App.escapeHTML(info.nome)}</b> serão gerados e enviados agora. O envio também ficará registrado no Monitor de E-mails.
+                </p>
+
+                <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:5px;">E-mail de Destino:</label>
+                <input type="email" id="input-reenvio-cofre-email" value="${App.escapeHTML(info.email || '')}" placeholder="email@exemplo.com" style="width:100%; padding:11px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box; font-size:14px; margin-bottom:12px;">
+
+                ${info.alunoId ? `
+                    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#334155; cursor:pointer; margin-bottom:16px;">
+                        <input type="checkbox" id="chk-reenvio-cofre-atualizar" checked style="width:16px; height:16px; margin:0;">
+                        <span>Atualizar o e-mail na ficha do aluno caso tenha sido alterado</span>
+                    </label>
+                ` : ''}
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" onclick="document.getElementById('modal-reenvio-cofre')?.remove()" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer;">Cancelar</button>
+                    <button type="button" id="btn-confirmar-reenvio-cofre" onclick="App.confirmarReenvioContratoCofre()" style="background:#16a34a; color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:700; cursor:pointer;">📤 Enviar PDFs Agora</button>
+                </div>
+            </div>
+        `;
+        overlay.addEventListener('click', (e) => { if (e.target.id === 'modal-reenvio-cofre') overlay.remove(); });
+        document.body.appendChild(overlay);
+    },
+
+    confirmarReenvioContratoCofre: async () => {
+        const info = App._contratoAbertoAtual;
+        if (!info || !info.id) return;
+        const novoEmail = (document.getElementById('input-reenvio-cofre-email')?.value || '').trim();
+        const atualizarCadastro = Boolean(document.getElementById('chk-reenvio-cofre-atualizar')?.checked);
+        const btn = document.getElementById('btn-confirmar-reenvio-cofre');
+
+        if (!novoEmail || !novoEmail.includes('@')) {
+            return App.showToast('Informe um endereço de e-mail válido.', 'warning');
+        }
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Gerando PDFs e enviando...'; }
+
+        try {
+            const resp = await App.api(`/emails-monitor/contrato/${encodeURIComponent(info.id)}/reenviar`, 'POST', { novoEmail, atualizarCadastro });
+            if (resp && resp.success) {
+                document.getElementById('modal-reenvio-cofre')?.remove();
+                App.showToast(`✅ Contrato e Carnê reenviados para ${novoEmail}!`, 'success');
+            } else {
+                App.showToast(resp?.error || 'Falha ao reenviar documentos.', 'error');
+                if (btn) { btn.disabled = false; btn.innerText = '📤 Enviar PDFs Agora'; }
+            }
+        } catch (e) {
+            App.showToast('Erro de comunicação ao reenviar.', 'error');
+            if (btn) { btn.disabled = false; btn.innerText = '📤 Enviar PDFs Agora'; }
         }
     }
 

@@ -305,6 +305,43 @@
 
         <h3>2. Endereço Completo</h3>
         <div class="grid-2">
+            <div class="input-group">
+                <label>CEP <small id="cep-status" style="font-weight:normal; color:#2563eb;">(preenche automático)</small></label>
+                <input type="text" id="cep" placeholder="00000-000" maxlength="9" inputmode="numeric">
+            </div>
+            <div class="input-group">
+                <label>Estado (UF) *</label>
+                <select id="estado" required>
+                    <option value="">-- Selecione --</option>
+                    <option value="AC">AC - Acre</option>
+                    <option value="AL">AL - Alagoas</option>
+                    <option value="AP">AP - Amapá</option>
+                    <option value="AM">AM - Amazonas</option>
+                    <option value="BA">BA - Bahia</option>
+                    <option value="CE">CE - Ceará</option>
+                    <option value="DF">DF - Distrito Federal</option>
+                    <option value="ES">ES - Espírito Santo</option>
+                    <option value="GO">GO - Goiás</option>
+                    <option value="MA">MA - Maranhão</option>
+                    <option value="MT">MT - Mato Grosso</option>
+                    <option value="MS">MS - Mato Grosso do Sul</option>
+                    <option value="MG">MG - Minas Gerais</option>
+                    <option value="PA">PA - Pará</option>
+                    <option value="PB">PB - Paraíba</option>
+                    <option value="PR">PR - Paraná</option>
+                    <option value="PE">PE - Pernambuco</option>
+                    <option value="PI">PI - Piauí</option>
+                    <option value="RJ">RJ - Rio de Janeiro</option>
+                    <option value="RN">RN - Rio Grande do Norte</option>
+                    <option value="RS">RS - Rio Grande do Sul</option>
+                    <option value="RO">RO - Rondônia</option>
+                    <option value="RR">RR - Roraima</option>
+                    <option value="SC">SC - Santa Catarina</option>
+                    <option value="SP">SP - São Paulo</option>
+                    <option value="SE">SE - Sergipe</option>
+                    <option value="TO">TO - Tocantins</option>
+                </select>
+            </div>
             <div class="input-group"><label>Logradouro (Rua/Av) *</label><input type="text" id="rua" required></div>
             <div class="input-group"><label>Número *</label><input type="text" id="numero" required></div>
             <div class="input-group"><label>Bairro *</label><input type="text" id="bairro" required></div>
@@ -455,6 +492,78 @@
         }
     });
 
+    // 🛡️ MÁSCARAS AUTOMÁTICAS, VIACEP E VALIDAÇÃO REAL DE CPF
+    function mascaraCPF(v) {
+        return String(v || '').replace(/\D/g, '').slice(0, 11)
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    }
+
+    function mascaraWhatsApp(v) {
+        const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+        if (d.length <= 10) return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2');
+        return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+    }
+
+    function mascaraCEP(v) {
+        return String(v || '').replace(/\D/g, '').slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
+    }
+
+    function validarCPFReal(cpfStr) {
+        const cpf = String(cpfStr || '').replace(/\D/g, '');
+        if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+        let soma = 0;
+        for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i), 10) * (10 - i);
+        let resto = (soma * 10) % 11;
+        if (resto === 10 || resto === 11) resto = 0;
+        if (resto !== parseInt(cpf.charAt(9), 10)) return false;
+        soma = 0;
+        for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i), 10) * (11 - i);
+        resto = (soma * 10) % 11;
+        if (resto === 10 || resto === 11) resto = 0;
+        return resto === parseInt(cpf.charAt(10), 10);
+    }
+
+    ['cpf', 'resp_cpf'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => { el.value = mascaraCPF(el.value); });
+    });
+    ['whatsapp', 'resp_zap'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => { el.value = mascaraWhatsApp(el.value); });
+    });
+
+    const elCep = document.getElementById('cep');
+    if (elCep) {
+        elCep.addEventListener('input', async () => {
+            elCep.value = mascaraCEP(elCep.value);
+            const dig = elCep.value.replace(/\D/g, '');
+            const stCep = document.getElementById('cep-status');
+            if (dig.length === 8) {
+                if (stCep) { stCep.innerText = '(buscando...)'; stCep.style.color = '#2563eb'; }
+                try {
+                    const r = await fetch(`https://viacep.com.br/ws/${dig}/json/`);
+                    const d = await r.json();
+                    if (d && !d.erro) {
+                        if (d.logradouro) document.getElementById('rua').value = d.logradouro;
+                        if (d.bairro) document.getElementById('bairro').value = d.bairro;
+                        if (d.localidade) document.getElementById('cidade').value = d.localidade;
+                        if (d.uf) document.getElementById('estado').value = d.uf;
+                        if (stCep) { stCep.innerText = '(endereço encontrado ✅)'; stCep.style.color = '#15803d'; }
+                        document.getElementById('numero')?.focus();
+                    } else if (stCep) {
+                        stCep.innerText = '(CEP não encontrado)'; stCep.style.color = '#dc2626';
+                    }
+                } catch (err) {
+                    if (stCep) { stCep.innerText = '(preencha manualmente)'; stCep.style.color = '#64748b'; }
+                }
+            } else if (stCep) {
+                stCep.innerText = '(preenche automático)'; stCep.style.color = '#2563eb';
+            }
+        });
+    }
+
     // 1. Puxa as customizações da API (AGORA FOCADO NO EAD)
     async function carregarConfiguracoes() {
         if (!escolaId) {
@@ -573,15 +682,17 @@
                 selectHorario.appendChild(option);
             });
 
-            if(dados.corSecundaria) {
-                document.querySelector('.container').style.borderTopColor = dados.corSecundaria;
-                document.querySelectorAll('h3, button:not(.btn-fixo-leitura)').forEach(el => el.style.color = dados.corSecundaria || '#3498db');
-                document.getElementById('btnSubmit').style.backgroundColor = dados.corSecundaria;
+            const corTema = dados.corSecundaria || config.corSecundaria || '';
+            const urlLogo = dados.logoUrl || config.logoUrl || '';
+            if (corTema) {
+                document.querySelector('.container').style.borderTopColor = corTema;
+                document.querySelectorAll('h3, button:not(.btn-fixo-leitura)').forEach(el => el.style.color = corTema);
+                document.getElementById('btnSubmit').style.backgroundColor = corTema;
                 document.getElementById('btnSubmit').style.color = '#ffffff';
             }
-            if(dados.logoUrl) {
+            if (urlLogo && !urlLogo.includes('placehold')) {
                 const imgLogo = document.getElementById('logoEscola');
-                imgLogo.src = dados.logoUrl;
+                imgLogo.src = urlLogo;
                 imgLogo.style.display = 'block';
             }
             
@@ -663,6 +774,22 @@
             return;
         }
 
+         const cpfVal = document.getElementById('cpf')?.value || '';
+        if (!validarCPFReal(cpfVal)) {
+            Swal.fire({ icon: 'warning', title: 'CPF inválido', text: 'Verifique os 11 dígitos do seu CPF antes de continuar.' });
+            document.getElementById('cpf')?.focus();
+            return;
+        }
+        const boxRespCheck = document.getElementById('box-responsavel');
+        if (boxRespCheck && boxRespCheck.style.display === 'block') {
+            const respCpfVal = document.getElementById('resp_cpf')?.value || '';
+            if (!validarCPFReal(respCpfVal)) {
+                Swal.fire({ icon: 'warning', title: 'CPF do Responsável inválido', text: 'Verifique os 11 dígitos do CPF do responsável legal.' });
+                document.getElementById('resp_cpf')?.focus();
+                return;
+            }
+        }
+
         // 🚀 NOVO: MONTA O RESUMO DOS DADOS AUTOMATICAMENTE
         const esc = (v) => String(v || '').trim()
             ? String(v).trim().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))
@@ -716,7 +843,7 @@
                 <div class="revisao-grid">
                     <div class="revisao-item full">
                         <span class="revisao-label">Endereço Completo</span>
-                        <span class="revisao-valor">${esc(document.getElementById('rua')?.value)}, Nº ${esc(document.getElementById('numero')?.value)} — ${esc(document.getElementById('bairro')?.value)}, ${esc(document.getElementById('cidade')?.value)}</span>
+                        <span class="revisao-valor">${esc(document.getElementById('rua')?.value)}, Nº ${esc(document.getElementById('numero')?.value)} — ${esc(document.getElementById('bairro')?.value)}, ${esc(document.getElementById('cidade')?.value)}/${esc(document.getElementById('estado')?.value)}${document.getElementById('cep')?.value ? ' • CEP: ' + esc(document.getElementById('cep')?.value) : ''}</span>
                     </div>
                 </div>
             </div>
@@ -853,7 +980,30 @@
         return c.toDataURL('image/png');
     }
 
+    let otpCooldownTimer = null;
+    let otpCooldownSeg = 0;
+
+    function iniciarCooldownOTP(segundos = 60) {
+        const btn = document.getElementById('btn-enviar-otp');
+        clearInterval(otpCooldownTimer);
+        otpCooldownSeg = segundos;
+        if (!btn) return;
+        btn.disabled = true;
+        btn.innerText = `⏳ Aguarde ${otpCooldownSeg}s para reenviar`;
+        otpCooldownTimer = setInterval(() => {
+            otpCooldownSeg--;
+            if (otpCooldownSeg <= 0) {
+                clearInterval(otpCooldownTimer);
+                btn.disabled = false;
+                btn.innerText = '🔁 Reenviar Código';
+            } else {
+                btn.innerText = `⏳ Aguarde ${otpCooldownSeg}s para reenviar`;
+            }
+        }, 1000);
+    }
+
     async function enviarCodigoContratoOTP() {
+        if (otpCooldownSeg > 0) return;
         const email = (document.getElementById('email')?.value || '').trim();
         const nome = (document.getElementById('resp_nome')?.value || document.getElementById('nome')?.value || '').trim();
         const btn = document.getElementById('btn-enviar-otp');
@@ -862,8 +1012,10 @@
             Swal.fire({ icon: 'warning', title: 'E-mail obrigatório', text: 'Volte e preencha um e-mail válido para receber o código.' });
             return;
         }
-        btn.disabled = true; btn.innerText = '⏳ Enviando...';
+        btn.disabled = true;
+        btn.innerText = '⏳ Enviando...';
         st.innerText = '';
+        let enviadoComSucesso = false;
         try {
             const r = await fetch(`${API_BASE}/public/enviar-codigo-contrato`, {
                 method: 'POST',
@@ -872,8 +1024,10 @@
             });
             const d = await r.json();
             if (r.ok && d.success) {
+                enviadoComSucesso = true;
                 st.style.color = '#15803d';
                 st.innerHTML = '✅ <b>Código enviado!</b> Verifique sua caixa de entrada (ou spam) e digite os 6 dígitos acima.';
+                iniciarCooldownOTP(60);
             } else {
                 st.style.color = '#dc2626';
                 st.innerText = '⚠️ ' + (d.error || 'Falha ao enviar código.');
@@ -882,7 +1036,10 @@
             st.style.color = '#dc2626';
             st.innerText = '⚠️ Erro de conexão ao enviar código.';
         } finally {
-            btn.disabled = false; btn.innerText = '🔁 Reenviar Código';
+            if (!enviadoComSucesso) {
+                btn.disabled = false;
+                btn.innerText = '🔁 Reenviar Código';
+            }
         }
     }
 
@@ -917,6 +1074,7 @@
             sexo: document.getElementById('sexo')?.value || '',
             profissao: document.getElementById('profissao')?.value || '',
             
+            cep: document.getElementById('cep')?.value || '',
             rua: document.getElementById('rua')?.value || '',
             numero: document.getElementById('numero')?.value || '',
             bairro: document.getElementById('bairro')?.value || '',
