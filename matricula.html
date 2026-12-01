@@ -571,6 +571,16 @@
     const escolaId = urlParams.get('escola');
     const API_BASE = '/api';
     let escolaValida = false;
+    // ♿ Evita aviso de aria-hidden removendo o foco do elemento antes de abrir alertas SweetAlert2
+    if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+        const _swalFireOriginal = Swal.fire.bind(Swal);
+        Swal.fire = (...args) => {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            return _swalFireOriginal(...args);
+        };
+    }
  
     // Forçar a atualização do Service Worker sempre que carregar a página
 if ('serviceWorker' in navigator) {
@@ -1136,6 +1146,9 @@ if ('serviceWorker' in navigator) {
     }
 
     function fecharTelaTravaOTP() {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+        }
         const modal = document.getElementById('modalTravaOTP');
         if (modal) modal.style.display = 'none';
     }
