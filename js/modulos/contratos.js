@@ -582,6 +582,9 @@ Object.assign(App, {
                 <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:10px 14px; margin-bottom:16px;">
                     <span style="font-size:16px;">🔍</span>
                     <input type="text" id="busca-cofre-contratos" oninput="App.filtrarCofreContratos()" placeholder="Pesquisar por ID da Transação (CONT_...), Nome do Aluno, CPF ou Hash SHA-256..." style="flex:1; min-width:220px; border:none; outline:none; font-size:13.5px; color:#1e293b;">
+                     <button type="button" id="btn-sync-matriculas-cofre" onclick="App.sincronizarMatriculasSemContrato()" style="background:#16a34a; color:#ffffff; border:none; padding:8px 13px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;" title="Recupera matrículas recebidas que ficaram sem contrato no Cofre">
+                        🔄 Recuperar Pendentes
+                    </button>
                     <button type="button" onclick="App.abrirPainelConsultasValidacao()" style="background:#0f172a; color:#ffffff; border:none; padding:8px 13px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;">
                         🕵️ Consultas de Verificação
                     </button>
@@ -683,6 +686,30 @@ Object.assign(App, {
                 ${htmlEAD}
             </div>
         `;
+    },
+
+    sincronizarMatriculasSemContrato: async () => {
+        const btn = document.getElementById('btn-sync-matriculas-cofre');
+        const txtOrig = btn ? btn.innerText : '';
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Recuperando...'; }
+        try {
+            const resp = await App.api('/emails-monitor/sincronizar-matriculas-pendentes', 'POST', {});
+            if (resp && resp.success) {
+                if (resp.recuperados > 0) {
+                    App.showToast(`✅ ${resp.recuperados} matrícula(s) recuperada(s) no Cofre, Sininho e Monitor de E-mails!`, 'success');
+                    if (typeof App.verificarNovidadesSilenciosamente === 'function') App.verificarNovidadesSilenciosamente();
+                    App.renderizarContratos();
+                } else {
+                    App.showToast('✅ Todas as matrículas recebidas já estão sincronizadas no Cofre.', 'info');
+                }
+            } else {
+                App.showToast(resp?.error || 'Não foi possível sincronizar agora.', 'error');
+            }
+        } catch (e) {
+            App.showToast('Erro ao comunicar com o servidor.', 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = txtOrig; }
+        }
     },
 
     // =========================================================
