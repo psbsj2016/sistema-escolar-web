@@ -73,14 +73,15 @@ Object.assign(App, {
                 : 'Data não registada';
 
             // 4. Montar o HTML super otimizado e segmentado
-            document.getElementById('modal-titulo').innerText = `Matrícula: ${nomeAluno}`;
-            document.getElementById('modal-form-content').innerHTML = `
-                App._contratoAbertoAtual = {
+            App._contratoAbertoAtual = {
                 id: contrato.id || idContrato,
                 email: contrato.email || '',
                 nome: nomeAluno,
                 alunoId: contrato.alunoId || ''
             };
+
+            document.getElementById('modal-titulo').innerText = `Matrícula: ${nomeAluno}`;
+            document.getElementById('modal-form-content').innerHTML = `
                 <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
                     <button type="button" onclick="App.abrirModalReenvioContratoCofre()" style="background:#16a34a; color:#fff; border:none; padding:9px 15px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 3px 8px rgba(22,163,74,0.25);">
                         📧 Reenviar Contrato + Carnê por E-mail
@@ -1233,10 +1234,11 @@ Object.assign(App, {
                 online: configOnline
             };
             App._escolaPreviewMeta = {
-                corSecundaria: escola.corSecundaria || configPresencial.corSecundaria || '#3498db',
-                logoUrl: escola.logoUrl || configPresencial.logoUrl || '',
+                corSecundaria: escola.corSecundaria || escola.corPrimaria || configPresencial.corSecundaria || '#3498db',
+                logoUrl: escola.logoUrl || escola.foto || configPresencial.logoUrl || '',
                 configHub: escola.configHub || {}
             };
+            App.previewPaisOnline = App.previewPaisOnline || 'Brasil';
             App._configMatriculaCarregada = true;
 
             area.innerHTML = `<div id="container-config-interno"></div>`;
@@ -1283,6 +1285,11 @@ Object.assign(App, {
         App.atualizarPreviewConfigurador();
     },
 
+    alternarPaisPreviewOnline: (pais) => {
+        App.previewPaisOnline = pais || 'Brasil';
+        App.atualizarPreviewConfigurador();
+    },
+
     atualizarPreviewConfigurador: () => {
         const preview = document.getElementById('preview-word-doc');
         if (!preview || !App.configTemp || !App.configTemp[App.abaAtiva]) return;
@@ -1292,6 +1299,9 @@ Object.assign(App, {
         const isMobile = App.previewModo === 'mobile';
         const meta = App._escolaPreviewMeta || {};
         const corSec = (isOnline ? meta.corSecundaria : (config.corSecundaria || meta.corSecundaria)) || '#3498db';
+
+        const paisPreview = isOnline ? (App.previewPaisOnline || 'Brasil') : 'Brasil';
+        const ehBrPreview = paisPreview === 'Brasil';
 
         const hubAtual = App.configHubTemp || meta.configHub || {};
         const estaBloqueada = isOnline ? Boolean(hubAtual.bloquearOnline) : Boolean(hubAtual.bloquearPresencial);
@@ -1330,7 +1340,8 @@ Object.assign(App, {
         const opcoesHorarioHTML = montarOpcoesSelect(config.horarios, isOnline ? 'Manhã, Tarde, Noite, 100% Online' : 'Manhã, Tarde, Noite');
 
         const temImagemHeader = config.imagemHeader && String(config.imagemHeader).trim().length > 5;
-        const logoUrl = isOnline ? (meta.logoUrl || '') : (config.logoUrl || meta.logoUrl || '');
+        const rawLogo = isOnline ? (meta.logoUrl || '') : (config.logoUrl || meta.logoUrl || '');
+        const logoUrl = (rawLogo && !String(rawLogo).includes('placehold')) ? rawLogo : '';
         const tituloFinal = config.tituloHeader || (isOnline ? 'Matrícula Online EAD' : 'Matrícula Presencial');
         const descFinal = config.descHeader || 'PREENCHA OS DADOS NOS ESPAÇOS ABAIXO COM ATENÇÃO PARA GARANTIR A SUA VAGA.';
         const contratoSanitizado = App.sanitizeHTML(config.textoContrato || 'Contrato padrão da instituição...');
@@ -1347,6 +1358,36 @@ Object.assign(App, {
         const inputStyle = 'width:100%; padding:11px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:13.5px; background:#fff; color:#333; font-family:inherit;';
         const labelStyle = 'display:block; font-weight:bold; font-size:12.5px; margin-bottom:5px; color:#555;';
         const h3Style = `color:${corSec}; border-bottom:1px solid #eee; padding-bottom:10px; margin:26px 0 15px 0; font-size:16px;`;
+
+        const blocoPaisOnlineHTML = isOnline ? `
+            <div style="margin-bottom:14px;">
+                <label style="${labelStyle}">🌍 País de Residência * <small style="font-weight:normal; color:#2563eb;">(teste trocar na prévia)</small></label>
+                <select onchange="App.alternarPaisPreviewOnline(this.value)" style="${inputStyle}">
+                    <option value="Brasil" ${paisPreview === 'Brasil' ? 'selected' : ''}>🇧🇷 Brasil</option>
+                    <option value="Portugal" ${paisPreview === 'Portugal' ? 'selected' : ''}>🇵🇹 Portugal</option>
+                    <option value="Estados Unidos" ${paisPreview === 'Estados Unidos' ? 'selected' : ''}>🇺🇸 Estados Unidos</option>
+                    <option value="Canadá" ${paisPreview === 'Canadá' ? 'selected' : ''}>🇨🇦 Canadá</option>
+                    <option value="Reino Unido" ${paisPreview === 'Reino Unido' ? 'selected' : ''}>🇬🇧 Reino Unido</option>
+                    <option value="OUTRO" ${paisPreview === 'OUTRO' ? 'selected' : ''}>🌐 Outro país...</option>
+                </select>
+                ${paisPreview === 'OUTRO' ? `<input type="text" placeholder="Digite o nome do seu país..." readonly style="${inputStyle} background:#f8fafc; margin-top:8px;">` : ''}
+            </div>
+        ` : '';
+
+        const campoEstadoHTML = ehBrPreview
+            ? `
+                <label style="${labelStyle}">Estado (UF) *</label>
+                <select disabled style="${inputStyle} background:#f8fafc;">
+                    <option>-- Selecione --</option>
+                    <option>BA - Bahia</option>
+                    <option>SP - São Paulo</option>
+                    <option>RJ - Rio de Janeiro</option>
+                </select>
+              `
+            : `
+                <label style="${labelStyle}">Estado / Província / Região *</label>
+                <input type="text" placeholder="Ex: Lisboa, Flórida, Ontário..." readonly style="${inputStyle} background:#f8fafc;">
+              `;
 
         const barraTopo = App.gerarBarraTopoPreview(
             isOnline ? '/matricula-online?escola=...' : '/matricula?escola=...',
@@ -1377,25 +1418,26 @@ Object.assign(App, {
                         </div>
 
                         <h3 style="${h3Style} margin-top:10px;">1. Dados Pessoais</h3>
+                        ${blocoPaisOnlineHTML}
                         <div style="margin-bottom:14px;">
                             <label style="${labelStyle}">Nome Completo *</label>
                             <input type="text" placeholder="Nome completo do aluno" readonly style="${inputStyle} background:#f8fafc;">
                         </div>
                         <div style="display:grid; grid-template-columns:${gridCols}; gap:14px;">
                             <div style="margin-bottom:2px;">
-                                <label style="${labelStyle}">WhatsApp *</label>
-                                <input type="text" placeholder="Ex: (11) 99999-9999" readonly style="${inputStyle} background:#f8fafc;">
+                                <label style="${labelStyle}">${ehBrPreview ? 'WhatsApp *' : 'WhatsApp (com +DDI do país) *'}</label>
+                                <input type="text" placeholder="${ehBrPreview ? 'Ex: (11) 99999-9999' : 'Ex: +351 912 345 678'}" readonly style="${inputStyle} background:#f8fafc;">
                             </div>
                             <div style="margin-bottom:2px;">
-                                <label style="${labelStyle}">E-mail</label>
+                                <label style="${labelStyle}">E-mail * <small style="font-weight:normal; color:#e67e22;">(para código de assinatura)</small></label>
                                 <input type="email" placeholder="aluno@email.com" readonly style="${inputStyle} background:#f8fafc;">
                             </div>
                             <div style="margin-bottom:2px;">
-                                <label style="${labelStyle}">CPF *</label>
-                                <input type="text" placeholder="000.000.000-00" readonly style="${inputStyle} background:#f8fafc;">
+                                <label style="${labelStyle}">${ehBrPreview ? 'CPF *' : 'Documento (Passaporte / NIF / ID ou CPF) *'}</label>
+                                <input type="text" placeholder="${ehBrPreview ? '000.000.000-00' : 'Ex: Passaporte, NIF, DNI ou ID'}" readonly style="${inputStyle} background:#f8fafc;">
                             </div>
                             <div style="margin-bottom:2px;">
-                                <label style="${labelStyle}">RG</label>
+                                <label style="${labelStyle}">${ehBrPreview ? 'RG' : 'Documento Secundário (Opcional)'}</label>
                                 <input type="text" readonly style="${inputStyle} background:#f8fafc;">
                             </div>
                             <div style="margin-bottom:2px;">
@@ -1419,6 +1461,13 @@ Object.assign(App, {
                         <h3 style="${h3Style}">2. Endereço Completo</h3>
                         <div style="display:grid; grid-template-columns:${gridCols}; gap:14px;">
                             <div>
+                                <label style="${labelStyle}">${ehBrPreview ? 'CEP <small style="font-weight:normal; color:#2563eb;">(preenche automático)</small>' : 'Código Postal / ZIP Code <small style="font-weight:normal; color:#64748b;">(opcional)</small>'}</label>
+                                <input type="text" placeholder="${ehBrPreview ? '00000-000' : 'Ex: 1000-001 ou 33101'}" readonly style="${inputStyle} background:#f8fafc;">
+                            </div>
+                            <div>
+                                ${campoEstadoHTML}
+                            </div>
+                            <div>
                                 <label style="${labelStyle}">Logradouro (Rua/Av) *</label>
                                 <input type="text" readonly style="${inputStyle} background:#f8fafc;">
                             </div>
@@ -1427,7 +1476,7 @@ Object.assign(App, {
                                 <input type="text" readonly style="${inputStyle} background:#f8fafc;">
                             </div>
                             <div>
-                                <label style="${labelStyle}">Bairro *</label>
+                                <label style="${labelStyle}">${ehBrPreview ? 'Bairro *' : 'Bairro / Distrito (Opcional)'}</label>
                                 <input type="text" readonly style="${inputStyle} background:#f8fafc;">
                             </div>
                             <div>
@@ -1458,19 +1507,19 @@ Object.assign(App, {
                         </p>
 
                         <div class="contrato-rich-content" style="background:#f9f9f9; border:1px solid #ccc; border-radius:6px; padding:15px; height:220px; overflow-y:auto; font-size:12px; color:#555; margin-top:16px; margin-bottom:12px; line-height:1.5; text-align:left;">
-                          ${contratoSanitizado}
-                      </div>
+                            ${contratoSanitizado}
+                        </div>
 
                         <div style="font-size:12px; color:#666; margin-top:18px; display:flex; align-items:flex-start; gap:10px;">
                             <input type="checkbox" disabled style="width:auto; transform:scale(1.15); margin-top:2px;">
-                            <span style="font-weight:bold; color:#27ae60;">Declaro que as informações adicionadas acima por mim são verdadeiras.*</span>
+                            <span style="font-weight:bold; color:#27ae60;">Declaro que as informações adicionadas acima por mim são verdadeiras.${isOnline ? '<span style="color:#dc2626;">(Obrigatório)*</span>' : '*'}</span>
                         </div>
 
                         <div style="font-size:12px; color:#666; margin-top:12px; display:flex; align-items:flex-start; gap:10px;">
                             <input type="checkbox" disabled style="width:auto; transform:scale(1.15); margin-top:2px;">
-                            <span style="font-weight:bold; color:#2c3e50;">${isOnline ? 'Autorizo o envio de notificações, avisos e mensagens para o WhatsApp e E-mail cadastrados.*' : 'Autorizo o envio de notificações e mensagens para o WhatsApp e e-mail cadastrados.*'}</span>
+                            <span style="font-weight:bold; color:#2c3e50;">${isOnline ? 'Autorizo o envio de notificações, avisos e mensagens para o WhatsApp e E-mail cadastrados.<span style="color:#dc2626;">(Obrigatório)*</span>' : 'Autorizo o envio de notificações e mensagens para o WhatsApp e e-mail cadastrados.*'}</span>
                         </div>
-                        
+
                         <div style="font-size:12px; color:#1e293b; margin-top:12px; display:flex; align-items:flex-start; gap:10px; line-height:1.45;">
                             <input type="checkbox" disabled style="width:auto; flex-shrink:0; transform:scale(1.15); margin-top:2px;">
                             <span style="font-weight:bold;">Li, compreendi e aceito integralmente os termos do Contrato de Prestação de Serviços Educacionais da PTT Cursos. <span style="color:#dc2626;">(Obrigatório)*</span></span>
@@ -1484,6 +1533,10 @@ Object.assign(App, {
                         <button type="button" style="width:100%; background:${corSec === '#3498db' ? '#27ae60' : corSec}; color:#ffffff; padding:15px; border:none; border-radius:6px; font-size:15.5px; font-weight:bold; cursor:default; margin-top:20px;">
                             Revisar Dados e Concluir Matrícula
                         </button>
+
+                        <div style="margin-top:12px; background:#eff6ff; border:1px dashed #93c5fd; border-radius:8px; padding:10px 12px; font-size:11.5px; color:#1e40af; text-align:center;">
+                            🔐 <b>Etapa seguinte para o aluno:</b> Revisão completa dos dados → Código OTP de 6 dígitos no e-mail → Assinatura digital → Envio automático de Contrato + Carnês em PDF.
+                        </div>
                     </div>
                 </div>
             </div>
