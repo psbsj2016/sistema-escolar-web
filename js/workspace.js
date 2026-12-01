@@ -81,6 +81,7 @@ Workspace.sincronizarMeuPerfilDaNuvem = async function() {
             }
             if (res.turma) Workspace.usuario.turma = res.turma;
             if (res.turmas) Workspace.usuario.turmas = res.turmas;
+            if (res.alunoRefId) Workspace.usuario.alunoRefId = res.alunoRefId;
 
             localStorage.setItem('ws_usuario_logado', JSON.stringify(Workspace.usuario));
 
@@ -1529,7 +1530,9 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
         // 🔓 Libera explicitamente Tela Cheia, Câmera, Microfone e Giro Paisagem dentro do iframe
         iframe.setAttribute('allowfullscreen', 'true');
         iframe.setAttribute('webkitallowfullscreen', 'true');
-        iframe.setAttribute('allow', 'camera *; microphone *; display-capture *; fullscreen *; autoplay *; encrypted-media *; picture-in-picture *');
+        const permissoesLive = 'camera; microphone; display-capture; fullscreen; autoplay; encrypted-media; picture-in-picture';
+                     iframe.setAttribute('allow', permissoesLive);
+                     iframe.allow = permissoesLive;
 
         // Se o modal já estava minimizado e o utilizador clicou apenas para restaurar
         if (modal.dataset.minimizado === 'true' && !videoId && !playlistSlug && !liveToken) {
