@@ -1235,6 +1235,10 @@
                 <span>✓</span>
                 <span>Concluir Aula</span>
               </button>
+              <button type="button" class="vc-btn" id="btn-edit-video" style="display: none; background: #fef3c7; color: #b45309; border-color: #fde68a;" onclick="abrirModalEdicaoVideo(videoAtualObj?.id)">
+                <span>✏️</span>
+                <span>Editar</span>
+              </button>
               <button type="button" class="vc-btn danger-soft" id="btn-delete-video" style="display: none;" onclick="apagarVideoAtual()">
                 <span>🗑️</span>
                 <span>Excluir</span>
@@ -1434,7 +1438,7 @@
   <div class="vc-modal" id="modal-upload">
     <div class="vc-modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h3 style="margin: 0; font-size: 18px; color: #0f172a;">☁️ Publicar Videoaula</h3>
+        <h3 id="modal-upload-titulo" style="margin: 0; font-size: 18px; color: #0f172a;">☁️ Publicar Videoaula</h3>
         <button type="button" class="vc-btn" onclick="fecharModalUpload()">✕</button>
       </div>
 
@@ -2348,7 +2352,10 @@
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid #f1f5f9; font-size: 12px; color: #64748b; font-weight: 600;">
                 <span>▶ ${v.visualizacoes || 0} visualizações &nbsp;|&nbsp; 👍 ${qtdLikes}</span>
-                <button type="button" class="vc-btn" style="padding: 4px 8px; font-size: 11px;" onclick="event.stopPropagation(); copiarLinkDireto('video', '${esc(v.id)}')" title="Extrair Link">🔗</button>
+                <div style="display: flex; align-items: center; gap: 5px;">
+                  ${IS_GESTOR_OU_PROF ? `<button type="button" class="vc-btn" style="padding: 4px 8px; font-size: 11px; background: #fef3c7; color: #b45309; border-color: #fde68a;" onclick="event.stopPropagation(); abrirModalEdicaoVideo('${esc(v.id)}')" title="Editar título, ordem, playlist ou turma">✏️</button>` : ''}
+                  <button type="button" class="vc-btn" style="padding: 4px 8px; font-size: 11px;" onclick="event.stopPropagation(); copiarLinkDireto('video', '${esc(v.id)}')" title="Extrair Link">🔗</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2426,6 +2433,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       renderizarFilaSequenciaSidebar();
 
       document.getElementById('btn-delete-video').style.display = IS_GESTOR_OU_PROF ? 'inline-flex' : 'none';
+      const btnEditVid = document.getElementById('btn-edit-video');
+                if (btnEditVid) btnEditVid.style.display = IS_GESTOR_OU_PROF ? 'inline-flex' : 'none';
 
       fetch(`/api/workspace/video-aulas/videos/${encodeURIComponent(video.id)}/interagir`, {
         method: 'POST',
@@ -2615,8 +2624,25 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
     }
 
     // 6. UPLOAD DE NOVA VÍDEO-AULA COM BARRA DE PROGRESSO REAL
+    let editandoVideoId = null;
+
     function abrirModalUpload() {
-      document.getElementById('modal-upload').style.display = 'flex';
+      editandoVideoId = null;
+      const titModal = document.getElementById('modal-upload-titulo');
+      const btnSubmit = document.getElementById('btn-submit-video');
+      if (titModal) titModal.innerText = '☁️ Publicar Videoaula';
+      if (btnSubmit) btnSubmit.innerText = '☁️ Publicar Vídeo-Aula';
+
+      document.getElementById('up-titulo').value = '';
+      document.getElementById('up-assunto').value = '';
+      document.getElementById('up-ordem').value = 1;
+      document.getElementById('up-destino').value = 'global';
+      document.getElementById('up-descricao').value = '';
+      document.getElementById('up-file').value = '';
+      document.getElementById('up-url-direta').value = '';
+      const wrap = document.getElementById('up-progress-wrap');
+      if (wrap) wrap.style.display = 'none';
+
       if (assuntoFiltroAtual !== 'TODOS') {
         const seq = catalogoSequencias.find(s => s.slug === assuntoFiltroAtual);
         if (seq) {
@@ -2624,9 +2650,47 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
           document.getElementById('up-ordem').value = seq.totalVideos + 1;
         }
       }
+      document.getElementById('modal-upload').style.display = 'flex';
+    }
+
+    function abrirModalEdicaoVideo(videoId) {
+      if (!IS_GESTOR_OU_PROF || !videoId) return;
+      const video = catalogoVideos.find(v => v.id === videoId);
+      if (!video) return;
+
+      editandoVideoId = video.id;
+      const titModal = document.getElementById('modal-upload-titulo');
+      const btnSubmit = document.getElementById('btn-submit-video');
+      if (titModal) titModal.innerText = '✏️ Editar Configurações da Videoaula';
+      if (btnSubmit) btnSubmit.innerText = '💾 Salvar Alterações';
+
+      document.getElementById('up-titulo').value = video.titulo || '';
+      document.getElementById('up-assunto').value = video.assunto || 'Aulas Gerais';
+      document.getElementById('up-ordem').value = video.ordem || 1;
+      document.getElementById('up-descricao').value = video.descricao || '';
+      document.getElementById('up-file').value = '';
+      document.getElementById('up-url-direta').value = video.urlVideo || '';
+
+      const selDest = document.getElementById('up-destino');
+      if (selDest) {
+        const existePorId = Array.from(selDest.options).some(o => o.value === (video.destino || 'global'));
+        if (existePorId) {
+          selDest.value = video.destino || 'global';
+        } else {
+          const optPorNome = Array.from(selDest.options).find(o => normalizarStr(o.getAttribute('data-nome')) === normalizarStr(video.destinoNome));
+          selDest.value = optPorNome ? optPorNome.value : 'global';
+        }
+      }
+
+      const wrap = document.getElementById('up-progress-wrap');
+      if (wrap) wrap.style.display = 'none';
+      document.getElementById('modal-upload').style.display = 'flex';
     }
 
     function fecharModalUpload() {
+      editandoVideoId = null;
+      const wrap = document.getElementById('up-progress-wrap');
+      if (wrap) wrap.style.display = 'none';
       document.getElementById('modal-upload').style.display = 'none';
     }
 
@@ -2720,23 +2784,27 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const fileInput = document.getElementById('up-file');
       let urlVideo = document.getElementById('up-url-direta').value.trim();
 
+      const ehEdicao = Boolean(editandoVideoId);
+      const idAlvoEdicao = editandoVideoId;
+      const videoOriginal = ehEdicao ? catalogoVideos.find(v => v.id === idAlvoEdicao) : null;
+
       if (!titulo) return mostrarToast('⚠️ Digite o título da vídeo-aula!', '#f59e0b');
-      if (!fileInput.files[0] && !urlVideo) {
+      if (!ehEdicao && !fileInput.files[0] && !urlVideo) {
         return mostrarToast('⚠️ Selecione um ficheiro de vídeo ou cole um link!', '#f59e0b');
       }
 
       const btn = document.getElementById('btn-submit-video');
       const txtOriginalBtn = btn.innerText;
       btn.disabled = true;
-      btn.innerText = '⏳ A enviar...';
+      btn.innerText = ehEdicao ? '⏳ A salvar...' : '⏳ A enviar...';
 
       const wrap = document.getElementById('up-progress-wrap');
       const bar = document.getElementById('up-progress-bar');
       const pctTxt = document.getElementById('up-progress-pct');
       const labelProg = document.getElementById('up-progress-label');
 
-      let miniatura = null;
-      let duracaoSegundos = 0;
+      let miniatura = videoOriginal ? videoOriginal.miniatura : null;
+      let duracaoSegundos = videoOriginal ? (videoOriginal.duracaoSegundos || 0) : 0;
 
       try {
         if (fileInput.files[0]) {
@@ -2753,11 +2821,18 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
           urlVideo = upRes.url;
           miniatura = upRes.miniatura;
           duracaoSegundos = upRes.duracaoSegundos || 0;
+        } else if (ehEdicao && !urlVideo && videoOriginal) {
+          urlVideo = videoOriginal.urlVideo || '';
         }
 
-        labelProg.innerText = '💾 2/2 A registar vídeo-aula no catálogo da turma...';
-        const res = await fetch('/api/workspace/video-aulas/videos', {
-          method: 'POST',
+        const endpoint = ehEdicao
+          ? `/api/workspace/video-aulas/videos/${encodeURIComponent(idAlvoEdicao)}`
+          : '/api/workspace/video-aulas/videos';
+        const metodo = ehEdicao ? 'PUT' : 'POST';
+
+        labelProg.innerText = ehEdicao ? '💾 A atualizar vídeo-aula...' : '💾 2/2 A registar vídeo-aula no catálogo da turma...';
+        const res = await fetch(endpoint, {
+          method: metodo,
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({
@@ -2771,17 +2846,44 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         const data = await res.json();
         if (!data || !data.success) throw new Error(data?.error || 'Erro ao guardar a aula.');
 
-        mostrarToast('🎉 Vídeo-aula publicada com sucesso!');
+        const estavaAssistindoEste = Boolean(ehEdicao && videoAtualObj && videoAtualObj.id === idAlvoEdicao);
+        const urlAnterior = estavaAssistindoEste ? (videoAtualObj.urlVideo || '') : '';
+
+        mostrarToast(ehEdicao ? '✅ Configurações da vídeo-aula atualizadas!' : '🎉 Vídeo-aula publicada com sucesso!');
         document.getElementById('up-titulo').value = '';
         document.getElementById('up-descricao').value = '';
         document.getElementById('up-file').value = '';
         document.getElementById('up-url-direta').value = '';
-        wrap.style.display = 'none';
         fecharModalUpload();
+
         await carregarCatalogo(false);
+
+        if (assuntoFiltroAtual !== 'TODOS' && !catalogoSequencias.some(s => s.slug === assuntoFiltroAtual)) {
+          assuntoFiltroAtual = 'TODOS';
+          renderizarBarraAssuntos();
+          renderizarGrelhaCatalogo();
+        }
+
+        if (estavaAssistindoEste) {
+          const atualizado = catalogoVideos.find(v => v.id === idAlvoEdicao);
+          if (atualizado) {
+            if (atualizado.urlVideo !== urlAnterior) {
+              reproduzirVideo(atualizado.id);
+            } else {
+              videoAtualObj = atualizado;
+              const seqObj = catalogoSequencias.find(s => s.slug === atualizado.assuntoSlug);
+              sequenciaAtualLista = seqObj ? seqObj.videos : [atualizado];
+              document.getElementById('player-assunto-badge').innerText = atualizado.assunto;
+              document.getElementById('player-ordem-badge').innerText = `Aula ${atualizado.ordem || 1} de ${sequenciaAtualLista.length}`;
+              document.getElementById('player-titulo').innerText = atualizado.titulo;
+              document.getElementById('player-descricao').innerText = atualizado.descricao || 'Sem descrição adicional.';
+              renderizarFilaSequenciaSidebar();
+            }
+          }
+        }
       } catch (err) {
         labelProg.innerText = '❌ ' + (err.message || 'Falha no envio.');
-        mostrarToast(err.message || 'Erro ao publicar vídeo.', '#e11d48');
+        mostrarToast(err.message || 'Erro ao salvar vídeo.', '#e11d48');
       } finally {
         btn.disabled = false;
         btn.innerText = txtOriginalBtn;
