@@ -243,26 +243,50 @@
         
         <h3>1. Dados Pessoais</h3>
         <div class="input-group">
+            <label for="pais_select">🌍 País de Residência *</label>
+            <select id="pais_select" required>
+                <option value="Brasil" selected>🇧🇷 Brasil</option>
+                <option value="Portugal">🇵🇹 Portugal</option>
+                <option value="Estados Unidos">🇺🇸 Estados Unidos</option>
+                <option value="Canadá">🇨🇦 Canadá</option>
+                <option value="Reino Unido">🇬🇧 Reino Unido</option>
+                <option value="Espanha">🇪🇸 Espanha</option>
+                <option value="Itália">🇮🇹 Itália</option>
+                <option value="Irlanda">🇮🇪 Irlanda</option>
+                <option value="Alemanha">🇩🇪 Alemanha</option>
+                <option value="França">🇫🇷 França</option>
+                <option value="Suíça">🇨🇭 Suíça</option>
+                <option value="Japão">🇯🇵 Japão</option>
+                <option value="Austrália">🇦🇺 Austrália</option>
+                <option value="Argentina">🇦🇷 Argentina</option>
+                <option value="Paraguai">🇵🇾 Paraguai</option>
+                <option value="Uruguai">🇺🇾 Uruguai</option>
+                <option value="OUTRO">🌐 Outro país...</option>
+            </select>
+            <input type="text" id="pais_outro" placeholder="Digite o nome do seu país..." style="display:none; margin-top:8px;">
+        </div>
+
+        <div class="input-group">
             <label>Nome Completo *</label>
             <input type="text" id="nome" required>
         </div>
         
         <div class="grid-2">
             <div class="input-group">
-                <label>WhatsApp *</label>
-                <input type="text" id="whatsapp" placeholder="Ex: (11) 99999-9999" maxlength="20" required>
+                <label id="lbl-whatsapp">WhatsApp *</label>
+                <input type="text" id="whatsapp" placeholder="Ex: (11) 99999-9999" maxlength="22" required>
             </div>
             <div class="input-group">
                 <label>E-mail * <small style="font-weight:normal; color:#e67e22;">(para código de assinatura)</small></label>
                 <input type="email" id="email" required>
             </div>
             <div class="input-group">
-                <label>CPF *</label>
-                <input type="text" id="cpf" maxlength="14" required>
+                <label id="lbl-cpf">CPF *</label>
+                <input type="text" id="cpf" maxlength="30" required>
             </div>
             <div class="input-group">
-                <label>RG</label>
-                <input type="text" id="rg">
+                <label id="lbl-rg">RG</label>
+                <input type="text" id="rg" maxlength="30">
             </div>
             <div class="input-group">
                 <label>Data de Nascimento *</label>
@@ -295,10 +319,10 @@
                         <option value="Outro">Outro</option>
                     </select>
                 </div>
-                <div class="input-group"><label>CPF do Responsável *</label><input type="text" id="resp_cpf" maxlength="14"></div>
+                <div class="input-group"><label id="lbl-resp-cpf">CPF do Responsável *</label><input type="text" id="resp_cpf" maxlength="30"></div>
                 <div class="input-group">
-                    <label>WhatsApp do Responsável *</label>
-                    <input type="text" id="resp_zap" placeholder="Ex: (11) 99999-9999" maxlength="20">
+                    <label id="lbl-resp-zap">WhatsApp do Responsável *</label>
+                    <input type="text" id="resp_zap" placeholder="Ex: (11) 99999-9999" maxlength="22">
                 </div>
             </div>
         </div>
@@ -306,11 +330,11 @@
         <h3>2. Endereço Completo</h3>
         <div class="grid-2">
             <div class="input-group">
-                <label>CEP <small id="cep-status" style="font-weight:normal; color:#2563eb;">(preenche automático)</small></label>
-                <input type="text" id="cep" placeholder="00000-000" maxlength="9" inputmode="numeric">
+                <label id="lbl-cep">CEP <small id="cep-status" style="font-weight:normal; color:#2563eb;">(preenche automático)</small></label>
+                <input type="text" id="cep" placeholder="00000-000" maxlength="15">
             </div>
             <div class="input-group">
-                <label>Estado (UF) *</label>
+                <label id="lbl-estado">Estado (UF) *</label>
                 <select id="estado" required>
                     <option value="">-- Selecione --</option>
                     <option value="AC">AC - Acre</option>
@@ -341,10 +365,11 @@
                     <option value="SE">SE - Sergipe</option>
                     <option value="TO">TO - Tocantins</option>
                 </select>
+                <input type="text" id="estado_texto" placeholder="Ex: Lisboa, Flórida, Ontário..." style="display:none;">
             </div>
-            <div class="input-group"><label>Logradouro (Rua/Av) *</label><input type="text" id="rua" required></div>
-            <div class="input-group"><label>Número *</label><input type="text" id="numero" required></div>
-            <div class="input-group"><label>Bairro *</label><input type="text" id="bairro" required></div>
+            <div class="input-group"><label id="lbl-rua">Logradouro (Rua/Av) *</label><input type="text" id="rua" required></div>
+            <div class="input-group"><label id="lbl-numero">Número *</label><input type="text" id="numero" required></div>
+            <div class="input-group"><label id="lbl-bairro">Bairro *</label><input type="text" id="bairro" required></div>
             <div class="input-group"><label>Cidade *</label><input type="text" id="cidade" required></div>
         </div>
         
@@ -492,7 +517,22 @@
         }
     });
 
-    // 🛡️ MÁSCARAS AUTOMÁTICAS, VIACEP E VALIDAÇÃO REAL DE CPF
+    // 🌍 MODO INTERNACIONAL + MÁSCARAS AUTOMÁTICAS, VIACEP E VALIDAÇÃO DE CPF
+    function ehBrasil() {
+        return (document.getElementById('pais_select')?.value || 'Brasil') === 'Brasil';
+    }
+
+    function obterPaisFinal() {
+        const sel = document.getElementById('pais_select')?.value || 'Brasil';
+        if (sel === 'OUTRO') return (document.getElementById('pais_outro')?.value || '').trim() || 'Exterior';
+        return sel;
+    }
+
+    function obterEstadoFinal() {
+        if (ehBrasil()) return document.getElementById('estado')?.value || '';
+        return (document.getElementById('estado_texto')?.value || '').trim();
+    }
+
     function mascaraCPF(v) {
         return String(v || '').replace(/\D/g, '').slice(0, 11)
             .replace(/(\d{3})(\d)/, '$1.$2')
@@ -504,6 +544,11 @@
         const d = String(v || '').replace(/\D/g, '').slice(0, 11);
         if (d.length <= 10) return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2');
         return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+    }
+
+    function mascaraWhatsAppInternacional(v) {
+        const s = String(v || '').replace(/[^\d+\s()-]/g, '').slice(0, 22);
+        return s.startsWith('+') ? '+' + s.slice(1).replace(/\+/g, '') : s.replace(/\+/g, '');
     }
 
     function mascaraCEP(v) {
@@ -525,18 +570,97 @@
         return resto === parseInt(cpf.charAt(10), 10);
     }
 
+    function atualizarModoPais() {
+        const selPais = document.getElementById('pais_select')?.value || 'Brasil';
+        const br = selPais === 'Brasil';
+
+        const inpOutro = document.getElementById('pais_outro');
+        if (inpOutro) {
+            inpOutro.style.display = selPais === 'OUTRO' ? 'block' : 'none';
+            inpOutro.required = (selPais === 'OUTRO');
+        }
+
+        const lblCpf = document.getElementById('lbl-cpf');
+        const inpCpf = document.getElementById('cpf');
+        const lblRg = document.getElementById('lbl-rg');
+        const lblZap = document.getElementById('lbl-whatsapp');
+        const inpZap = document.getElementById('whatsapp');
+        const lblRespCpf = document.getElementById('lbl-resp-cpf');
+        const inpRespCpf = document.getElementById('resp_cpf');
+        const lblRespZap = document.getElementById('lbl-resp-zap');
+        const inpRespZap = document.getElementById('resp_zap');
+
+        const lblCep = document.getElementById('lbl-cep');
+        const inpCep = document.getElementById('cep');
+        const lblEstado = document.getElementById('lbl-estado');
+        const selEstado = document.getElementById('estado');
+        const inpEstadoTxt = document.getElementById('estado_texto');
+        const lblBairro = document.getElementById('lbl-bairro');
+        const inpBairro = document.getElementById('bairro');
+
+        if (br) {
+            if (lblCpf) lblCpf.innerText = 'CPF *';
+            if (inpCpf) { inpCpf.placeholder = '000.000.000-00'; inpCpf.maxLength = 14; if (inpCpf.value) inpCpf.value = mascaraCPF(inpCpf.value); }
+            if (lblRg) lblRg.innerText = 'RG';
+            if (lblZap) lblZap.innerText = 'WhatsApp *';
+            if (inpZap) { inpZap.placeholder = 'Ex: (11) 99999-9999'; if (inpZap.value) inpZap.value = mascaraWhatsApp(inpZap.value); }
+            if (lblRespCpf) lblRespCpf.innerText = 'CPF do Responsável *';
+            if (inpRespCpf) { inpRespCpf.placeholder = '000.000.000-00'; inpRespCpf.maxLength = 14; }
+            if (lblRespZap) lblRespZap.innerText = 'WhatsApp do Responsável *';
+            if (inpRespZap) inpRespZap.placeholder = 'Ex: (11) 99999-9999';
+
+            if (lblCep) lblCep.innerHTML = 'CEP <small id="cep-status" style="font-weight:normal; color:#2563eb;">(preenche automático)</small>';
+            if (inpCep) { inpCep.placeholder = '00000-000'; inpCep.maxLength = 9; }
+            if (lblEstado) lblEstado.innerText = 'Estado (UF) *';
+            if (selEstado) { selEstado.style.display = 'block'; selEstado.required = true; }
+            if (inpEstadoTxt) { inpEstadoTxt.style.display = 'none'; inpEstadoTxt.required = false; }
+            if (lblBairro) lblBairro.innerText = 'Bairro *';
+            if (inpBairro) inpBairro.required = true;
+        } else {
+            if (lblCpf) lblCpf.innerText = 'Documento (Passaporte / NIF / ID ou CPF) *';
+            if (inpCpf) { inpCpf.placeholder = 'Ex: Passaporte, NIF, DNI, ID ou CPF'; inpCpf.maxLength = 30; }
+            if (lblRg) lblRg.innerText = 'Documento Secundário (Opcional)';
+            if (lblZap) lblZap.innerText = 'WhatsApp (com +DDI do país) *';
+            if (inpZap) inpZap.placeholder = 'Ex: +351 912 345 678 ou +1 555 123 4567';
+            if (lblRespCpf) lblRespCpf.innerText = 'Documento do Responsável (Passaporte / ID) *';
+            if (inpRespCpf) { inpRespCpf.placeholder = 'Passaporte, NIF, ID ou CPF'; inpRespCpf.maxLength = 30; }
+            if (lblRespZap) lblRespZap.innerText = 'WhatsApp do Responsável (com +DDI) *';
+            if (inpRespZap) inpRespZap.placeholder = 'Ex: +351 912 345 678';
+
+            if (lblCep) lblCep.innerHTML = 'Código Postal / ZIP Code <small id="cep-status" style="font-weight:normal; color:#64748b;">(opcional)</small>';
+            if (inpCep) { inpCep.placeholder = 'Ex: 1000-001 ou 33101'; inpCep.maxLength = 15; }
+            if (lblEstado) lblEstado.innerText = 'Estado / Província / Região *';
+            if (selEstado) { selEstado.style.display = 'none'; selEstado.required = false; }
+            if (inpEstadoTxt) { inpEstadoTxt.style.display = 'block'; inpEstadoTxt.required = true; }
+            if (lblBairro) lblBairro.innerText = 'Bairro / Distrito (Opcional)';
+            if (inpBairro) inpBairro.required = false;
+        }
+    }
+
+    document.getElementById('pais_select')?.addEventListener('change', atualizarModoPais);
+
     ['cpf', 'resp_cpf'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener('input', () => { el.value = mascaraCPF(el.value); });
+        if (el) el.addEventListener('input', () => {
+            if (ehBrasil()) el.value = mascaraCPF(el.value);
+            else el.value = el.value.replace(/[^a-zA-Z0-9.\-\/\s]/g, '').toUpperCase().slice(0, 30);
+        });
     });
+
     ['whatsapp', 'resp_zap'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener('input', () => { el.value = mascaraWhatsApp(el.value); });
+        if (el) el.addEventListener('input', () => {
+            el.value = ehBrasil() ? mascaraWhatsApp(el.value) : mascaraWhatsAppInternacional(el.value);
+        });
     });
 
     const elCep = document.getElementById('cep');
     if (elCep) {
         elCep.addEventListener('input', async () => {
+            if (!ehBrasil()) {
+                elCep.value = elCep.value.replace(/[^a-zA-Z0-9\-\s]/g, '').toUpperCase().slice(0, 15);
+                return;
+            }
             elCep.value = mascaraCEP(elCep.value);
             const dig = elCep.value.replace(/\D/g, '');
             const stCep = document.getElementById('cep-status');
@@ -563,6 +687,8 @@
             }
         });
     }
+
+    atualizarModoPais();
 
     // 1. Puxa as customizações da API (AGORA FOCADO NO EAD)
     async function carregarConfiguracoes() {
@@ -774,17 +900,30 @@
             return;
         }
 
-         const cpfVal = document.getElementById('cpf')?.value || '';
-        if (!validarCPFReal(cpfVal)) {
-            Swal.fire({ icon: 'warning', title: 'CPF inválido', text: 'Verifique os 11 dígitos do seu CPF antes de continuar.' });
+        const cpfVal = (document.getElementById('cpf')?.value || '').trim();
+        if (ehBrasil()) {
+            if (!validarCPFReal(cpfVal)) {
+                Swal.fire({ icon: 'warning', title: 'CPF inválido', text: 'Verifique os 11 dígitos do seu CPF antes de continuar.' });
+                document.getElementById('cpf')?.focus();
+                return;
+            }
+        } else if (cpfVal.replace(/[^a-zA-Z0-9]/g, '').length < 4) {
+            Swal.fire({ icon: 'warning', title: 'Documento inválido', text: 'Informe um número de documento válido (Passaporte, NIF, ID ou CPF).' });
             document.getElementById('cpf')?.focus();
             return;
         }
+
         const boxRespCheck = document.getElementById('box-responsavel');
         if (boxRespCheck && boxRespCheck.style.display === 'block') {
-            const respCpfVal = document.getElementById('resp_cpf')?.value || '';
-            if (!validarCPFReal(respCpfVal)) {
-                Swal.fire({ icon: 'warning', title: 'CPF do Responsável inválido', text: 'Verifique os 11 dígitos do CPF do responsável legal.' });
+            const respCpfVal = (document.getElementById('resp_cpf')?.value || '').trim();
+            if (ehBrasil()) {
+                if (!validarCPFReal(respCpfVal)) {
+                    Swal.fire({ icon: 'warning', title: 'CPF do Responsável inválido', text: 'Verifique os 11 dígitos do CPF do responsável legal.' });
+                    document.getElementById('resp_cpf')?.focus();
+                    return;
+                }
+            } else if (respCpfVal.replace(/[^a-zA-Z0-9]/g, '').length < 4) {
+                Swal.fire({ icon: 'warning', title: 'Documento do Responsável inválido', text: 'Informe um documento válido do responsável legal.' });
                 document.getElementById('resp_cpf')?.focus();
                 return;
             }
@@ -826,7 +965,7 @@
                 <div class="revisao-secao-titulo">1. Dados Pessoais</div>
                 <div class="revisao-grid">
                     <div class="revisao-item"><span class="revisao-label">Nome Completo</span><span class="revisao-valor">${esc(document.getElementById('nome')?.value)}</span></div>
-                    <div class="revisao-item"><span class="revisao-label">CPF</span><span class="revisao-valor">${esc(document.getElementById('cpf')?.value)}</span></div>
+                    <div class="revisao-item"><span class="revisao-label">${ehBrasil() ? 'CPF' : 'Documento'}</span><span class="revisao-valor">${esc(document.getElementById('rua')?.value)}, Nº ${esc(document.getElementById('numero')?.value)}${document.getElementById('bairro')?.value ? ' — ' + esc(document.getElementById('bairro')?.value) : ''}, ${esc(document.getElementById('cidade')?.value)}/${esc(obterEstadoFinal())} — ${esc(obterPaisFinal())}${document.getElementById('cep')?.value ? ` • ${ehBrasil() ? 'CEP' : 'Código Postal'}: ` + esc(document.getElementById('cep')?.value) : ''}</span></div>
                     <div class="revisao-item"><span class="revisao-label">RG</span><span class="revisao-valor">${esc(document.getElementById('rg')?.value)}</span></div>
                     <div class="revisao-item"><span class="revisao-label">Data de Nascimento</span><span class="revisao-valor">${esc(dataBr)}</span></div>
                     <div class="revisao-item"><span class="revisao-label">Sexo</span><span class="revisao-valor">${esc(document.getElementById('sexo')?.value)}</span></div>
@@ -1079,8 +1218,8 @@
             numero: document.getElementById('numero')?.value || '',
             bairro: document.getElementById('bairro')?.value || '',
             cidade: document.getElementById('cidade')?.value || '',
-            estado: document.getElementById('estado')?.value || '',
-            pais: document.getElementById('pais')?.value || 'Brasil',
+            estado: obterEstadoFinal(),
+            pais: obterPaisFinal(),
             
             curso: document.getElementById('plano_curso')?.value || '',
             cursoId: (() => { const s = document.getElementById('plano_curso'); return s?.options[s.selectedIndex]?.dataset?.cursoId || ''; })(),
