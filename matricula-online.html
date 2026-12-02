@@ -266,10 +266,129 @@
             70% { box-shadow: 0 0 0 14px rgba(39, 174, 96, 0); }
             100% { box-shadow: 0 0 0 0 rgba(39, 174, 96, 0); }
         }
+        /* 📍 Indicador Visual de Etapas */
+        .stepper-matricula {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 0 auto 24px auto;
+            padding: 12px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            max-width: 620px;
+            box-sizing: border-box;
+        }
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .step-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+        .step-item.ativo { color: #1d4ed8; }
+        .step-item.ativo .step-num { background: #2563eb; color: #ffffff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+        .step-item.concluido { color: #15803d; }
+        .step-item.concluido .step-num { background: #16a34a; color: #ffffff; }
+        .step-line {
+            flex: 1;
+            min-width: 18px;
+            height: 3px;
+            background: #e2e8f0;
+            border-radius: 999px;
+        }
+        .step-line.concluido { background: #16a34a; }
+        @media (max-width: 560px) {
+            .stepper-matricula { padding: 10px 8px; gap: 5px; }
+            .step-item { flex-direction: column; gap: 4px; font-size: 10.5px; text-align: center; white-space: normal; }
+            .step-line { margin-bottom: 14px; }
+        }
+
+        /* 💾 Banner de Rascunho Recuperado e Sugestão de E-mail */
+        .banner-rascunho {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            font-size: 12.5px;
+        }
+        .banner-rascunho button {
+            width: auto;
+            margin: 0;
+            padding: 5px 11px;
+            font-size: 11.5px;
+            background: #ffffff;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+        }
+        .box-typo-email {
+            display: none;
+            margin-top: 6px;
+            padding: 8px 10px;
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #92400e;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .box-typo-email button {
+            width: auto;
+            margin: 0;
+            padding: 4px 10px;
+            font-size: 11.5px;
+            background: #d97706;
+            color: #ffffff;
+            border-radius: 6px;
+        }
+        .btn-whatsapp-sucesso {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: #25D366;
+            color: #ffffff !important;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 16px;
+            padding: 15px 26px;
+            border-radius: 999px;
+            box-shadow: 0 8px 20px rgba(37, 211, 102, 0.35);
+            transition: transform 0.2s, background 0.2s;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .btn-whatsapp-sucesso:hover { background: #1ebe5d; transform: translateY(-2px); }
 
     </style>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script type="module" src="./js/matricula-libs.js"></script>
 </head>
 <body>
 
@@ -289,6 +408,19 @@
         <p id="desc-matricula">PREENCHA OS DADOS NOS ESPAÇOS ABAIXO COM ATENÇÃO PARA GARANTIR A SUA VAGA.</p>
     </div>
 
+    <div id="stepper-principal" class="stepper-matricula">
+        <div class="step-item ativo" data-step="1"><span class="step-num">1</span><span class="step-lbl">Dados</span></div>
+        <div class="step-line" data-line="1"></div>
+        <div class="step-item" data-step="2"><span class="step-num">2</span><span class="step-lbl">Revisão e Assinatura</span></div>
+        <div class="step-line" data-line="2"></div>
+        <div class="step-item" data-step="3"><span class="step-num">3</span><span class="step-lbl">Concluído</span></div>
+    </div>
+
+    <div id="banner-rascunho-salvo" class="banner-rascunho">
+        <span>💾 <b>Rascunho recuperado:</b> mantivemos os dados que você já havia preenchido.</span>
+        <button type="button" onclick="limparRascunhoFormulario(true)">🗑️ Limpar campos</button>
+    </div>
+
     <div id="mensagemSucesso" style="display: none; text-align: center; padding: 50px 20px;">
         <div style="font-size: 80px; color: #27ae60; margin-bottom: 20px; animation: scaleIn 0.5s ease;">✅</div>
         <h2 style="color: #2c3e50; font-size: 36px; margin-bottom: 15px;">Matrícula Concluída!</h2>
@@ -296,6 +428,7 @@
             Os seus dados e o contrato foram enviados com sucesso para a nossa secretaria. Agora é só aguardar o contato através do WhatsApp oficial.<br><br>
             <strong style="color: #27ae60; font-size: 24px;">Seja muito bem-vindo(a)!</strong>
         </p>
+    <div id="box-btn-whatsapp-sucesso" style="margin-top: 26px;"></div>     
     </div>
 
     <form id="formMatricula">
@@ -339,6 +472,7 @@
             <div class="input-group">
                 <label>E-mail * <small style="font-weight:normal; color:#e67e22;">(para código de assinatura)</small></label>
                 <input type="email" id="email" required>
+                <div id="box-typo-email" class="box-typo-email"></div>
             </div>
             <div class="input-group">
                 <label id="lbl-cpf">CPF *</label>
@@ -494,6 +628,13 @@
 <div id="modalLeitura">
     <div class="texto-contrato-gigante">
         <h2 style="text-align: center; border-bottom: 2px solid #eee; padding-bottom: 15px;">Revisão da Matrícula</h2>
+        <div id="stepper-modal" class="stepper-matricula" style="margin-top:14px;">
+            <div class="step-item concluido" data-step="1"><span class="step-num">✓</span><span class="step-lbl">Dados</span></div>
+            <div class="step-line concluido" data-line="1"></div>
+            <div class="step-item ativo" data-step="2"><span class="step-num">2</span><span class="step-lbl">Revisão e Assinatura</span></div>
+            <div class="step-line" data-line="2"></div>
+            <div class="step-item" data-step="3"><span class="step-num">3</span><span class="step-lbl">Concluído</span></div>
+        </div>
         
        <div class="revisao-box">
             <h3 class="revisao-box-titulo">🔍 Confirme os seus dados:</h3>
@@ -597,15 +738,213 @@
     const escolaId = urlParams.get('escola');
     const API_BASE = '/api';
     let escolaValida = false;
-    // ♿ Evita aviso de aria-hidden removendo o foco do elemento antes de abrir alertas SweetAlert2
-    if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
-        const _swalFireOriginal = Swal.fire.bind(Swal);
-        Swal.fire = (...args) => {
-            if (document.activeElement && typeof document.activeElement.blur === 'function') {
-                document.activeElement.blur();
+    window.escolaWhatsApp = '';
+    window.escolaNome = '';
+
+    // 📍 CONTROLE VISUAL DAS ETAPAS (1: Dados -> 2: Revisão -> 3: Concluído)
+    function atualizarEtapaVisual(etapa) {
+        document.querySelectorAll('.stepper-matricula').forEach(stepper => {
+            stepper.querySelectorAll('.step-item').forEach(item => {
+                const n = parseInt(item.getAttribute('data-step'), 10);
+                const numEl = item.querySelector('.step-num');
+                item.classList.remove('ativo', 'concluido');
+                if (n < etapa) {
+                    item.classList.add('concluido');
+                    if (numEl) numEl.innerText = '✓';
+                } else if (n === etapa) {
+                    item.classList.add('ativo');
+                    if (numEl) numEl.innerText = String(n);
+                } else {
+                    if (numEl) numEl.innerText = String(n);
+                }
+            });
+            stepper.querySelectorAll('.step-line').forEach(line => {
+                const l = parseInt(line.getAttribute('data-line'), 10);
+                line.classList.toggle('concluido', l < etapa);
+            });
+        });
+    }
+
+    // 🔎 DETECTOR DE ERRO DE DIGITAÇÃO NO E-MAIL (ex: @gmial.com -> @gmail.com)
+    const MAPA_TYPOS_EMAIL = {
+        'gmial.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmal.com': 'gmail.com',
+        'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gimail.com': 'gmail.com',
+        'gmail.con': 'gmail.com', 'gmail.cmo': 'gmail.com', 'gmail.cm': 'gmail.com',
+        'gmail.co': 'gmail.com', 'gmail.com.br': 'gmail.com', 'gmail.vom': 'gmail.com',
+        'hotmal.com': 'hotmail.com', 'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com',
+        'hotamil.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmail.cmo': 'hotmail.com',
+        'hotmail.cm': 'hotmail.com', 'hotmaill.com': 'hotmail.com',
+        'outlok.com': 'outlook.com', 'outllok.com': 'outlook.com', 'outloook.com': 'outlook.com',
+        'outlook.con': 'outlook.com', 'outlook.cmo': 'outlook.com',
+        'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yaho.com.br': 'yahoo.com.br',
+        'yahoo.com.b': 'yahoo.com.br', 'icloud.con': 'icloud.com', 'icoud.com': 'icloud.com',
+        'live.con': 'live.com', 'uol.com.b': 'uol.com.br', 'bol.com.b': 'bol.com.br',
+        'terra.com.b': 'terra.com.br', 'globo.con': 'globo.com'
+    };
+
+    function detectarSugestaoEmail(emailStr) {
+        const limpo = String(emailStr || '').trim().toLowerCase();
+        const partes = limpo.split('@');
+        if (partes.length !== 2 || !partes[0] || !partes[1]) return null;
+        const [usuario, dominio] = partes;
+        if (MAPA_TYPOS_EMAIL[dominio]) return `${usuario}@${MAPA_TYPOS_EMAIL[dominio]}`;
+        if (dominio.endsWith('.con')) return `${usuario}@${dominio.slice(0, -4)}.com`;
+        if (dominio.endsWith('.cmo')) return `${usuario}@${dominio.slice(0, -4)}.com`;
+        if (dominio.endsWith('.com.b')) return `${usuario}@${dominio}r`;
+        return null;
+    }
+
+    function aplicarCorrecaoEmailSugerido(novoEmail) {
+        const el = document.getElementById('email');
+        const box = document.getElementById('box-typo-email');
+        if (el) {
+            el.value = novoEmail;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (box) box.style.display = 'none';
+    }
+
+    function verificarTypoCampoEmail() {
+        const el = document.getElementById('email');
+        const box = document.getElementById('box-typo-email');
+        if (!el || !box) return null;
+        const sugestao = detectarSugestaoEmail(el.value);
+        if (sugestao && sugestao !== el.value.trim().toLowerCase()) {
+            const safe = sugestao.replace(/'/g, "\\'");
+            box.innerHTML = `
+                <span>⚠️ Você quis dizer <b>${sugestao}</b>?</span>
+                <button type="button" onclick="aplicarCorrecaoEmailSugerido('${safe}')">Corrigir agora</button>
+            `;
+            box.style.display = 'flex';
+            return sugestao;
+        }
+        box.style.display = 'none';
+        return null;
+    }
+
+    document.getElementById('email')?.addEventListener('blur', verificarTypoCampoEmail);
+    document.getElementById('email')?.addEventListener('input', () => {
+        const box = document.getElementById('box-typo-email');
+        if (box && box.style.display === 'flex') verificarTypoCampoEmail();
+    });
+
+    // 💾 AUTO-SALVAMENTO NO APARELHO (Evita perder dados se o celular recarregar a aba)
+    const MODALIDADE_RASCUNHO = (document.querySelector('input[name="modalidade_escolhida"]')?.value || 'Presencial').toLowerCase();
+    const CHAVE_RASCUNHO = `ptt_rascunho_mat_${MODALIDADE_RASCUNHO}_${escolaId || 'geral'}`;
+    const CAMPOS_RASCUNHO_TEXTO = [
+        'pais_select', 'pais_outro', 'nome', 'whatsapp', 'email', 'cpf', 'rg',
+        'nascimento', 'sexo', 'profissao', 'resp_nome', 'resp_parentesco',
+        'resp_cpf', 'resp_zap', 'cep', 'estado', 'estado_texto', 'rua',
+        'numero', 'bairro', 'cidade', 'plano_curso', 'dia_vencimento', 'horarioPreferencia'
+    ];
+    const CAMPOS_RASCUNHO_CHECK = ['aceito', 'autorizo_comunicacao', 'aceito_contrato', 'autorizo_imagem_voz'];
+    let timerSalvarRascunho = null;
+
+    function salvarRascunhoFormulario() {
+        try {
+            const dados = { _ts: Date.now(), valores: {}, checks: {} };
+            let temAlgumDado = false;
+            CAMPOS_RASCUNHO_TEXTO.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.value) {
+                    dados.valores[id] = el.value;
+                    if (id !== 'pais_select') temAlgumDado = true;
+                }
+            });
+            CAMPOS_RASCUNHO_CHECK.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.checked) {
+                    dados.checks[id] = true;
+                    temAlgumDado = true;
+                }
+            });
+            if (temAlgumDado) localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(dados));
+            else localStorage.removeItem(CHAVE_RASCUNHO);
+        } catch (e) {}
+    }
+
+    function agendarSalvarRascunho() {
+        clearTimeout(timerSalvarRascunho);
+        timerSalvarRascunho = setTimeout(salvarRascunhoFormulario, 250);
+    }
+
+    function restaurarRascunhoFormulario() {
+        try {
+            const raw = localStorage.getItem(CHAVE_RASCUNHO);
+            if (!raw) return;
+            const salvo = JSON.parse(raw);
+            if (!salvo || !salvo.valores || (Date.now() - (salvo._ts || 0)) > 7 * 24 * 60 * 60 * 1000) {
+                localStorage.removeItem(CHAVE_RASCUNHO);
+                return;
             }
-            return _swalFireOriginal(...args);
-        };
+
+            if (salvo.valores.pais_select) {
+                const selPais = document.getElementById('pais_select');
+                if (selPais) selPais.value = salvo.valores.pais_select;
+                if (typeof atualizarModoPais === 'function') atualizarModoPais();
+            }
+
+            let restaurouAlgo = false;
+            CAMPOS_RASCUNHO_TEXTO.forEach(id => {
+                if (id === 'pais_select') return;
+                const el = document.getElementById(id);
+                const val = salvo.valores[id];
+                if (el && val !== undefined && val !== '') {
+                    el.value = val;
+                    if (el.value === val) restaurouAlgo = true;
+                }
+            });
+
+            CAMPOS_RASCUNHO_CHECK.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && salvo.checks && salvo.checks[id]) {
+                    el.checked = true;
+                    restaurouAlgo = true;
+                }
+            });
+
+            const elNasc = document.getElementById('nascimento');
+            if (elNasc && elNasc.value) elNasc.dispatchEvent(new Event('change'));
+            verificarTypoCampoEmail();
+
+            if (restaurouAlgo) {
+                const banner = document.getElementById('banner-rascunho-salvo');
+                if (banner) banner.style.display = 'flex';
+            }
+        } catch (e) {}
+    }
+
+    function limparRascunhoFormulario(limparInputs = false) {
+        try { localStorage.removeItem(CHAVE_RASCUNHO); } catch (e) {}
+        const banner = document.getElementById('banner-rascunho-salvo');
+        if (banner) banner.style.display = 'none';
+        if (limparInputs) {
+            document.getElementById('formMatricula')?.reset();
+            if (typeof atualizarModoPais === 'function') atualizarModoPais();
+            const boxResp = document.getElementById('box-responsavel');
+            if (boxResp) boxResp.style.display = 'none';
+            if (typeof resetarConfirmacaoEmailOTP === 'function') resetarConfirmacaoEmailOTP();
+            atualizarContratoAoVivo();
+        }
+    }
+
+    function montarBotaoWhatsAppSucesso(nomeAluno, cursoEscolhido) {
+        const box = document.getElementById('box-btn-whatsapp-sucesso');
+        if (!box) return;
+        const dig = String(window.escolaWhatsApp || '').replace(/\D/g, '');
+        if (dig.length < 8) {
+            box.innerHTML = '';
+            return;
+        }
+        const foneIntl = (dig.length === 10 || dig.length === 11) ? `55${dig}` : dig;
+        const msg = `Olá! Acabei de concluir minha matrícula no curso ${cursoEscolhido || 'selecionado'} pelo site. Meu nome é ${nomeAluno || 'Aluno'}. Pode me confirmar os próximos passos?`;
+        const link = `https://wa.me/${foneIntl}?text=${encodeURIComponent(msg)}`;
+        box.innerHTML = `
+            <a href="${link}" target="_blank" rel="noopener" class="btn-whatsapp-sucesso">
+                💬 Falar com a Secretaria no WhatsApp
+            </a>
+            <div style="font-size:12px; color:#64748b; margin-top:8px;">Atendimento rápido para tirar dúvidas e liberar seu início</div>
+        `;
     }
  
     if ('serviceWorker' in navigator) {
@@ -821,6 +1160,8 @@
             const dados = await res.json();
 
             escolaValida = true;
+            window.escolaWhatsApp = dados.whatsappEscola || '';
+            window.escolaNome = dados.nomeEscola || '';
             if (dados.configHub && dados.configHub.bloquearOnline) {
                 document.getElementById('loading-tela').style.display = 'none';
                 const container = document.querySelector('.container');
@@ -949,6 +1290,8 @@
            let contratoFormatado = config.textoContrato ? formatarHTML(config.textoContrato) : "Contrato padrão da instituição...";
             window.textoContratoOriginal = contratoFormatado;
 
+            restaurarRascunhoFormulario();
+
             atualizarContratoAoVivo();
             
             // 🚀 O SISTEMA CARREGOU TUDO! AGORA TROCA A TELA SUAVEMENTE
@@ -1007,6 +1350,8 @@
 
     document.querySelectorAll('input, select').forEach(el => {
         el.addEventListener('input', atualizarContratoAoVivo);
+        el.addEventListener('input', agendarSalvarRascunho);
+        el.addEventListener('change', agendarSalvarRascunho);
         el.addEventListener('change', atualizarContratoAoVivo);
     });
 
@@ -1132,6 +1477,7 @@
         document.getElementById('corpoContratoLeitura').innerHTML = textoContrato;
         
         document.getElementById('modalLeitura').style.display = 'block';
+        atualizarEtapaVisual(2);
         const elDest = document.getElementById('otp-email-destino');
         if (elDest) elDest.innerText = document.getElementById('email')?.value || '';
         inicializarPadAssinatura();
@@ -1140,6 +1486,7 @@
 
     function fecharLeitura() {
         document.getElementById('modalLeitura').style.display = 'none';
+        atualizarEtapaVisual(1);
     }
 
     let modoAssinaturaAluno = 'desenho';
@@ -1339,6 +1686,24 @@
         if (!email || !email.includes('@')) {
             Swal.fire({ icon: 'warning', title: 'E-mail obrigatório', text: 'Volte e preencha um e-mail válido para receber o código.' });
             return;
+        }
+        const sugestaoEmail = detectarSugestaoEmail(email);
+        if (sugestaoEmail && sugestaoEmail !== email) {
+            const respTypo = await Swal.fire({
+                icon: 'question',
+                title: 'Confira seu e-mail',
+                html: `Você digitou <b>${email}</b>.<br>Você quis dizer <b style="color:#15803d;">${sugestaoEmail}</b>?`,
+                showCancelButton: true,
+                confirmButtonText: '✅ Sim, corrigir e enviar',
+                cancelButtonText: 'Manter como digitei',
+                confirmButtonColor: '#16a34a'
+            });
+            if (respTypo.isConfirmed) {
+                aplicarCorrecaoEmailSugerido(sugestaoEmail);
+                const elDest = document.getElementById('otp-email-destino');
+                if (elDest) elDest.innerText = sugestaoEmail;
+                return enviarCodigoContratoOTP(vindoDaTrava);
+            }
         }
         if (otpCooldownSeg > 0) {
             if (!vindoDaTrava) abrirTelaTravaOTP(email);
@@ -1586,6 +1951,9 @@
             if(desc) desc.style.display = 'none';
 
             // Mostra a tela de sucesso gigante
+            limparRascunhoFormulario(false);
+            atualizarEtapaVisual(3);
+            montarBotaoWhatsAppSucesso(payload.nome, payload.planoCurso);
             document.getElementById('mensagemSucesso').style.display = 'block';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
@@ -1607,7 +1975,9 @@
     }
 
    // Inicia tudo[cite: 3, 4]
-    carregarConfiguracoes();
+    document.addEventListener('DOMContentLoaded', () => {
+        carregarConfiguracoes();
+    });
 
     // ============================================================================
     // 📡 A ANTENA DE TEMPO REAL (Velocidade da Luz)[cite: 3, 4]

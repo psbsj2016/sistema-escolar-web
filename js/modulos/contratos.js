@@ -353,10 +353,13 @@ Object.assign(App, {
 
     mostrarAreaLinks: async () => {
         const area = document.getElementById('area-dinamica-hub');
-        area.innerHTML = '<p style="text-align:center; padding:20px; color:#666;">Carregando links... ⏳</p>';
+        area.innerHTML = '<p style="text-align:center; padding:20px; color:#666;">Carregando links e conversões... ⏳</p>';
 
         try {
-            const escola = await App.api('/escola');
+            const [escola, contratosRes] = await Promise.all([
+                App.api('/escola'),
+                App.api('/contratos')
+            ]);
 
             if (!escola || escola.error || !escola.escolaId) {
                 area.innerHTML = `
@@ -371,6 +374,21 @@ Object.assign(App, {
             const meuEscolaId = escola.escolaId;
             const linkBaseEscola = `${window.location.origin}/hub-matriculas?escola=${encodeURIComponent(meuEscolaId)}`;
             const links = Array.isArray(escola.linksMatricula) ? escola.linksMatricula : [];
+            const listaContratos = Array.isArray(contratosRes) ? contratosRes : [];
+
+            // 📊 Contagem real de matrículas convertidas por origem (refLink)
+            const mapaConversoes = {};
+            let qtdDireto = 0;
+            listaContratos.forEach(c => {
+                const ref = String(c.refLink || 'Direto').trim();
+                if (!ref || ref === 'Direto') {
+                    qtdDireto++;
+                } else {
+                    mapaConversoes[ref] = (mapaConversoes[ref] || 0) + 1;
+                }
+            });
+            const totalMatriculas = listaContratos.length;
+            const totalCampanhas = totalMatriculas - qtdDireto;
 
             const htmlLista = links.length === 0
                 ? `<p style="text-align:center; color:#999; font-size:13px; padding:20px; border:1px dashed #ccc; border-radius:8px;">
@@ -378,14 +396,23 @@ Object.assign(App, {
                    </p>`
                 : links.map(link => {
                     const urlCompleta = `${linkBaseEscola}&ref=${encodeURIComponent(link.id)}`;
+                    const qtdConv = mapaConversoes[String(link.id)] || 0;
+                    const pct = totalMatriculas > 0 ? Math.round((qtdConv / totalMatriculas) * 100) : 0;
+                    const badgeConv = qtdConv > 0
+                        ? `<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap;">🎯 ${qtdConv} matrícula${qtdConv > 1 ? 's' : ''} (${pct}%)</span>`
+                        : `<span style="background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap;">0 matrículas</span>`;
+
                     return `
-                        <div style="background:#fff; border:1px solid #eee; padding:15px; border-radius:10px; margin-bottom:12px;">
-                            <strong>${App.escapeHTML(link.nome || 'Link sem nome')}</strong>
-                            <p style="font-size:12px; color:#777; margin:6px 0;">
+                        <div style="background:#fff; border:1px solid #e2e8f0; border-left:4px solid ${qtdConv > 0 ? '#16a34a' : '#cbd5e1'}; padding:15px; border-radius:10px; margin-bottom:12px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                                <strong style="color:#0f172a; font-size:15px;">${App.escapeHTML(link.nome || 'Link sem nome')}</strong>
+                                ${badgeConv}
+                            </div>
+                            <p style="font-size:12px; color:#64748b; margin:0 0 8px 0;">
                                 Criado em: ${App.escapeHTML(link.criadoEm || '-')}
                             </p>
 
-                            <input value="${urlCompleta}" readonly style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:12px; margin-bottom:10px;">
+                            <input value="${urlCompleta}" readonly style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:12px; margin-bottom:10px; box-sizing:border-box;">
 
                             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                                 <button type="button" class="btn-primary" onclick="navigator.clipboard.writeText('${urlCompleta}'); App.showToast('Link copiado!', 'success');" style="width:auto;">
@@ -406,14 +433,32 @@ Object.assign(App, {
 
             area.innerHTML = `
                 <div class="card">
-                    <h3>🔗 Links de Matrícula</h3>
+                    <h3>🔗 Links de Matrícula &amp; Conversões</h3>
                     <p style="font-size:13px; color:#666;">
-                        Gere links públicos para matrícula. Cada link abre o <strong>Hub de Seleção (Presencial/Online)</strong> com o ID desta instituição.
+                        Gere links públicos para matrícula e acompanhe quantas matrículas reais cada link ou campanha trouxe para a instituição.
                     </p>
 
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:18px;">
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #2563eb; border-radius:10px; padding:12px;">
+                            <div style="font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase;">Total de Matrículas</div>
+                            <div style="font-size:22px; font-weight:800; color:#0f172a;">${totalMatriculas}</div>
+                        </div>
+                        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #1d4ed8; border-radius:10px; padding:12px;">
+                            <div style="font-size:11px; color:#1d4ed8; font-weight:700; text-transform:uppercase;">🔗 Link Principal (Direto)</div>
+                            <div style="font-size:22px; font-weight:800; color:#1e40af;">${qtdDireto}</div>
+                        </div>
+                        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-left:4px solid #16a34a; border-radius:10px; padding:12px;">
+                            <div style="font-size:11px; color:#15803d; font-weight:700; text-transform:uppercase;">🎯 Via Campanhas</div>
+                            <div style="font-size:22px; font-weight:800; color:#15803d;">${totalCampanhas}</div>
+                        </div>
+                    </div>
+
                     <div style="background:#f8f9fa; border:1px solid #eee; padding:15px; border-radius:10px; margin-bottom:20px;">
-                        <label style="font-weight:bold; display:block; margin-bottom:8px;">Link principal da instituição</label>
-                        <input id="link-principal-matricula" value="${linkBaseEscola}" readonly style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px; margin-bottom:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                            <label style="font-weight:bold; margin:0;">Link principal da instituição</label>
+                            <span style="background:#dbeafe; color:#1d4ed8; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800;">🔗 ${qtdDireto} matrícula${qtdDireto === 1 ? '' : 's'} direta${qtdDireto === 1 ? '' : 's'}</span>
+                        </div>
+                        <input id="link-principal-matricula" value="${linkBaseEscola}" readonly style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px; margin-bottom:10px; box-sizing:border-box;">
 
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <button type="button" class="btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('link-principal-matricula').value); App.showToast('Link principal copiado!', 'success');" style="width:auto;">
@@ -428,14 +473,14 @@ Object.assign(App, {
 
                     <div style="background:#fff; border:1px solid #eee; padding:15px; border-radius:10px; margin-bottom:20px;">
                         <label style="font-weight:bold; display:block; margin-bottom:8px;">Criar link personalizado / campanha</label>
-                        <input id="nome-novo-link-matricula" placeholder="Ex: Instagram, WhatsApp, Turma Sábado, Campanha Maio..." style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px; margin-bottom:10px;">
+                        <input id="nome-novo-link-matricula" placeholder="Ex: Instagram, WhatsApp, Turma Sábado, Campanha Maio..." style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px; margin-bottom:10px; box-sizing:border-box;">
 
                         <button type="button" class="btn-primary" onclick="App.criarLinkMatriculaCampanha()" style="width:auto;">
                             ➕ Gerar Link Personalizado
                         </button>
                     </div>
 
-                    <h4>Links gerados</h4>
+                    <h4>Links gerados (${links.length})</h4>
                     ${htmlLista}
                 </div>
             `;

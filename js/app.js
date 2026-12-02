@@ -2416,6 +2416,7 @@ validarCadastroInst: async () => {
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:20px; margin-bottom:20px;">
                         <div class="input-group"><label>Nome da Instituição</label><input id="conf-nome" value="${App.escapeHTML(escola.nome||'')}"></div>
                         <div class="input-group"><label>CNPJ / NIF</label><input id="conf-cnpj" value="${App.escapeHTML(escola.cnpj||'')}" oninput="App.mascaraCNPJ(this)" maxlength="18"></div>
+                        <div class="input-group"><label>WhatsApp da Secretaria (Botão Pós-Matrícula)</label><input id="conf-whatsapp" value="${App.escapeHTML(escola.whatsapp||'')}" placeholder="Ex: (73) 99999-9999" maxlength="22"></div>
                     </div>
                     
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:20px;">
@@ -2553,6 +2554,7 @@ validarCadastroInst: async () => {
         const p = { 
             nome: document.getElementById('conf-nome').value, 
             cnpj: document.getElementById('conf-cnpj').value, 
+            whatsapp: document.getElementById('conf-whatsapp')?.value.trim() || '',
             banco: document.getElementById('conf-banco').value, 
             chavePix: document.getElementById('conf-pix').value,
             cep: document.getElementById('conf-cep').value,
