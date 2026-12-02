@@ -971,8 +971,85 @@ App.renderizarInadimplencia = async () => {
 // NOVAS FUNÇÕES DE EDIÇÃO INTELIGENTE (PROTEÇÃO DE VENCIMENTO)
 // =======================================================================
 
+App.extrairOrdemParcelaCarne = (p) => {
+    const mDesc = String(p?.descricao || '').match(/(\d+)\s*\/\s*\d+/);
+    if (mDesc) return parseInt(mDesc[1], 10);
+    const mId = String(p?.id || '').match(/_(\d+)$/);
+    if (mId) return parseInt(mId[1], 10);
+    return 9999;
+};
+
+App.formatarDescricaoParcelaCarne = (descAtual, indice, total) => {
+    const str = String(descAtual || '').trim();
+    if (/parcela extra/i.test(str)) {
+        const base = str.replace(/\s*-?\s*\(?\d+\s*\/\s*\d+\)?\s*$/, '').trim();
+        return `${base || 'Parcela Extra'} - ${indice}/${total}`;
+    }
+    if (total === 1) {
+        return 'Parcela Única (1/1)';
+    }
+    if (/parcela\s+[uú]nica/i.test(str)) {
+        return `Mensalidade ${indice}/${total}`;
+    }
+    if (/\d+\s*\/\s*\d+/.test(str)) {
+        return str.replace(/\d+\s*\/\s*\d+/, `${indice}/${total}`);
+    }
+    return `Mensalidade ${indice}/${total}`;
+};
+
+App.atualizarPreviewQtdParcelas = () => {
+    const inp = document.getElementById('edit-fin-qtd-parcelas');
+    const preview = document.getElementById('edit-fin-qtd-preview');
+    if (!inp || !preview) return;
+
+    const parcelas = Array.isArray(App.parcelasCarneEdicaoAtual) ? App.parcelasCarneEdicaoAtual : [];
+    const qtdAtual = parcelas.length;
+    const novaQtd = parseInt(inp.value, 10);
+
+    if (!Number.isFinite(novaQtd) || novaQtd < 1 || novaQtd > 60) {
+        preview.style.background = '#fef2f2';
+        preview.style.color = '#b91c1c';
+        preview.style.borderColor = '#fecaca';
+        preview.innerHTML = '⚠️ Informe uma quantidade válida entre <b>1</b> e <b>60</b> parcelas.';
+        return;
+    }
+
+    if (novaQtd === qtdAtual) {
+        preview.style.background = '#f8fafc';
+        preview.style.color = '#475569';
+        preview.style.borderColor = '#cbd5e1';
+        preview.innerHTML = `ℹ️ Quantidade mantida em <b>${qtdAtual} parcela(s)</b>. Apenas data e/ou valor desta parcela serão alterados.`;
+        return;
+    }
+
+    if (novaQtd < qtdAtual) {
+        const remover = parcelas.slice(novaQtd);
+        const pagasNoCorte = remover.filter(p => p.status === 'Pago');
+        if (pagasNoCorte.length > 0) {
+            preview.style.background = '#fef2f2';
+            preview.style.color = '#b91c1c';
+            preview.style.borderColor = '#fecaca';
+            preview.innerHTML = `🚫 Não é possível reduzir para <b>${novaQtd}</b> porque há <b>${pagasNoCorte.length} parcela(s) já PAGA(S)</b> acima da ${novaQtd}ª. Desfaça a baixa antes de reduzir.`;
+            return;
+        }
+        const qtdDel = qtdAtual - novaQtd;
+        const rotuloNovo = novaQtd === 1 ? '<b>Parcela Única (1/1)</b>' : `<b>1/${novaQtd} até ${novaQtd}/${novaQtd}</b>`;
+        preview.style.background = '#fff7ed';
+        preview.style.color = '#c2410c';
+        preview.style.borderColor = '#fed7aa';
+        preview.innerHTML = `🗑️ As <b>${qtdDel} última(s) parcela(s)</b> serão excluídas automaticamente e o carnê será atualizado para ${rotuloNovo}.`;
+    } else {
+        const qtdAdd = novaQtd - qtdAtual;
+        preview.style.background = '#f0fdf4';
+        preview.style.color = '#15803d';
+        preview.style.borderColor = '#bbf7d0';
+        preview.innerHTML = `➕ Serão adicionadas <b>${qtdAdd} nova(s) parcela(s) pendente(s)</b> (${qtdAtual + 1}/${novaQtd} até ${novaQtd}/${novaQtd}) e todo o carnê passará a exibir <b>1/${novaQtd} até ${novaQtd}/${novaQtd}</b>.`;
+    }
+};
+
 App.abrirEdicaoFinanceiro = async (id) => {
     App.idEdicaoFinanceiro = id;
+    App.parcelasCarneEdicaoAtual = [];
     
     const modal = document.getElementById('modal-overlay');
     if(modal) modal.style.display = 'flex';
@@ -984,11 +1061,27 @@ App.abrirEdicaoFinanceiro = async (id) => {
     if(conteudo) conteudo.innerHTML = '<p style="padding:20px; text-align:center; color:#666;">Carregando dados da parcela... ⏳</p>';
 
     try {
-        const parcela = await App.api(`/financeiro/${id}`);
+        const [parcela, todoFinanceiro] = await Promise.all([
+            App.api(`/financeiro/${id}`),
+            App.api('/financeiro')
+        ]);
         App.parcelaEdicaoAtual = parcela;
 
+        const ehVendaAvulsa = String(parcela.idCarne || '').startsWith('VENDA_') || String(parcela.descricao || '').startsWith('Venda:');
+        let parcelasCarne = [];
+        if (parcela.idCarne && !ehVendaAvulsa && Array.isArray(todoFinanceiro)) {
+            parcelasCarne = todoFinanceiro
+                .filter(f => f.idCarne && String(f.idCarne) === String(parcela.idCarne))
+                .sort((a, b) => {
+                    const oa = App.extrairOrdemParcelaCarne(a);
+                    const ob = App.extrairOrdemParcelaCarne(b);
+                    if (oa !== ob) return oa - ob;
+                    return new Date((a.vencimento || '1970-01-01') + 'T00:00:00') - new Date((b.vencimento || '1970-01-01') + 'T00:00:00');
+                });
+        }
+        App.parcelasCarneEdicaoAtual = parcelasCarne;
+
         const isPago = parcela.status === 'Pago';
-        
         const labelData = isPago ? 'Data Efetiva do Pagamento' : 'Nova Data de Vencimento';
         const dataAtual = isPago ? (parcela.dataPagamento || parcela.vencimento) : parcela.vencimento;
         
@@ -996,22 +1089,40 @@ App.abrirEdicaoFinanceiro = async (id) => {
             ? '<div style="background:#e8f4f8; color:#2980b9; padding:12px; border-radius:5px; margin-bottom:15px; font-size:13px; border-left:4px solid #2980b9;">ℹ️ <b>Parcela Paga:</b> Você está alterando apenas o dia em que o aluno efetuou o pagamento. <b>O vencimento original do carnê ficará intacto.</b></div>'
             : '<div style="background:#fff3e0; color:#d35400; padding:12px; border-radius:5px; margin-bottom:15px; font-size:13px; border-left:4px solid #d35400;">⚠️ <b>Parcela Pendente:</b> Alterar a data mudará o dia de vencimento no carnê do aluno.</div>';
 
+        const blocoQtdParcelas = parcelasCarne.length > 0 ? `
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px; margin-top:16px;">
+                <div class="input-group" style="margin-bottom:10px;">
+                    <label style="font-weight:bold; color:#0f172a;">📊 Quantidade Total de Parcelas deste Carnê (Atual: ${parcelasCarne.length})</label>
+                    <input type="number" id="edit-fin-qtd-parcelas" min="1" max="60" step="1" value="${parcelasCarne.length}" oninput="App.atualizarPreviewQtdParcelas()" style="width:100%; padding:10px; border-radius:5px; border:1px solid #94a3b8; font-size:15px; font-weight:bold; color:#1d4ed8;">
+                </div>
+                <div id="edit-fin-qtd-preview" style="font-size:12px; padding:9px 11px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#475569; line-height:1.45;">
+                    ℹ️ Altere o número acima para reduzir (excluindo as excedentes) ou acrescentar parcelas. Todas as parcelas do carnê serão renumeradas automaticamente (ex: 1/6, 1/8).
+                </div>
+            </div>
+        ` : '';
+
         let html = `
             ${aviso}
+            <div style="font-size:12.5px; color:#64748b; margin-bottom:12px;">
+                <b>Aluno:</b> ${App.escapeHTML(parcela.alunoNome || '-')} &nbsp;•&nbsp; <b>Ref. atual:</b> ${App.escapeHTML(parcela.descricao || '-')}
+            </div>
             <div class="input-group" style="margin-bottom:15px;">
                 <label style="font-weight:bold; color:#2c3e50;">${labelData}</label>
                 <input type="date" id="edit-fin-data" value="${dataAtual || ''}" style="width:100%; padding:10px; border-radius:5px; border:1px solid #ccc; font-size:15px;">
             </div>
-            <div class="input-group" style="margin-bottom:15px;">
+            <div class="input-group" style="margin-bottom:5px;">
                 <label style="font-weight:bold; color:#2c3e50;">Valor Registado (R$)</label>
                 <input type="number" step="0.01" id="edit-fin-valor" value="${parcela.valor || ''}" style="width:100%; padding:10px; border-radius:5px; border:1px solid #ccc; font-size:15px;">
             </div>
+            ${blocoQtdParcelas}
         `;
 
         conteudo.innerHTML = html;
 
         const btnConfirm = document.querySelector('.btn-confirm');
         if(btnConfirm) {
+            btnConfirm.style.display = 'inline-flex';
+            btnConfirm.style.background = '';
             btnConfirm.setAttribute('onclick', 'App.salvarEdicaoFinanceiro()');
             btnConfirm.innerHTML = "💾 Salvar Alterações";
         }
@@ -1024,6 +1135,7 @@ App.abrirEdicaoFinanceiro = async (id) => {
 App.salvarEdicaoFinanceiro = async () => {
     const novaData = document.getElementById('edit-fin-data').value;
     const novoValorStr = document.getElementById('edit-fin-valor').value;
+    const inpQtd = document.getElementById('edit-fin-qtd-parcelas');
 
     if (!novaData || !novoValorStr) {
         return App.showToast("Por favor, preencha a data e o valor.", "warning");
@@ -1037,36 +1149,133 @@ App.salvarEdicaoFinanceiro = async () => {
     }
     novoValor = parseFloat(novoValor) || 0;
 
+    const parcelasCarne = Array.isArray(App.parcelasCarneEdicaoAtual) ? App.parcelasCarneEdicaoAtual : [];
+    const qtdAtual = parcelasCarne.length;
+    const novaQtd = inpQtd ? parseInt(inpQtd.value, 10) : qtdAtual;
+
+    if (inpQtd && (!Number.isFinite(novaQtd) || novaQtd < 1 || novaQtd > 60)) {
+        return App.showToast("Informe uma quantidade de parcelas entre 1 e 60.", "warning");
+    }
+
+    // 🛡️ Proteção: impede excluir automaticamente parcelas que já estejam marcadas como Pagas
+    if (qtdAtual > 0 && novaQtd < qtdAtual) {
+        const excedentesPagas = parcelasCarne.slice(novaQtd).filter(p => p.status === 'Pago');
+        if (excedentesPagas.length > 0) {
+            return App.showToast(`Há ${excedentesPagas.length} parcela(s) já paga(s) acima da ${novaQtd}ª. Desfaça a baixa antes de reduzir o carnê.`, "error");
+        }
+    }
+
     const btn = document.querySelector('.btn-confirm');
     const txtOrig = btn ? btn.innerHTML : 'Salvar';
     if (btn) { btn.innerHTML = "⏳ A guardar..."; btn.disabled = true; }
     document.body.style.cursor = 'wait';
 
     try {
-        const isPago = App.parcelaEdicaoAtual.status === 'Pago';
-        
-        const parcelaAtualizada = {
-            ...App.parcelaEdicaoAtual,
-            valor: novoValor
-        };
+        const isPagoAtual = App.parcelaEdicaoAtual.status === 'Pago';
+        const mudouQuantidade = (qtdAtual > 0 && novaQtd !== qtdAtual);
 
-        if (isPago) {
-            parcelaAtualizada.dataPagamento = novaData;
-            parcelaAtualizada.valorPago1 = novoValor;
-            parcelaAtualizada.valorPago2 = 0; 
+        if (!mudouQuantidade) {
+            const parcelaAtualizada = {
+                ...App.parcelaEdicaoAtual,
+                valor: novoValor
+            };
+
+            if (isPagoAtual) {
+                parcelaAtualizada.dataPagamento = novaData;
+                parcelaAtualizada.valorPago1 = novoValor;
+                parcelaAtualizada.valorPago2 = 0; 
+            } else {
+                parcelaAtualizada.vencimento = novaData;
+            }
+
+            await App.api(`/financeiro/${App.idEdicaoFinanceiro}`, 'PUT', parcelaAtualizada);
+            App.showToast("Alteração financeira guardada com sucesso! 💼", "success");
         } else {
-            parcelaAtualizada.vencimento = novaData;
-        }
+            const operacoes = [];
+            const parcelasManter = novaQtd < qtdAtual ? parcelasCarne.slice(0, novaQtd) : [...parcelasCarne];
+            const parcelasRemover = novaQtd < qtdAtual ? parcelasCarne.slice(novaQtd) : [];
 
-        await App.api(`/financeiro/${App.idEdicaoFinanceiro}`, 'PUT', parcelaAtualizada);
+            // 1. Exclui do banco as parcelas excedentes (quando reduziu a quantidade)
+            parcelasRemover.forEach(pRem => {
+                operacoes.push(App.api(`/financeiro/${pRem.id}`, 'DELETE'));
+            });
+
+            // 2. Atualiza a numeração (ex: 1/8 .. 8/8 ou 1/6 .. 6/6) em todas as parcelas mantidas
+            parcelasManter.forEach((pItem, idx) => {
+                const numeroParcela = idx + 1;
+                const ehParcelaEditada = String(pItem.id) === String(App.idEdicaoFinanceiro);
+                const atualizada = {
+                    ...pItem,
+                    descricao: App.formatarDescricaoParcelaCarne(pItem.descricao, numeroParcela, novaQtd)
+                };
+
+                if (ehParcelaEditada) {
+                    atualizada.valor = novoValor;
+                    if (isPagoAtual) {
+                        atualizada.dataPagamento = novaData;
+                        atualizada.valorPago1 = novoValor;
+                        atualizada.valorPago2 = 0;
+                    } else {
+                        atualizada.vencimento = novaData;
+                    }
+                }
+
+                operacoes.push(App.api(`/financeiro/${pItem.id}`, 'PUT', atualizada));
+            });
+
+            // 3. Acrescenta as novas parcelas pendentes (quando aumentou a quantidade)
+            if (novaQtd > qtdAtual) {
+                const ultimaExistente = parcelasCarne[parcelasCarne.length - 1] || App.parcelaEdicaoAtual;
+                const ehUltimaEditada = String(ultimaExistente.id) === String(App.idEdicaoFinanceiro);
+                const dataUltimaStr = (ehUltimaEditada && !isPagoAtual) ? novaData : (ultimaExistente.vencimento || novaData);
+                const dataBase = new Date(dataUltimaStr + 'T00:00:00');
+                const diaEsperado = dataBase.getDate();
+
+                const valorAlterado = Math.abs(novoValor - (parseFloat(App.parcelaEdicaoAtual.valor) || 0)) > 0.001;
+                const valorNovaParcela = valorAlterado ? novoValor : (parseFloat(ultimaExistente.valor) || novoValor);
+
+                const idsUsados = new Set(parcelasCarne.map(x => String(x.id)));
+                const dataGeracaoHoje = ultimaExistente.dataGeracao || new Date().toLocaleDateString('pt-BR');
+
+                for (let n = qtdAtual + 1; n <= novaQtd; n++) {
+                    const saltoMeses = n - qtdAtual;
+                    const dtNova = new Date(dataBase.getTime());
+                    dtNova.setMonth(dataBase.getMonth() + saltoMeses);
+                    if (dtNova.getDate() !== diaEsperado) dtNova.setDate(0);
+
+                    let novoId = `${ultimaExistente.idCarne}_${n}`;
+                    if (idsUsados.has(novoId)) novoId = `${ultimaExistente.idCarne}_${n}_${Date.now()}`;
+                    idsUsados.add(novoId);
+
+                    const novaParcelaPayload = {
+                        id: novoId,
+                        idCarne: ultimaExistente.idCarne,
+                        dataGeracao: dataGeracaoHoje,
+                        idAluno: ultimaExistente.idAluno,
+                        alunoNome: ultimaExistente.alunoNome,
+                        valor: valorNovaParcela,
+                        vencimento: dtNova.toISOString().split('T')[0],
+                        status: 'Pendente',
+                        descricao: App.formatarDescricaoParcelaCarne(ultimaExistente.descricao, n, novaQtd),
+                        tipo: ultimaExistente.tipo || 'Receita'
+                    };
+                    operacoes.push(App.api('/financeiro', 'POST', novaParcelaPayload));
+                }
+            }
+
+            await Promise.all(operacoes);
+            const msgResumo = novaQtd < qtdAtual
+                ? `Carnê ajustado para ${novaQtd} parcela(s) e ${qtdAtual - novaQtd} excedente(s) excluída(s)!`
+                : `Carnê ampliado para ${novaQtd} parcela(s) (${novaQtd - qtdAtual} nova(s) adicionada(s))!`;
+            App.showToast(`✅ ${msgResumo}`, "success");
+        }
         
-        App.showToast("Alteração financeira guardada com sucesso! 💼", "success");
         App.fecharModal();
         
-        if (typeof App.renderizarFinanceiroPro === 'function' && document.getElementById('titulo-pagina').innerText.includes('Financeiro')) {
-            App.renderizarFinanceiroPro();
+        if (typeof App.renderizarFinanceiroPro === 'function' && document.getElementById('titulo-pagina')?.innerText.includes('Financeiro')) {
+            await App.renderizarFinanceiroPro();
         } else if (typeof App.filtrarTabelaReativa === 'function') {
-            App.renderizarLista('financeiro');
+            await App.renderizarLista('financeiro');
         }
 
     } catch (e) {
