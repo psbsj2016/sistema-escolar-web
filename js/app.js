@@ -1419,7 +1419,7 @@ validarCadastroInst: async () => {
         let cabecalho = '';
         if (tipo === 'aluno')      cabecalho = chkMaster + TB.th('Nome') + TB.th('Turma') + TB.th('Status') + TB.th('WhatsApp') + TB.th('Ações', 'right');
         if (tipo === 'turma')      cabecalho = chkMaster + TB.th('Turma') + TB.th('Dia') + TB.th('Horário') + TB.th('Curso') + TB.th('Ações', 'right');
-        if (tipo === 'curso')      cabecalho = chkMaster + TB.th('Curso') + TB.th('Carga') + TB.th('Ações', 'right');
+        if (tipo === 'curso')      cabecalho = chkMaster + TB.th('Curso') + TB.th('Duração / Parcelas') + TB.th('Valor') + TB.th('Carga') + TB.th('Ações', 'right');
         if (tipo === 'financeiro') cabecalho = chkMaster + TB.th('Ref (Aluno)') + TB.th('Descrição') + TB.th('Vencimento') + TB.th('Valor') + TB.th('Status') + TB.th('Ações', 'right');
         if (tipo === 'estoque')    cabecalho = chkMaster + TB.th('Item') + TB.th('Código') + TB.th('Qtd Atual') + TB.th('Mínimo (Alerta)') + TB.th('Valor') + TB.th('Status') + TB.th('Ações', 'right');        
 
@@ -1445,11 +1445,17 @@ validarCadastroInst: async () => {
                 
                 celulas += TB.td(linkNomeTurma) + TB.td(App.escapeHTML(item.dia || '-')) + TB.td(App.escapeHTML(item.horario || '-')) + TB.td(App.escapeHTML(item.curso || '-')); 
             }
-            else if (tipo === 'curso') { 
-                // Transforma o nome do curso num link clicável que abre a Ficha com a lista de turmas
+            else if (tipo === 'curso') {
                 const linkNomeCurso = `<a href="javascript:void(0)" onclick="App.abrirFichaCurso('${item.id}')" style="color:#2980b9; font-weight:bold; text-decoration:none; border-bottom:1px dashed #3498db; transition:color 0.2s;" onmouseover="this.style.color='#1abc9c'" onmouseout="this.style.color='#2980b9'">${App.escapeHTML(item.nome)}</a>`;
-                
-                celulas += TB.td(linkNomeCurso) + TB.td(App.escapeHTML(item.carga || '-')); 
+                const dur = parseInt(item.duracaoMeses, 10);
+                const durFmt = Number.isFinite(dur) && dur >= 1
+                    ? (dur === 1 ? '1 mês (Parcela Única)' : `${dur} meses`)
+                    : '12 meses (padrão)';
+                const valFmt = item.valor !== undefined && item.valor !== '' && !isNaN(parseFloat(item.valor))
+                    ? `R$ ${parseFloat(item.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                    : '-';
+
+                celulas += TB.td(linkNomeCurso) + TB.td(`<span style="background:#eff6ff; color:#1d4ed8; padding:3px 8px; border-radius:999px; font-size:12px; font-weight:700;">${durFmt}</span>`) + TB.td(`<b>${valFmt}</b>`) + TB.td(App.escapeHTML(item.carga || '-'));
             } 
             else if (tipo === 'financeiro') { const dataBr = item.vencimento ? item.vencimento.split('-').reverse().join('/') : '-'; const valorFmt = `R$ ${parseFloat(item.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`; const statusFmt = `<span style="color:${item.status === 'Pago' ? '#27ae60' : '#e74c3c'}; font-weight:bold; background:${item.status === 'Pago' ? '#eafaf1' : '#fdedec'}; padding:4px 8px; border-radius:4px; font-size:12px;">${App.escapeHTML(item.status)}</span>`; celulas += TB.td(App.escapeHTML(item.alunoNome || 'Sem Nome')) + TB.td(App.escapeHTML(item.descricao)) + TB.td(App.escapeHTML(dataBr)) + TB.td(App.escapeHTML(valorFmt)) + TB.td(statusFmt); }
             else if (tipo === 'estoque') { 

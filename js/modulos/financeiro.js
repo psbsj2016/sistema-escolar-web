@@ -12,7 +12,8 @@ App.renderizarFinanceiroPro = async () => {
     div.innerHTML = '<p style="text-align:center; color:#666; padding:20px;">Carregando dados financeiros...</p>';
     
     try {
-        const [turmas, financeiro, alunos] = await Promise.all([App.api('/turmas'), App.api('/financeiro'), App.api('/alunos')]);
+        const [turmas, financeiro, alunos, cursos] = await Promise.all([App.api('/turmas'), App.api('/financeiro'), App.api('/alunos'), App.api('/cursos')]);
+        App._finCursosCache = Array.isArray(cursos) ? cursos : [];
         
         // 🛡️ BLINDAGEM FINANCEIRA: 
         const alunosAtivosIds = alunos.filter(a => !a.status || a.status === 'Ativo').map(a => a.id);
@@ -43,6 +44,7 @@ App.renderizarFinanceiroPro = async () => {
             </div>`;
 
         const alunosAtivos = alunos.filter(a => !a.status || a.status === 'Ativo');
+        App._finAlunosCache = alunosAtivos;
         const opAlunos = `<option value="">-- Selecione --</option>` + alunosAtivos.map(a => `<option value="${a.id}">${App.escapeHTML(a.nome)}</option>`).join('');
         const formGerador = `
             <div style="display:flex; align-items:center; margin-bottom:20px;">
@@ -52,7 +54,7 @@ App.renderizarFinanceiroPro = async () => {
             <div style="display:flex; gap:20px; align-items:flex-end; flex-wrap:wrap;">
                 <div style="flex:2; min-width:250px;">
                     <label style="display:block; font-weight:bold; margin-bottom:8px; font-size:13px; color:#555;">Selecione o Aluno:</label>
-                    <select id="fin-aluno" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:5px;">${opAlunos}</select>
+                    <select id="fin-aluno" onchange="App.aoSelecionarAlunoFinanceiro(this.value)" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:5px;">${opAlunos}</select>
                 </div>
                 ${select('Tipo de Faturação:', 'fin-tipo', '<option value="padrao">🟢 Mensalidade Padrão</option><option value="extra">🟠 Parcela Extra (Reposição)</option>')}
                 ${col('Valor (R$):', 'fin-valor', 'number', '', '0,00')}
@@ -498,7 +500,33 @@ App.confirmarBaixa = async () => {
         if (btn) { btn.innerText = textoOriginal; btn.disabled = false; }
     }
 };
-// =======================================================================
+
+App.aoSelecionarAlunoFinanceiro = (idAluno) => {
+    if (!idAluno) return;
+    const aluno = (App._finAlunosCache || []).find(a => String(a.id) === String(idAluno));
+    if (!aluno) return;
+
+    const norm = (s) => String(s || '').split(/\s*[—–-]\s*R\$/i)[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const cursos = App._finCursosCache || [];
+    const cursoMatch = cursos.find(c =>
+        (aluno.cursoId && String(c.id) === String(aluno.cursoId)) ||
+        (norm(c.nome) && norm(c.nome) === norm(aluno.planoCurso || aluno.curso))
+    );
+
+    const duracao = parseInt(aluno.duracaoMeses || cursoMatch?.duracaoMeses, 10);
+    const qtdParcelas = (Number.isFinite(duracao) && duracao >= 1 && duracao <= 60) ? duracao : 12;
+    const valorNum = parseFloat(aluno.valorMensalidade ?? cursoMatch?.valor);
+
+    const elParc = document.getElementById('fin-parcelas');
+    const elVal = document.getElementById('fin-valor');
+    if (elParc) elParc.value = qtdParcelas;
+    if (elVal && Number.isFinite(valorNum) && valorNum > 0) elVal.value = valorNum.toFixed(2);
+
+    const nomeCursoInfo = cursoMatch?.nome || aluno.planoCurso || aluno.curso;
+    if (nomeCursoInfo && typeof App.showToast === 'function') {
+        App.showToast(`💡 ${nomeCursoInfo}: ${qtdParcelas === 1 ? '1 parcela única' : `${qtdParcelas} parcelas`} preenchidas automaticamente.`, 'info');
+    }
+};
 
 App.gerarCarnes = async () => {
     const idA = document.getElementById('fin-aluno').value;
@@ -536,7 +564,7 @@ App.gerarCarnes = async () => {
             
             const vencUS = db.toISOString().split('T')[0];
             
-            let descricaoParcela = `Mensalidade ${i}/${parc}`;
+            let descricaoParcela = parc === 1 ? 'Parcela Única (1/1)' : `Mensalidade ${i}/${parc}`;
             if (tipoFaturamento === 'extra') {
                 descricaoParcela = `Parcela Extra (Extensão de Curso) - ${i}/${parc}`;
             }

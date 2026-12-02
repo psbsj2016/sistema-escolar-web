@@ -1222,26 +1222,34 @@
                 itensCurso = config.cursosIds
                     .map(cid => cursosCadastrados.find(c => String(c.id) === String(cid)))
                     .filter(Boolean)
-                    .map(c => ({ id: c.id, nome: c.nome, valor: c.valor, temValor: true }));
+                    .map(c => ({ id: c.id, nome: c.nome, valor: c.valor, duracaoMeses: c.duracaoMeses, temValor: true }));
             } else if (config.opcoesPlano) {
                 itensCurso = String(config.opcoesPlano).split(',').map(p => p.trim()).filter(Boolean).map(nomeRaw => {
                     const match = cursosCadastrados.find(c => normalizarCurso(c.nome) === normalizarCurso(nomeRaw));
-                    if (match) return { id: match.id, nome: match.nome, valor: match.valor, temValor: true };
-                    return { id: '', nome: nomeRaw, valor: null, temValor: false };
+                    if (match) return { id: match.id, nome: match.nome, valor: match.valor, duracaoMeses: match.duracaoMeses, temValor: true };
+                    return { id: '', nome: nomeRaw, valor: null, duracaoMeses: null, temValor: false };
                 });
             } else if (cursosCadastrados.length > 0) {
-                itensCurso = cursosCadastrados.map(c => ({ id: c.id, nome: c.nome, valor: c.valor, temValor: true }));
+                itensCurso = cursosCadastrados.map(c => ({ id: c.id, nome: c.nome, valor: c.valor, duracaoMeses: c.duracaoMeses, temValor: true }));
             }
 
             itensCurso.forEach(item => {
                 const option = document.createElement('option');
                 option.value = item.nome;
                 option.dataset.cursoId = item.id || '';
+                const durNum = parseInt(item.duracaoMeses, 10);
+                if (Number.isFinite(durNum) && durNum >= 1) option.dataset.duracao = String(durNum);
+
+                const durTxt = Number.isFinite(durNum) && durNum >= 1
+                    ? (durNum === 1 ? ' (1 mês)' : ` (${durNum} meses)`)
+                    : '';
+                const sufVal = durNum === 1 ? ' (valor único)' : '/mês';
+
                 if (item.temValor && item.valor !== null && !isNaN(Number(item.valor))) {
                     option.dataset.valor = String(item.valor);
-                    option.innerText = `${item.nome} — ${formatarValorBRL(item.valor)}`;
+                    option.innerText = `${item.nome}${durTxt} — ${formatarValorBRL(item.valor)}${sufVal}`;
                 } else {
-                    option.innerText = item.nome;
+                    option.innerText = `${item.nome}${durTxt}`;
                 }
                 selectPlano.appendChild(option);
             });

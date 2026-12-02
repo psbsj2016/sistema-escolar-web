@@ -50,7 +50,11 @@ Object.assign(App, {
             
             const curso = contrato.curso || "Não informado";
             const turma = contrato.turma || "Não informada";
-            const planoCurso = contrato.planoCurso || "Não informado";
+            const durContratoNum = parseInt(contrato.duracaoMeses, 10);
+            const durContratoTxt = Number.isFinite(durContratoNum) && durContratoNum >= 1
+                ? (durContratoNum === 1 ? ' (1 mês • Parcela Única)' : ` (${durContratoNum} meses)`)
+                : '';
+            const planoCurso = (contrato.planoCurso || "Não informado") + durContratoTxt;
             const vencimento = contrato.diaVencimento || "Não informado";
             const horario = contrato.horarioPreferencia || "Não informado";        
             const aceitoContratoTxt = contrato.aceitoContrato === 'Sim' ? '✅ Aceito integralmente' : '✅ Registrado';
@@ -1364,19 +1368,26 @@ Object.assign(App, {
         const normNome = (s) => String(s || '').split(/\s*[—–-]\s*R\$/i)[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
         const cursosDisp = Array.isArray(App._cursosCadastrados) ? App._cursosCadastrados : [];
 
+        const formatarOpcaoCursoPrev = (c) => {
+            const dur = parseInt(c.duracaoMeses, 10);
+            const durTxt = Number.isFinite(dur) && dur >= 1 ? (dur === 1 ? ' (1 mês)' : ` (${dur} meses)`) : '';
+            const suf = dur === 1 ? ' (valor único)' : '/mês';
+            return `${c.nome}${durTxt} — ${formatarValorBRL(c.valor)}${suf}`;
+        };
+
         let listaCursosPreview = [];
         if (Array.isArray(config.cursosIds) && config.cursosIds.length > 0 && cursosDisp.length > 0) {
             listaCursosPreview = config.cursosIds
                 .map(cid => cursosDisp.find(c => String(c.id) === String(cid)))
                 .filter(Boolean)
-                .map(c => `${c.nome} — ${formatarValorBRL(c.valor)}`);
+                .map(formatarOpcaoCursoPrev);
         } else if (config.opcoesPlano) {
             listaCursosPreview = String(config.opcoesPlano).split(',').map(s => s.trim()).filter(Boolean).map(nomeItem => {
                 const match = cursosDisp.find(c => normNome(c.nome) === normNome(nomeItem));
-                return match ? `${match.nome} — ${formatarValorBRL(match.valor)}` : nomeItem;
+                return match ? formatarOpcaoCursoPrev(match) : nomeItem;
             });
         } else if (cursosDisp.length > 0) {
-            listaCursosPreview = cursosDisp.map(c => `${c.nome} — ${formatarValorBRL(c.valor)}`);
+            listaCursosPreview = cursosDisp.map(formatarOpcaoCursoPrev);
         }
 
         const opcoesPlanoHTML = '<option value="">-- Selecione --</option>' +
@@ -1697,7 +1708,9 @@ Object.assign(App, {
                                 const marcado = idsSalvos.length > 0
                                     ? idsSalvos.includes(String(c.id))
                                     : (nomesSalvosNorm.length === 0 || nomesSalvosNorm.includes(normNome(c.nome)));
-                                const valFmt = `R$ ${Number(c.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                const durC = parseInt(c.duracaoMeses, 10);
+                                const durBadge = Number.isFinite(durC) && durC >= 1 ? (durC === 1 ? '1 mês' : `${durC} meses`) : '12 meses';
+                                const valFmt = `${durBadge} • R$ ${Number(c.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                                 return `
                                     <label style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 4px; border-bottom:1px solid #e2e8f0; cursor:pointer; font-size:13.5px; color:#1e293b;">
                                         <span style="display:flex; align-items:center; gap:8px;">

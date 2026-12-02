@@ -226,11 +226,16 @@ App.abrirModalCadastroModulo = async (tipo, id) => {
             `;
         } 
         else if (tipo === 'curso') {
+            const duracaoAtual = (dados.duracaoMeses !== undefined && dados.duracaoMeses !== '') ? dados.duracaoMeses : '12';
             html = `
                 <div class="input-group">${UI.input('Nome do Curso *', 'cur-nome', dados.nome, 'Ex: Informática Essencial')}</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:15px; margin-bottom:8px;">
+                    ${UI.input('Duração / Parcelas (Meses) *', 'cur-duracao', duracaoAtual, 'Ex: 1, 6, 12', 'number', 'min="1" max="60" step="1"')}
+                    ${UI.input('Valor Padrão (R$)', 'cur-valor', dados.valor !== undefined && dados.valor !== '' ? dados.valor : '', '0.00', 'number', 'step="0.01" min="0"')}
                     ${UI.input('Carga Horária (Horas)', 'cur-carga', dados.carga, 'Ex: 80', 'number')}
-                    ${UI.input('Valor Padrão (Mensalidade) R$', 'cur-valor', dados.valor !== undefined && dados.valor !== '' ? dados.valor : '', '0.00', 'number', 'step="0.01" min="0"')}
+                </div>
+                <div style="font-size:11.5px; color:#475569; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:6px; padding:8px 10px; margin-bottom:15px; line-height:1.45;">
+                    💡 <b>Lógica inteligente:</b> o número de meses define automaticamente quantas parcelas serão geradas no carnê da matrícula (coloque <b>1</b> para curso de <b>parcela única</b>, <b>6</b> para semestral, <b>12</b> para anual, etc.).
                 </div>
                 <div class="input-group"><label>Descrição Breve</label><textarea id="cur-desc" rows="3" style="width:100%; padding:10px; border-radius:5px; border:1px solid #ccc;">${dados.descricao || ''}</textarea></div>
             `;
@@ -327,6 +332,12 @@ App.salvarCadastro = async () => {
         else if (t === 'curso') {
             p.nome = lerInput('cur-nome');
             p.carga = lerInput('cur-carga');
+            const durParsed = parseInt(lerInput('cur-duracao'), 10);
+            if (!Number.isFinite(durParsed) || durParsed < 1 || durParsed > 60) {
+                App.showToast("Informe uma duração válida entre 1 e 60 meses.", "warning");
+                throw new Error("Validação Falhou");
+            }
+            p.duracaoMeses = durParsed;
             p.valor = lerNum('cur-valor');
             p.descricao = lerInput('cur-desc');
             if(!p.nome) { App.showToast("O nome do curso é obrigatório!", "error"); throw new Error("Validação Falhou"); }
@@ -505,6 +516,7 @@ App.abrirFichaAluno = async (id) => {
                         <div style="font-size:13px; color:#555; line-height:1.6;">
                             <div><b>Turma:</b> ${d(dados.turma)}</div>
                             <div><b>Curso:</b> ${d(dados.curso)}</div>
+                            ${dados.duracaoMeses ? `<div><b>Duração / Parcelas:</b> ${parseInt(dados.duracaoMeses, 10) === 1 ? '1 mês (Parcela Única)' : `${parseInt(dados.duracaoMeses, 10)} meses`}</div>` : ''}
                         </div>
                     </div>
                 </div>
@@ -674,6 +686,10 @@ App.abrirFichaCurso = async (id) => {
 
         const d = (val) => val ? App.escapeHTML(val) : '<span style="color:#aaa;">Não informado</span>';
         const valorFormatado = curso.valor ? parseFloat(curso.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) : '0,00';
+        const durCursoNum = parseInt(curso.duracaoMeses, 10);
+        const durCursoValida = Number.isFinite(durCursoNum) && durCursoNum >= 1 ? durCursoNum : 12;
+        const durCursoTexto = durCursoValida === 1 ? '1 mês (Parcela Única)' : `${durCursoValida} meses (${durCursoValida} parcelas)`;
+        const labelValorCurso = durCursoValida === 1 ? '💰 Valor Único' : '💰 Mensalidade Padrão';
 
         // Constrói a sub-tabela de turmas
         const htmlTurmas = turmasDoCurso.length === 0 
@@ -709,17 +725,18 @@ App.abrirFichaCurso = async (id) => {
                     <div>
                         <h2 style="margin:0; color:#2c3e50; font-size:20px;">${d(curso.nome)}</h2>
                         <div style="margin-top:4px; color:#7f8c8d; font-size:12px;">
-                            <b>Carga Horária:</b> ${d(curso.carga)} Horas
+                            <b>Carga Horária:</b> ${d(curso.carga)} Horas &nbsp;•&nbsp; <b>Duração:</b> ${durCursoTexto}
                         </div>
                     </div>
                 </div>
 
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
                     <div style="background:#f9f9f9; padding:15px; border-radius:8px; border:1px solid #eee;">
-                        <h4 style="margin:0 0 10px 0; color:#2980b9; font-size:12px; text-transform:uppercase;">💰 Mensalidade Padrão</h4>
+                        <h4 style="margin:0 0 10px 0; color:#2980b9; font-size:12px; text-transform:uppercase;">${labelValorCurso}</h4>
                         <div style="font-size:16px; color:#27ae60; font-weight:bold; margin-top:5px;">
                             R$ ${valorFormatado}
                         </div>
+                        <div style="font-size:11.5px; color:#64748b; margin-top:4px;">${durCursoTexto}</div>
                     </div>
                     <div style="background:#f9f9f9; padding:15px; border-radius:8px; border:1px solid #eee;">
                         <h4 style="margin:0 0 10px 0; color:#2980b9; font-size:12px; text-transform:uppercase;">📝 Descrição</h4>
