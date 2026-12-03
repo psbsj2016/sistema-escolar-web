@@ -12,6 +12,88 @@ App.renderizarRelatorioModulo = async (tipo) => {
     if (tipo === 'diario') { App.renderizarDiarioSetup(); return; } // 🚀 NOVA ROTA AQUI
 };
 
+// 🛡️ UTILITÁRIOS BLINDADOS DE DATA, MOEDA, CSV E FREQUÊNCIA
+const obterDataHojeLocalRel = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const normalizarDataIsoRel = (dataStr) => {
+    const s = String(dataStr || '').trim();
+    if (!s) return '';
+    const limpo = s.includes('T') ? s.split('T')[0] : s;
+    const sep = limpo.includes('/') ? '/' : (limpo.includes('-') ? '-' : '');
+    if (!sep) return '';
+    const p = limpo.split(sep).map(x => x.trim());
+    if (p.length !== 3) return '';
+    if (p[0].length === 4) return `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`;
+    const ano = p[2].length === 2 ? `20${p[2]}` : p[2];
+    return `${ano}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+};
+
+const formatarDataBrRel = (dataStr) => {
+    const iso = normalizarDataIsoRel(dataStr);
+    if (!iso) return String(dataStr || '-');
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+};
+
+const obterValorRecebidoRel = (f) => {
+    if (!f) return 0;
+    const temV1 = f.valorPago1 !== undefined && f.valorPago1 !== null && String(f.valorPago1).trim() !== '';
+    const temV2 = f.valorPago2 !== undefined && f.valorPago2 !== null && String(f.valorPago2).trim() !== '';
+    if (temV1 || temV2) {
+        return (parseFloat(f.valorPago1) || 0) + (parseFloat(f.valorPago2) || 0);
+    }
+    return parseFloat(f.valor) || 0;
+};
+
+const ehVendaRel = (f) => Boolean(
+    (f?.descricao && String(f.descricao).toLowerCase().includes('venda')) ||
+    (f?.idCarne && String(f.idCarne).toUpperCase().includes('VENDA'))
+);
+
+const escapeCsvRel = (valor) => `"${String(valor ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+
+const ROTULOS_FILTRO_FIN = {
+    geral: 'Geral (Todos)',
+    pagos: 'Somente Pagos',
+    pendentes: 'Pendentes (Alunos Ativos)',
+    inadimplentes: 'Inadimplentes (Vencidos • Ativos)',
+    excluidos: 'Inativos / Excluídos'
+};
+
+const filtrarChamadasAtivasRel = (chamadas = [], idAluno, planejamentos = []) => {
+    const todas = (Array.isArray(chamadas) ? chamadas : [])
+        .filter(c => String(c.idAluno) === String(idAluno) && normalizarDataIsoRel(c.data))
+        .sort((a, b) => normalizarDataIsoRel(a.data).localeCompare(normalizarDataIsoRel(b.data)));
+
+    const limitesArq = (Array.isArray(planejamentos) ? planejamentos : [])
+        .filter(p => String(p.idAluno) === String(idAluno) && p.status === 'Arquivado')
+        .map(p => {
+            const ds = (p.aulas || []).map(a => normalizarDataIsoRel(a.data)).filter(Boolean).sort();
+            return ds.length > 0 ? { ini: ds[0], fim: ds[ds.length - 1] } : null;
+        })
+        .filter(Boolean);
+
+    if (limitesArq.length === 0) return todas;
+    return todas.filter(c => {
+        const iso = normalizarDataIsoRel(c.data);
+        return !limitesArq.some(lim => iso >= lim.ini && iso <= lim.fim);
+    });
+};
+
+const calcularMinutosChamadasRel = (lista = []) => {
+    let mins = 0;
+    (lista || []).forEach(c => {
+        if (c && c.duracao && String(c.duracao).includes(':')) {
+            const [h, m] = String(c.duracao).split(':').map(Number);
+            if (!isNaN(h)) mins += (h * 60) + (isNaN(m) ? 0 : m);
+        }
+    });
+    return mins;
+};
+
 // 🧱 ATALHOS GERAIS PARA O MÓDULO DE RELATÓRIOS
 const relCol = (label, id, tipo='text', val='', extra='') => `
     <div style="flex:1; min-width:150px; text-align:left;">
@@ -95,29 +177,30 @@ const reportStyles = `
     </style>
 `;
 
-// ---------------------------------------------------------
 // 1. RELATÓRIOS FINANCEIROS (COM LEITURA DINÂMICA DE ANOS)
 // ---------------------------------------------------------
 App.renderizarSelecaoRelatorio = async () => {
     const div = document.getElementById('app-content');
-    
     div.innerHTML = '<p style="text-align:center; padding:20px; color:#666;">A carregar períodos disponíveis... ⏳</p>';
     
     try {
-        const financeiro = await App.api('/financeiro');
-        let anosSet = new Set();
+        const financeiroRes = await App.api('/financeiro');
+        const financeiro = Array.isArray(financeiroRes) ? financeiroRes : [];
+        const anosSet = new Set();
         const anoAtual = new Date().getFullYear();
         
         anosSet.add(anoAtual);
         anosSet.add(anoAtual + 1); 
         
         financeiro.forEach(f => {
-            if (f.vencimento) {
-                const anoVenc = parseInt(f.vencimento.split('-')[0]);
+            const isoV = normalizarDataIsoRel(f.vencimento);
+            if (isoV) {
+                const anoVenc = parseInt(isoV.split('-')[0], 10);
                 if (!isNaN(anoVenc)) anosSet.add(anoVenc);
             }
-            if (f.dataPagamento) {
-                const anoPag = parseInt(f.dataPagamento.split('-')[0]);
+            const isoP = normalizarDataIsoRel(f.dataPagamento);
+            if (isoP) {
+                const anoPag = parseInt(isoP.split('-')[0], 10);
                 if (!isNaN(anoPag)) anosSet.add(anoPag);
             }
         });
@@ -128,7 +211,6 @@ App.renderizarSelecaoRelatorio = async () => {
         const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
         const opMeses = meses.map((m,i)=>`<option value="${i+1}" ${i===new Date().getMonth()?'selected':''}>${m}</option>`).join('');
 
-        // 🧠 NOVO: Dropdown de Filtro Inteligente (Agora com Inadimplentes e Pendentes Ativos)
         const opFiltro = `
             <option value="geral" selected>🌟 GERAL (Todos os alunos e status)</option>
             <option value="pagos">✅ PAGOS (Mensalidades recebidas)</option>
@@ -169,64 +251,59 @@ App.renderizarSelecaoRelatorio = async () => {
 };
 
 App.gerarRelatorioAnual = async () => {
-    const ano = document.getElementById('rel-ano').value;
+    const ano = String(document.getElementById('rel-ano').value);
     const filtroSelecionado = document.getElementById('filtro-auditoria') ? document.getElementById('filtro-auditoria').value : 'geral';
+    const rotuloFiltro = ROTULOS_FILTRO_FIN[filtroSelecionado] || 'Geral';
     const div = document.getElementById('app-content'); div.innerHTML = '<p style="text-align:center;">A gerar relatório anual...</p>';
     
     try {
-        const [financeiro, escola, alunos] = await Promise.all([
+        const [finRes, escolaRes, alunosRes] = await Promise.all([
             App.api('/financeiro'),
-            App.api('/escola') || { nome: 'ESCOLA', cnpj: '' },
-            App.api('/alunos') || []
+            App.api('/escola'),
+            App.api('/alunos')
         ]);
-        
+        const financeiro = Array.isArray(finRes) ? finRes : [];
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : { nome: 'ESCOLA', cnpj: '' };
+        const alunos = Array.isArray(alunosRes) ? alunosRes : [];
         const logo = escola.foto ? `<img src="${escola.foto}" style="height:50px; object-fit:contain;">` : '';
         
-        // 🧠 MOTOR DE DETEÇÃO AGRESSIVA: Mapeia por ID E por Nome para não escapar ninguém
         const mapaStatusId = {};
         const mapaStatusNome = {};
         alunos.forEach(a => { 
             const s = a.status ? a.status.toLowerCase() : 'ativo';
-            mapaStatusId[a.id] = s; 
+            mapaStatusId[String(a.id)] = s; 
             if (a.nome) mapaStatusNome[a.nome.toLowerCase().trim()] = s;
         });
 
-        let dados = financeiro.filter(f => f.vencimento && f.vencimento.startsWith(ano));
+        const hojeLocal = obterDataHojeLocalRel();
+        let dados = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(ano));
         
-        // 🛡️ APLICAÇÃO DO NOVO FILTRO INTELIGENTE
         dados = dados.filter(f => {
             let statusAluno = 'desconhecido'; 
-            
-            if (f.idAluno && mapaStatusId[f.idAluno]) {
-                statusAluno = mapaStatusId[f.idAluno];
+            if (f.idAluno && mapaStatusId[String(f.idAluno)]) {
+                statusAluno = mapaStatusId[String(f.idAluno)];
             } else if (f.alunoNome && mapaStatusNome[f.alunoNome.toLowerCase().trim()]) {
                 statusAluno = mapaStatusNome[f.alunoNome.toLowerCase().trim()];
             }
 
             const isAtivo = statusAluno === 'ativo';
             const isPago = f.status === 'Pago';
-            
-            // Verifica se a mensalidade já venceu (Atrasada)
-            const hoje = new Date(); hoje.setHours(0,0,0,0);
-            const dataVenc = new Date(f.vencimento + 'T00:00:00');
-            const isAtrasado = !isPago && dataVenc < hoje;
+            const isoVenc = normalizarDataIsoRel(f.vencimento);
+            const isAtrasado = !isPago && Boolean(isoVenc) && isoVenc < hojeLocal;
 
             if (filtroSelecionado === 'pagos') return isPago;
-            if (filtroSelecionado === 'pendentes') return !isPago && isAtivo; // Apenas alunos que ainda estudam
-            if (filtroSelecionado === 'inadimplentes') return isAtivo && isAtrasado; // Ativos E com fatura vencida
-            if (filtroSelecionado === 'excluidos') return !isAtivo; // Alunos que trancaram, cancelaram ou foram excluídos
-            if (filtroSelecionado === 'geral') return true; 
-            
+            if (filtroSelecionado === 'pendentes') return !isPago && isAtivo;
+            if (filtroSelecionado === 'inadimplentes') return isAtivo && isAtrasado;
+            if (filtroSelecionado === 'excluidos') return !isAtivo;
             return true;
         });
 
-        dados.sort((a,b) => new Date(a.vencimento) - new Date(b.vencimento));
-        App.dadosRelatorioCache = dados; // 🧠 Guarda os dados filtrados na memória para o Excel
-        
-        const getVal = (f) => parseFloat(f.valorPago1 || f.valor || 0) + parseFloat(f.valorPago2 || 0);
+        dados.sort((a,b) => normalizarDataIsoRel(a.vencimento).localeCompare(normalizarDataIsoRel(b.vencimento)));
+        App.dadosRelatorioCache = dados;
+        App.dadosRelatorioMeta = { periodo: ano, filtro: rotuloFiltro };
 
         const totalLancado = dados.reduce((acc, c) => acc + (parseFloat(c.valor) || 0), 0);
-        const totalRecebido = dados.filter(f => f.status === 'Pago').reduce((acc, c) => acc + getVal(c), 0);
+        const totalRecebido = dados.filter(f => f.status === 'Pago').reduce((acc, c) => acc + obterValorRecebidoRel(c), 0);
         const totalPendente = dados.filter(f => f.status !== 'Pago').reduce((acc, c) => acc + (parseFloat(c.valor) || 0), 0);
         const fmt = (v) => v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
 
@@ -235,43 +312,47 @@ App.gerarRelatorioAnual = async () => {
             <div class="no-print" style="margin-bottom:20px; text-align:center;">
                 <button onclick="App.renderizarSelecaoRelatorio()" class="btn-cancel" style="padding:10px 20px; margin-right:10px; margin-bottom:10px;">⬅ VOLTAR</button>
                 <button onclick="window.print()" class="btn-primary" style="width:auto; padding:10px 20px; margin-bottom:10px;">🖨️ IMPRIMIR EXTRATO ANUAL</button>
-<button onclick="App.baixarExcelRelatorio('Anual')" class="btn-primary" style="background:#27ae60; border:none; width:auto; padding:10px 20px; margin-bottom:10px; margin-left:10px;">📊 BAIXAR EXCEL</button>
+                <button onclick="App.baixarExcelRelatorio('Anual_${ano}')" class="btn-primary" style="background:#27ae60; border:none; width:auto; padding:10px 20px; margin-bottom:10px; margin-left:10px;">📊 BAIXAR EXCEL</button>
             </div>
             
             <div class="print-sheet">
                 <div class="doc-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #333; padding-bottom:15px; margin-bottom:20px;">
                     <div style="display:flex; gap:15px; align-items:center;">
                         ${logo}
-                        <div><h2 style="margin:0; text-transform:uppercase; color:#2c3e50; font-size:18px;">${App.escapeHTML(escola.nome)}</h2><div style="font-size:12px; color:#666;">CNPJ: ${App.escapeHTML(escola.cnpj)}<br>Relatório Analítico Anual</div></div>
+                        <div>
+                            <h2 style="margin:0; text-transform:uppercase; color:#2c3e50; font-size:18px;">${App.escapeHTML(escola.nome)}</h2>
+                            <div style="font-size:12px; color:#666;">CNPJ: ${App.escapeHTML(escola.cnpj)}<br>Relatório Analítico Anual</div>
+                        </div>
                     </div>
                     <div style="text-align:right;">
-                        <h1 style="margin:0; font-size:22px; color:#2c3e50;">EXERCÍCIO ${ano}</h1>
-                        <div style="font-size:10px; color:#999;">Emissão: ${new Date().toLocaleString('pt-BR')}</div>
+                        <h1 style="margin:0; font-size:22px; color:#2c3e50;">EXERCÍCIO ${App.escapeHTML(ano)}</h1>
+                        <div style="display:inline-block; margin-top:4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700;">Filtro: ${App.escapeHTML(rotuloFiltro)}</div>
+                        <div style="font-size:10px; color:#999; margin-top:3px;">Emissão: ${new Date().toLocaleString('pt-BR')}</div>
                     </div>
                 </div>
                 
                 <div class="kpi-container" style="background:#fafafa; padding:20px; border-radius:8px; margin-bottom:30px; border:1px solid #eee;">
                     <div class="kpi-box"><div style="font-size:12px; font-weight:bold; color:#555;">TOTAL LANÇADO:</div><div style="font-size:18px; font-weight:bold; color:#333;">${fmt(totalLancado)}</div></div>
-                    <div class="kpi-box"><div style="font-size:12px; font-weight:bold; color:green;">TOTAL RECEBIDO:</div><div style="font-size:18px; color:green;">${fmt(totalRecebido)}</div></div>
-                    <div class="kpi-box"><div style="font-size:12px; font-weight:bold; color:red;">TOTAL PENDENTE:</div><div style="font-size:18px; color:red;">${fmt(totalPendente)}</div></div>
+                    <div class="kpi-box"><div style="font-size:12px; font-weight:bold; color:green;">TOTAL RECEBIDO:</div><div style="font-size:18px; font-weight:bold; color:green;">${fmt(totalRecebido)}</div></div>
+                    <div class="kpi-box"><div style="font-size:12px; font-weight:bold; color:red;">TOTAL PENDENTE:</div><div style="font-size:18px; font-weight:bold; color:red;">${fmt(totalPendente)}</div></div>
                 </div>
                 
                 <div class="table-responsive">
                     <table style="width:100%; border-collapse:collapse; font-size:11px; color:#555; min-width:600px;">
                         <thead style="background:#f4f6f7; color:#7f8c8d; text-transform:uppercase;">
-                            <tr><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">VENCIMENTO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">ALUNO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">DESCRIÇÃO DO PRODUTO</th><th style="padding:10px; text-align:center; border-bottom:1px solid #ddd;">STATUS / FORMA</th><th style="padding:10px; text-align:right; border-bottom:1px solid #ddd;">RECEBIDO</th><th style="padding:10px; text-align:right; border-bottom:1px solid #ddd;">PENDENTE</th></tr>
+                            <tr><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">VENCIMENTO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">ALUNO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">DESCRIÇÃO</th><th style="padding:10px; text-align:center; border-bottom:1px solid #ddd;">STATUS / FORMA</th><th style="padding:10px; text-align:right; border-bottom:1px solid #ddd;">RECEBIDO</th><th style="padding:10px; text-align:right; border-bottom:1px solid #ddd;">PENDENTE</th></tr>
                         </thead>
                         <tbody>
                             ${dados.length === 0 ? '<tr><td colspan="6" style="text-align:center; padding:20px;">Nenhum registo encontrado para este filtro.</td></tr>' : ''}
                             ${dados.map(f => { 
                                 const isPago = f.status === 'Pago'; 
                                 let textoStatus = isPago ? 'PAGO' : 'ABERTO';
-                                if(isPago && f.formaPagamento) { textoStatus += `<br><span style="font-size:9px; color:#666; display:block; line-height:1.2; margin-top:2px;">${App.escapeHTML(f.formaPagamento)}${f.formaPagamento2 ? ` / ${App.escapeHTML(f.formaPagamento2)}` : ''}<br>Pago em: ${App.escapeHTML(f.dataPagamento ? f.dataPagamento.split('-').reverse().join('/') : '')}</span>`; }
-                                return `<tr style="border-bottom:1px solid #eee;"><td style="padding:10px; white-space:nowrap;">${App.escapeHTML(f.vencimento.split('-').reverse().join('/'))}</td><td style="padding:10px;">${App.escapeHTML(f.alunoNome || 'Não informado')}</td><td style="padding:10px;">${App.escapeHTML(f.descricao)}</td><td style="padding:10px; text-align:center; font-weight:bold; color:${isPago ? 'green' : 'red'};">${textoStatus}</td><td style="padding:10px; text-align:right; white-space:nowrap;">${isPago ? fmt(getVal(f)) : '-'}</td><td style="padding:10px; text-align:right; white-space:nowrap;">${!isPago ? fmt(parseFloat(f.valor) || 0) : '-'}</td></tr>`; 
+                                if(isPago && f.formaPagamento) { textoStatus += `<br><span style="font-size:9px; color:#666; display:block; line-height:1.2; margin-top:2px;">${App.escapeHTML(f.formaPagamento)}${f.formaPagamento2 ? ` / ${App.escapeHTML(f.formaPagamento2)}` : ''}<br>Pago em: ${App.escapeHTML(f.dataPagamento ? formatarDataBrRel(f.dataPagamento) : '')}</span>`; }
+                                return `<tr style="border-bottom:1px solid #eee;"><td style="padding:10px; white-space:nowrap;">${App.escapeHTML(formatarDataBrRel(f.vencimento))}</td><td style="padding:10px;">${App.escapeHTML(f.alunoNome || 'Não informado')}</td><td style="padding:10px;">${App.escapeHTML(f.descricao)}</td><td style="padding:10px; text-align:center; font-weight:bold; color:${isPago ? 'green' : 'red'};">${textoStatus}</td><td style="padding:10px; text-align:right; white-space:nowrap;">${isPago ? fmt(obterValorRecebidoRel(f)) : '-'}</td><td style="padding:10px; text-align:right; white-space:nowrap;">${!isPago ? fmt(parseFloat(f.valor) || 0) : '-'}</td></tr>`; 
                             }).join('')}
                         </tbody>
                         <tfoot>
-                            <tr style="background:#f9f9f9; font-weight:bold; border-top:2px solid #333;"><td colspan="4" style="padding:15px; text-align:right;">SALDO FINAL:</td><td style="padding:15px; text-align:right; color:green; white-space:nowrap;">${fmt(totalRecebido)}</td><td style="padding:15px; text-align:right; color:red; white-space:nowrap;">${fmt(totalPendente)}</td></tr>
+                            <tr style="background:#f9f9f9; font-weight:bold; border-top:2px solid #333;"><td colspan="4" style="padding:15px; text-align:right;">SALDO FINAL (${dados.length} registo(s)):</td><td style="padding:15px; text-align:right; color:green; white-space:nowrap;">${fmt(totalRecebido)}</td><td style="padding:15px; text-align:right; color:red; white-space:nowrap;">${fmt(totalPendente)}</td></tr>
                         </tfoot>
                     </table>
                 </div>
@@ -280,71 +361,65 @@ App.gerarRelatorioAnual = async () => {
 };
 
 App.gerarRelatorioMensal = async () => {
-    const ano = document.getElementById('rel-ano').value;
-    const mesIdx = parseInt(document.getElementById('rel-mes').value);
+    const ano = String(document.getElementById('rel-ano').value);
+    const mesIdx = parseInt(document.getElementById('rel-mes').value, 10);
+    const mesPad = String(mesIdx).padStart(2, '0');
     const filtroSelecionado = document.getElementById('filtro-auditoria') ? document.getElementById('filtro-auditoria').value : 'geral';
+    const rotuloFiltro = ROTULOS_FILTRO_FIN[filtroSelecionado] || 'Geral';
     const div = document.getElementById('app-content'); div.innerHTML = '<p style="text-align:center;">A gerar relatório mensal...</p>';
     const meses = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
     const mesNome = meses[mesIdx - 1];
 
     try {
-        const [financeiro, escola, alunos] = await Promise.all([
+        const [finRes, escolaRes, alunosRes] = await Promise.all([
             App.api('/financeiro'),
-            App.api('/escola') || { nome: 'ESCOLA', cnpj: '' },
-            App.api('/alunos') || []
+            App.api('/escola'),
+            App.api('/alunos')
         ]);
-
+        const financeiro = Array.isArray(finRes) ? finRes : [];
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : { nome: 'ESCOLA', cnpj: '' };
+        const alunos = Array.isArray(alunosRes) ? alunosRes : [];
         const logo = escola.foto ? `<img src="${escola.foto}" style="height:50px; object-fit:contain;">` : '';
         
         const mapaStatusId = {};
         const mapaStatusNome = {};
         alunos.forEach(a => { 
             const s = a.status ? a.status.toLowerCase() : 'ativo';
-            mapaStatusId[a.id] = s; 
+            mapaStatusId[String(a.id)] = s; 
             if (a.nome) mapaStatusNome[a.nome.toLowerCase().trim()] = s;
         });
 
-        let dados = financeiro.filter(f => { 
-            if(!f.vencimento) return false; 
-            const d = new Date(f.vencimento + 'T00:00:00'); 
-            return d.getFullYear() == ano && (d.getMonth() + 1) == mesIdx; 
-        });
+        const hojeLocal = obterDataHojeLocalRel();
+        let dados = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(`${ano}-${mesPad}`));
 
-        // 🛡️ APLICAÇÃO DO NOVO FILTRO INTELIGENTE NO MENSAL
         dados = dados.filter(f => {
             let statusAluno = 'desconhecido'; 
-            
-            if (f.idAluno && mapaStatusId[f.idAluno]) {
-                statusAluno = mapaStatusId[f.idAluno];
+            if (f.idAluno && mapaStatusId[String(f.idAluno)]) {
+                statusAluno = mapaStatusId[String(f.idAluno)];
             } else if (f.alunoNome && mapaStatusNome[f.alunoNome.toLowerCase().trim()]) {
                 statusAluno = mapaStatusNome[f.alunoNome.toLowerCase().trim()];
             }
 
             const isAtivo = statusAluno === 'ativo';
             const isPago = f.status === 'Pago';
-            
-            // Verifica se a mensalidade já venceu (Atrasada)
-            const hoje = new Date(); hoje.setHours(0,0,0,0);
-            const dataVenc = new Date(f.vencimento + 'T00:00:00');
-            const isAtrasado = !isPago && dataVenc < hoje;
+            const isoVenc = normalizarDataIsoRel(f.vencimento);
+            const isAtrasado = !isPago && Boolean(isoVenc) && isoVenc < hojeLocal;
 
             if (filtroSelecionado === 'pagos') return isPago;
             if (filtroSelecionado === 'pendentes') return !isPago && isAtivo;
             if (filtroSelecionado === 'inadimplentes') return isAtivo && isAtrasado;
             if (filtroSelecionado === 'excluidos') return !isAtivo;
-            if (filtroSelecionado === 'geral') return true;
-            
             return true;
         });
 
-        dados.sort((a,b) => new Date(a.vencimento) - new Date(b.vencimento));
-        App.dadosRelatorioCache = dados; // 🧠 Guarda os dados filtrados na memória para o Excel
-        
-        const getVal = (f) => parseFloat(f.valorPago1 || f.valor || 0) + parseFloat(f.valorPago2 || 0);
+        dados.sort((a,b) => normalizarDataIsoRel(a.vencimento).localeCompare(normalizarDataIsoRel(b.vencimento)));
+        App.dadosRelatorioCache = dados;
+        App.dadosRelatorioMeta = { periodo: `${mesNome}_${ano}`, filtro: rotuloFiltro };
 
         const previsao = dados.reduce((acc, c) => acc + (parseFloat(c.valor) || 0), 0);
-        const realizado = dados.filter(f => f.status === 'Pago').reduce((acc, c) => acc + getVal(c), 0);
+        const realizado = dados.filter(f => f.status === 'Pago').reduce((acc, c) => acc + obterValorRecebidoRel(c), 0);
         const pendente = dados.filter(f => f.status !== 'Pago').reduce((acc, c) => acc + (parseFloat(c.valor) || 0), 0);
+        const totalTabela = realizado + pendente;
         const fmt = (v) => v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
 
         div.innerHTML = `
@@ -352,7 +427,7 @@ App.gerarRelatorioMensal = async () => {
             <div class="no-print" style="margin-bottom:20px; text-align:center;">
                 <button onclick="App.renderizarSelecaoRelatorio()" class="btn-cancel" style="padding:10px 20px; margin-right:10px; margin-bottom:10px;">⬅ VOLTAR</button>
                 <button onclick="window.print()" class="btn-primary" style="width:auto; padding:10px 20px; margin-bottom:10px;">🖨️ IMPRIMIR EXTRATO MENSAL</button>
-<button onclick="App.baixarExcelRelatorio('Mensal')" class="btn-primary" style="background:#27ae60; border:none; width:auto; padding:10px 20px; margin-bottom:10px; margin-left:10px;">📊 BAIXAR EXCEL</button>
+                <button onclick="App.baixarExcelRelatorio('Mensal_${mesNome}_${ano}')" class="btn-primary" style="background:#27ae60; border:none; width:auto; padding:10px 20px; margin-bottom:10px; margin-left:10px;">📊 BAIXAR EXCEL</button>
             </div>
             
             <div class="print-sheet">
@@ -362,8 +437,9 @@ App.gerarRelatorioMensal = async () => {
                         <div><h3 style="margin:0; text-transform:uppercase; color:#2c3e50; font-size:18px;">${App.escapeHTML(escola.nome)}</h3><div style="font-size:11px; color:#666;">CNPJ: ${App.escapeHTML(escola.cnpj)}</div></div>
                     </div>
                     <div style="text-align:right;">
-                        <h2 style="margin:0; font-size:20px; color:#2980b9;">${mesNome} / ${ano}</h2>
-                        <div style="font-size:10px; color:#999;">Relatório Mensal<br>Emissão: ${new Date().toLocaleString('pt-BR')}</div>
+                        <h2 style="margin:0; font-size:20px; color:#2980b9;">${mesNome} / ${App.escapeHTML(ano)}</h2>
+                        <div style="display:inline-block; margin-top:4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700;">Filtro: ${App.escapeHTML(rotuloFiltro)}</div>
+                        <div style="font-size:10px; color:#999; margin-top:3px;">Relatório Mensal • Emissão: ${new Date().toLocaleString('pt-BR')}</div>
                     </div>
                 </div>
                 
@@ -376,54 +452,71 @@ App.gerarRelatorioMensal = async () => {
                 <div class="table-responsive">
                     <table style="width:100%; border-collapse:collapse; font-size:11px; color:#555; min-width:500px;">
                         <thead style="background:#f4f6f7; color:#7f8c8d; text-transform:uppercase;">
-                            <tr><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">VENCIMENTO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">ALUNO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">DESCRIÇÃO DO PRODUTO</th><th style="padding:10px; text-align:center; border-bottom:1px solid #ddd;">STATUS / FORMA</th><th style="padding:10px; text-align:right; border-bottom:1px solid #ddd;">VALOR</th></tr>
+                            <tr><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">VENCIMENTO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">ALUNO</th><th style="padding:10px; text-align:left; border-bottom:1px solid #ddd;">DESCRIÇÃO</th><th style="padding:10px; text-align:center; border-bottom:1px solid #ddd;">STATUS / FORMA</th><th style="padding:10px; text-align:right; border-bottom:1px solid #ddd;">VALOR</th></tr>
                         </thead>
                         <tbody>
                             ${dados.length === 0 ? '<tr><td colspan="5" style="text-align:center; padding:20px;">Nenhum registo encontrado para este filtro.</td></tr>' : ''}
                             ${dados.map(f => { 
                                 const isPago = f.status === 'Pago'; 
                                 let textoStatus = isPago ? 'PAGO' : 'PENDENTE';
-                                if(isPago && f.formaPagamento) { textoStatus += `<br><span style="font-size:9px; color:#666; display:block; line-height:1.2; margin-top:2px;">${App.escapeHTML(f.formaPagamento)}${f.formaPagamento2 ? ` / ${App.escapeHTML(f.formaPagamento2)}` : ''}<br>Pago em: ${App.escapeHTML(f.dataPagamento ? f.dataPagamento.split('-').reverse().join('/') : '')}</span>`; }
-                                return `<tr style="border-bottom:1px solid #eee;"><td style="padding:10px; white-space:nowrap;">${App.escapeHTML(f.vencimento.split('-').reverse().join('/'))}</td><td style="padding:10px;">${App.escapeHTML(f.alunoNome || 'Não informado')}</td><td style="padding:10px;">${App.escapeHTML(f.descricao)}</td><td style="padding:10px; text-align:center; font-weight:bold; color:${isPago ? 'green' : 'red'};">${textoStatus}</td><td style="padding:10px; text-align:right; white-space:nowrap;">${fmt(isPago ? getVal(f) : parseFloat(f.valor) || 0)}</td></tr>`; 
+                                if(isPago && f.formaPagamento) { textoStatus += `<br><span style="font-size:9px; color:#666; display:block; line-height:1.2; margin-top:2px;">${App.escapeHTML(f.formaPagamento)}${f.formaPagamento2 ? ` / ${App.escapeHTML(f.formaPagamento2)}` : ''}<br>Pago em: ${App.escapeHTML(f.dataPagamento ? formatarDataBrRel(f.dataPagamento) : '')}</span>`; }
+                                return `<tr style="border-bottom:1px solid #eee;"><td style="padding:10px; white-space:nowrap;">${App.escapeHTML(formatarDataBrRel(f.vencimento))}</td><td style="padding:10px;">${App.escapeHTML(f.alunoNome || 'Não informado')}</td><td style="padding:10px;">${App.escapeHTML(f.descricao)}</td><td style="padding:10px; text-align:center; font-weight:bold; color:${isPago ? 'green' : 'red'};">${textoStatus}</td><td style="padding:10px; text-align:right; white-space:nowrap;">${fmt(isPago ? obterValorRecebidoRel(f) : parseFloat(f.valor) || 0)}</td></tr>`; 
                             }).join('')}
                         </tbody>
+                        <tfoot>
+                            <tr style="background:#f9f9f9; font-weight:bold; border-top:2px solid #333;">
+                                <td colspan="3" style="padding:12px; text-align:left; color:#334155;">${dados.length} lançamento(s) • Realizado: <span style="color:green;">${fmt(realizado)}</span> | Pendente: <span style="color:red;">${fmt(pendente)}</span></td>
+                                <td style="padding:12px; text-align:right;">TOTAL GERAL:</td>
+                                <td style="padding:12px; text-align:right; color:#0f172a; white-space:nowrap;">${fmt(totalTabela)}</td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </div>`;
     } catch(e) { App.showToast("Erro ao gerar relatório mensal.", "error"); }
 };
 
-// 📊 MOTOR DE EXPORTAÇÃO EXCEL (CSV)
+// 📊 MOTOR DE EXPORTAÇÃO EXCEL (CSV SEGURO COM FORMA DE PAGAMENTO, DATA E TOTAIS)
 App.baixarExcelRelatorio = (tipo) => {
     if (!App.dadosRelatorioCache || App.dadosRelatorioCache.length === 0) {
         return App.showToast("Não há dados para exportar.", "warning");
     }
 
-    // Cria o cabeçalho do Excel
-    let csv = "Vencimento;Nome do Aluno;Descricao;Status;Valor\n";
+    let csv = "Vencimento;Nome do Aluno;Descricao;Status;Forma de Pagamento;Data Pagamento;Valor (R$)\n";
+    let somaRecebido = 0;
+    let somaPendente = 0;
     
-    // Converte os dados linha a linha
     App.dadosRelatorioCache.forEach(f => {
-        const venc = f.vencimento ? f.vencimento.split('-').reverse().join('/') : '';
+        const venc = f.vencimento ? formatarDataBrRel(f.vencimento) : '';
         const aluno = f.alunoNome || 'Desconhecido';
         const desc = f.descricao || '';
-        const status = f.status === 'Pago' ? 'PAGO' : 'PENDENTE/ATRASADO';
+        const isPago = f.status === 'Pago';
+        const status = isPago ? 'PAGO' : 'PENDENTE';
+        const forma = isPago
+            ? [f.formaPagamento, f.formaPagamento2].filter(Boolean).join(' / ')
+            : '-';
+        const dataPag = (isPago && f.dataPagamento) ? formatarDataBrRel(f.dataPagamento) : '-';
         
-        // Pega o valor exato (Pago ou Pendente)
-        const getVal = (item) => parseFloat(item.valorPago1 || item.valor || 0) + parseFloat(item.valorPago2 || 0);
-        const valorReal = f.status === 'Pago' ? getVal(f) : parseFloat(f.valor || 0);
-        const valorFmt = valorReal.toLocaleString('pt-BR', {minimumFractionDigits: 2}).replace(/\./g, ''); // Remove pontos de milhar para não quebrar o Excel BR
+        const valorReal = isPago ? obterValorRecebidoRel(f) : (parseFloat(f.valor) || 0);
+        if (isPago) somaRecebido += valorReal;
+        else somaPendente += valorReal;
+        const valorFmt = valorReal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\./g, '');
 
-        csv += `"${venc}";"${aluno}";"${desc}";"${status}";"${valorFmt}"\n`;
+        csv += [venc, aluno, desc, status, forma, dataPag, valorFmt].map(escapeCsvRel).join(';') + "\n";
     });
 
-    // Força o formato UTF-8 para os acentos funcionarem no Excel
+    const fmtCsvNum = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\./g, '');
+    csv += "\n";
+    csv += ['', '', 'TOTAL RECEBIDO', '', '', '', fmtCsvNum(somaRecebido)].map(escapeCsvRel).join(';') + "\n";
+    csv += ['', '', 'TOTAL PENDENTE', '', '', '', fmtCsvNum(somaPendente)].map(escapeCsvRel).join(';') + "\n";
+    csv += ['', '', 'TOTAL GERAL', '', '', '', fmtCsvNum(somaRecebido + somaPendente)].map(escapeCsvRel).join(';') + "\n";
+
     const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `Relatorio_Financeiro_${tipo}_${new Date().getTime()}.csv`;
+    link.download = `Relatorio_Financeiro_${String(tipo || 'Geral').replace(/\s+/g, '_')}_${obterDataHojeLocalRel()}.csv`;
     link.click();
-    App.showToast("Download iniciado!", "success");
+    App.showToast("Download do Excel (CSV) iniciado!", "success");
 };
 
 // ---------------------------------------------------------
@@ -457,17 +550,18 @@ App.renderizarDossie = () => {
 };
 
 App.gerarDossie = async () => {
-    const ano = document.getElementById('dossie-ano').value;
-    const mesIdx = parseInt(document.getElementById('dossie-mes').value);
+    const ano = String(document.getElementById('dossie-ano').value);
+    const mesIdx = parseInt(document.getElementById('dossie-mes').value, 10);
+    const mesPad = String(mesIdx).padStart(2, '0');
     const mesesArray = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
     const nomeMes = mesesArray[mesIdx-1];
 
     const div = document.getElementById('app-content'); 
-    div.innerHTML = '<p style="text-align:center; padding:20px; font-size:14px; color:#2980b9;"><b>A gerar Dossiê Corporativo...</b><br>Sincronizando layout e paginação de impressão ⏳</p>';
+    div.innerHTML = '<p style="text-align:center; padding:20px; font-size:14px; color:#2980b9;"><b>A gerar Dossiê Corporativo...</b><br>Sincronizando indicadores financeiros e pedagógicos ⏳</p>';
     document.body.style.cursor = 'wait';
     
     try {
-        const [alunos, turmas, cursos, financeiro, escola, planejamentos] = await Promise.all([
+        const [alunosRes, turmasRes, cursosRes, financeiroRes, escolaRes, planejamentosRes] = await Promise.all([
             App.api('/alunos').catch(() => []), 
             App.api('/turmas').catch(() => []), 
             App.api('/cursos').catch(() => []), 
@@ -475,53 +569,63 @@ App.gerarDossie = async () => {
             App.api('/escola').catch(() => ({ nome: 'Instituição', cnpj: '' })),
             App.api('/planejamentos').catch(() => [])
         ]);
+
+        const alunos = Array.isArray(alunosRes) ? alunosRes : [];
+        const turmas = Array.isArray(turmasRes) ? turmasRes : [];
+        const cursos = Array.isArray(cursosRes) ? cursosRes : [];
+        const financeiro = Array.isArray(financeiroRes) ? financeiroRes : [];
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : { nome: 'Instituição', cnpj: '' };
+        const planejamentos = Array.isArray(planejamentosRes) ? planejamentosRes : [];
         
         const fmt = (v) => parseFloat(v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
-        const isVenda = (f) => (f.descricao && f.descricao.toLowerCase().includes('venda')) || (f.idCarne && f.idCarne.includes('VENDA'));
+        const hojeLocal = obterDataHojeLocalRel();
 
         const alunosAtivosIds = new Set();
         const alunosAtivosNomes = new Set();
         alunos.forEach(a => {
             const st = (a.status || 'ativo').toLowerCase();
             if (!st.includes('exclu') && !st.includes('cancel') && !st.includes('tranc')) {
-                alunosAtivosIds.add(a.id);
+                alunosAtivosIds.add(String(a.id));
                 if (a.nome) alunosAtivosNomes.add(a.nome.toLowerCase().trim());
             }
         });
 
         const isAlunoAtivo = (f) => {
-            if (f.idAluno && alunosAtivosIds.has(f.idAluno)) return true;
+            if (f.idAluno && alunosAtivosIds.has(String(f.idAluno))) return true;
             if (f.alunoNome && alunosAtivosNomes.has(f.alunoNome.toLowerCase().trim())) return true;
             return false;
         };
 
         // ==========================================
-        // 💰 1. PILAR FINANCEIRO
+        // 💰 1. PILAR FINANCEIRO (SEPARANDO A VENCER VS INADIMPLÊNCIA REAL)
         // ==========================================
-        const finAno = financeiro.filter(f => f.vencimento && f.vencimento.startsWith(ano) && f.tipo === 'Receita');
-        const prevAno = finAno.filter(f => !isVenda(f) && isAlunoAtivo(f)).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
-        const entradaAno = finAno.filter(f => f.status === 'Pago').reduce((a, c) => a + (parseFloat(c.valorPago1 || c.valor) + parseFloat(c.valorPago2 || 0)), 0);
-        const inadAno = finAno.filter(f => f.status !== 'Pago').reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
+        const finAno = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(ano) && (!f.tipo || f.tipo === 'Receita'));
+        const prevAno = finAno.filter(f => !ehVendaRel(f) && isAlunoAtivo(f)).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
+        const entradaAno = finAno.filter(f => f.status === 'Pago').reduce((a, c) => a + obterValorRecebidoRel(c), 0);
+        const aVencerAno = finAno.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) >= hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
+        const inadAno = finAno.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) < hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
 
-        const finMes = finAno.filter(f => parseInt(f.vencimento.split('-')[1]) === mesIdx);
-        const prevMes = finMes.filter(f => !isVenda(f) && isAlunoAtivo(f)).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
-        const entradaMes = finMes.filter(f => f.status === 'Pago').reduce((a, c) => a + (parseFloat(c.valorPago1 || c.valor) + parseFloat(c.valorPago2 || 0)), 0);
-        const inadMes = finMes.filter(f => f.status !== 'Pago').reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
+        const finMes = finAno.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(`${ano}-${mesPad}`));
+        const prevMes = finMes.filter(f => !ehVendaRel(f) && isAlunoAtivo(f)).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
+        const entradaMes = finMes.filter(f => f.status === 'Pago').reduce((a, c) => a + obterValorRecebidoRel(c), 0);
+        const aVencerMes = finMes.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) >= hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
+        const inadMes = finMes.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) < hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
 
         let linhasHistorico = ''; 
         let total12m = 0;
         const array12Meses = [];
         for (let i = 0; i < 12; i++) {
-            let m = mesIdx - i; let y = parseInt(ano);
+            let m = mesIdx - i; let y = parseInt(ano, 10);
             if (m <= 0) { m += 12; y -= 1; }
             array12Meses.push({ mes: m, ano: y });
         }
         array12Meses.reverse();
 
         array12Meses.forEach(data => {
-            const fM = financeiro.filter(f => f.tipo === 'Receita' && f.status === 'Pago' && f.vencimento && parseInt(f.vencimento.split('-')[1]) === data.mes && parseInt(f.vencimento.split('-')[0]) === data.ano);
-            const valMensalidades = fM.filter(f => !isVenda(f)).reduce((a,c) => a + (parseFloat(c.valorPago1 || c.valor) + parseFloat(c.valorPago2 || 0)), 0);
-            const valVendas = fM.filter(f => isVenda(f)).reduce((a,c) => a + (parseFloat(c.valorPago1 || c.valor) + parseFloat(c.valorPago2 || 0)), 0);
+            const pref = `${data.ano}-${String(data.mes).padStart(2, '0')}`;
+            const fM = financeiro.filter(f => (!f.tipo || f.tipo === 'Receita') && f.status === 'Pago' && normalizarDataIsoRel(f.vencimento).startsWith(pref));
+            const valMensalidades = fM.filter(f => !ehVendaRel(f)).reduce((a, c) => a + obterValorRecebidoRel(c), 0);
+            const valVendas = fM.filter(f => ehVendaRel(f)).reduce((a, c) => a + obterValorRecebidoRel(c), 0);
             const tot = valMensalidades + valVendas;
             total12m += tot;
             linhasHistorico += `<tr style="border-bottom:1px solid #f1f5f9;">
@@ -559,31 +663,34 @@ App.gerarDossie = async () => {
             if (pais === '') pais = 'BRASIL';
             origens[pais] = (origens[pais] || 0) + 1;
 
-            let mod = (a.modalidade || a.tipoMatricula || 'Presencial').toLowerCase().includes('online') ? 'online' : 'presencial';
+            const mod = (a.modalidade || a.tipoMatricula || 'Presencial').toLowerCase().includes('online') ? 'online' : 'presencial';
             modalidade12m[mod]++;
-            if (a.dataCadastro || a.dataMatricula) {
-                const d = new Date(a.dataCadastro || a.dataMatricula);
-                if (d.getFullYear() === parseInt(ano) && (d.getMonth() + 1) === mesIdx) modalidadeMes[mod]++;
-            } else { modalidadeMes[mod]++; }
+
+            const dataReg = normalizarDataIsoRel(a.dataCadastro || a.dataMatricula || a.dataCriacao || a.createdAt);
+            if (dataReg && dataReg.startsWith(`${ano}-${mesPad}`)) {
+                modalidadeMes[mod]++;
+            }
         });
 
         const totalAlunosGeral = alunos.length || 1;
 
         // ==========================================
-        // 📚 3. PILAR PEDAGÓGICO
+        // 📚 3. PILAR PEDAGÓGICO (APENAS ALUNOS ATIVOS NA OCUPAÇÃO)
         // ==========================================
         const alunosTurma = {}; turmas.forEach(t => alunosTurma[t.nome] = 0);
         const alunosCurso = {}; cursos.forEach(c => alunosCurso[c.nome] = 0);
-        alunos.forEach(a => { 
-            if(a.turma && alunosTurma[a.turma] !== undefined) alunosTurma[a.turma]++; 
-            if(a.curso && alunosCurso[a.curso] !== undefined) alunosCurso[a.curso]++;
+        alunos.forEach(a => {
+            const st = (a.status || 'ativo').toLowerCase();
+            if (st.includes('exclu') || st.includes('cancel') || st.includes('tranc')) return;
+            if (a.turma && alunosTurma[a.turma] !== undefined) alunosTurma[a.turma]++;
+            if (a.curso && alunosCurso[a.curso] !== undefined) alunosCurso[a.curso]++;
         });
         const planAtivos = planejamentos.filter(p => !p.status || p.status.toLowerCase() !== 'arquivado').length;
         const planArq = planejamentos.filter(p => p.status && p.status.toLowerCase() === 'arquivado').length;
 
         const renderChips = (dataObj, color) => {
             const keys = Object.keys(dataObj).filter(k => dataObj[k] > 0);
-            if (keys.length === 0) return `<div style="font-size:10px; color:#94a3b8;">Nenhum registo ativo.</div>`;
+            if (keys.length === 0) return `<div style="font-size:10px; color:#94a3b8;">Nenhum aluno ativo neste grupo.</div>`;
             return `<div style="display:flex; flex-wrap:wrap; gap:5px;">` + 
                 keys.map(k => `<div style="background:#f1f5f9; border:1px solid #e2e8f0; padding:3px 6px; border-radius:4px; display:flex; gap:6px; align-items:center; font-size:9.5px; page-break-inside: avoid;">
                     <span style="color:#334155; font-weight:600;">${App.escapeHTML(k)}</span>
@@ -602,19 +709,14 @@ App.gerarDossie = async () => {
                 .fin-table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
                 .fin-table th { background: #f8fafc; padding: 6px 8px; text-align: left; border-bottom: 1px solid #cbd5e1; color: #475569; }
                 .fin-table td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; }
-                
                 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
                 .grid-admin-3 { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr; gap: 10px; margin-bottom: 10px; width: 100%; }
                 .box-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; page-break-inside: avoid; overflow: hidden; display: flex; flex-direction: column; }
                 .box-tit { font-size: 10px; text-transform: uppercase; color: #475569; border-bottom: 2px solid #f1f5f9; padding-bottom: 4px; margin-top: 0; margin-bottom: 8px; font-weight: bold; }
-                
-                /* MODO DE IMPRESSÃO: FORÇAR CORES E NUMERAÇÃO DE PÁGINAS */
                 @media print {
                     @page { 
-                        margin: 10mm 10mm 15mm 10mm; /* A margem inferior maior permite ao navegador injetar o número da página */
-                        size: A4 portrait; 
-                        
-                        /* Injeção nativa de numeração para navegadores modernos */
+                        margin: 10mm 10mm 15mm 10mm;
+                        size: A4 portrait;
                         @bottom-right {
                             content: "Página " counter(page) " de " counter(pages);
                             font-family: 'Segoe UI', Arial, sans-serif;
@@ -622,20 +724,14 @@ App.gerarDossie = async () => {
                             color: #64748b;
                         }
                     }
-                    * { 
-                        -webkit-print-color-adjust: exact !important; 
-                        print-color-adjust: exact !important; 
-                        color-adjust: exact !important; 
-                    }
+                    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
                     .no-print { display: none !important; }
                     body { background: #fff !important; }
                     .print-sheet { padding: 0 !important; margin: 0 !important; border: none !important; box-shadow: none !important; width: 100% !important; max-width: 100% !important; }
                     .box-card { border: 1px solid #cbd5e1 !important; }
-                    /* Garante que as grelhas fiquem estáticas */
                     .grid-2 { display: grid !important; grid-template-columns: 1fr 1fr !important; }
                     .grid-admin-3 { display: grid !important; grid-template-columns: 1.1fr 1.2fr 1fr !important; }
                 }
-
                 @media screen and (max-width: 992px) {
                     .grid-admin-3 { grid-template-columns: 1fr; }
                     .grid-2 { grid-template-columns: 1fr; }
@@ -648,7 +744,6 @@ App.gerarDossie = async () => {
             </div>
             
             <div class="print-sheet dossier-wrap">
-                
                 <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 8px;">
                     <div style="display:flex; align-items:center; gap:10px;">
                         ${logo} 
@@ -668,30 +763,38 @@ App.gerarDossie = async () => {
                     <div class="box-card" style="background:#f8fafc;">
                         <h3 class="box-tit" style="color:#0f172a; border-color:#cbd5e1;">📊 Visão Anual (${ano})</h3>
                         <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #cbd5e1;">
-                            <span style="font-size:10px; font-weight:bold; color:#475569;">Prev. Resumos (Ativos):</span>
+                            <span style="font-size:10px; font-weight:bold; color:#475569;">Prev. Mensalidades (Ativos):</span>
                             <span style="font-size:12px; font-weight:900; color:#2563eb;">${fmt(prevAno)}</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #cbd5e1;">
-                            <span style="font-size:10px; font-weight:bold; color:#475569;">Entrada Bruta (Geral):</span>
+                            <span style="font-size:10px; font-weight:bold; color:#475569;">Entrada Bruta (Recebido):</span>
                             <span style="font-size:12px; font-weight:900; color:#16a34a;">${fmt(entradaAno)}</span>
                         </div>
+                        <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #cbd5e1;">
+                            <span style="font-size:10px; font-weight:bold; color:#475569;">A Vencer (Ativos):</span>
+                            <span style="font-size:12px; font-weight:900; color:#d97706;">${fmt(aVencerAno)}</span>
+                        </div>
                         <div style="display:flex; justify-content:space-between; padding:4px 0;">
-                            <span style="font-size:10px; font-weight:bold; color:#475569;">Inadimplência do Ano:</span>
+                            <span style="font-size:10px; font-weight:bold; color:#475569;">Inadimplência Real (Vencidos):</span>
                             <span style="font-size:12px; font-weight:900; color:#dc2626;">${fmt(inadAno)}</span>
                         </div>
                     </div>
                     <div class="box-card" style="background:#f0fdf4; border-color:#bbf7d0;">
                         <h3 class="box-tit" style="color:#166534; border-color:#bbf7d0;">📈 Visão Mensal (${nomeMes})</h3>
                         <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #86efac;">
-                            <span style="font-size:10px; font-weight:bold; color:#166534;">Prev. Resumos (Ativos):</span>
+                            <span style="font-size:10px; font-weight:bold; color:#166534;">Prev. Mensalidades (Ativos):</span>
                             <span style="font-size:12px; font-weight:900; color:#2563eb;">${fmt(prevMes)}</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #86efac;">
-                            <span style="font-size:10px; font-weight:bold; color:#166534;">Entrada Bruta (Geral):</span>
+                            <span style="font-size:10px; font-weight:bold; color:#166534;">Entrada Bruta (Recebido):</span>
                             <span style="font-size:12px; font-weight:900; color:#16a34a;">${fmt(entradaMes)}</span>
                         </div>
+                        <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #86efac;">
+                            <span style="font-size:10px; font-weight:bold; color:#166534;">A Vencer (Ativos):</span>
+                            <span style="font-size:12px; font-weight:900; color:#d97706;">${fmt(aVencerMes)}</span>
+                        </div>
                         <div style="display:flex; justify-content:space-between; padding:4px 0;">
-                            <span style="font-size:10px; font-weight:bold; color:#166534;">Inadimplência do Mês:</span>
+                            <span style="font-size:10px; font-weight:bold; color:#166534;">Inadimplência Real (Vencidos):</span>
                             <span style="font-size:12px; font-weight:900; color:#dc2626;">${fmt(inadMes)}</span>
                         </div>
                     </div>
@@ -742,9 +845,9 @@ App.gerarDossie = async () => {
                                 <div style="font-size:7px; color:#64748b; font-weight:bold; margin-top:2px;">NO MÊS</div>
                             </div>
                             <div style="border-left:1px solid #e2e8f0; padding-left:6px; text-align:right; flex:1; justify-content:center; display:flex; flex-direction:column; gap:2px;">
-                                <div style="font-size:7.5px; font-weight:bold; color:#64748b; text-transform:uppercase; line-height:1;">12 MESES:</div>
-                                <div style="font-size:11px; font-weight:900; color:#3b82f6; line-height:1.1;">${modalidade12m.online} <span style="font-size:7.5px; color:#94a3b8; font-weight:bold;">(${Math.round(modalidade12m.online/totalAlunosGeral*100)}%)</span></div>
-                                <div style="font-size:11px; font-weight:900; color:#8b5cf6; line-height:1.1;">${modalidade12m.presencial} <span style="font-size:7.5px; color:#94a3b8; font-weight:bold;">(${Math.round(modalidade12m.presencial/totalAlunosGeral*100)}%)</span></div>
+                                <div style="font-size:7.5px; font-weight:bold; color:#64748b; text-transform:uppercase; line-height:1;">BASE TOTAL:</div>
+                                <div style="font-size:10px; font-weight:900; color:#3b82f6; line-height:1.2;">💻 ${modalidade12m.online} <span style="font-size:7.5px; color:#94a3b8; font-weight:bold;">(${Math.round(modalidade12m.online/totalAlunosGeral*100)}%)</span></div>
+                                <div style="font-size:10px; font-weight:900; color:#8b5cf6; line-height:1.2;">🏫 ${modalidade12m.presencial} <span style="font-size:7.5px; color:#94a3b8; font-weight:bold;">(${Math.round(modalidade12m.presencial/totalAlunosGeral*100)}%)</span></div>
                             </div>
                         </div>
                     </div>
@@ -753,16 +856,16 @@ App.gerarDossie = async () => {
                 <div class="box-card" style="margin-bottom:10px;">
                     <h3 class="box-tit">Países de Origem (Top Representatividade)</h3>
                     <div style="display:flex; flex-wrap:wrap; gap:5px;">
-                        ${Object.keys(origens).map(p => `<div style="background:#f8fafc; border:1px solid #e2e8f0; padding:3px 6px; border-radius:4px; font-size:9px; color:#334155;"><b>${p}</b>: ${origens[p]} <span style="color:#777;">(${Math.round(origens[p]/totalAlunosGeral*100)}%)</span></div>`).join('')}
+                        ${Object.keys(origens).map(p => `<div style="background:#f8fafc; border:1px solid #e2e8f0; padding:3px 6px; border-radius:4px; font-size:9px; color:#334155;"><b>${App.escapeHTML(p)}</b>: ${origens[p]} <span style="color:#777;">(${Math.round(origens[p]/totalAlunosGeral*100)}%)</span></div>`).join('')}
                     </div>
                 </div>
 
-                <div class="section-header">📚 3. DADOS PEDAGÓGICOS</div>
+                <div class="section-header">📚 3. DADOS PEDAGÓGICOS (ALUNOS ATIVOS)</div>
                 <div class="grid-2">
                     <div class="box-card">
-                        <h3 class="box-tit">Ocupação de Cursos</h3>
+                        <h3 class="box-tit">Ocupação de Cursos (Ativos)</h3>
                         ${renderChips(alunosCurso, '#3b82f6')}
-                        <h3 class="box-tit" style="margin-top:12px;">Integração por Turmas</h3>
+                        <h3 class="box-tit" style="margin-top:12px;">Integração por Turmas (Ativos)</h3>
                         ${renderChips(alunosTurma, '#10b981')}
                     </div>
                     <div class="box-card">
@@ -779,35 +882,26 @@ App.gerarDossie = async () => {
                         </div>
                     </div>
                 </div>
-
             </div>`;
 
-        // ==========================================
-        // 🛠️ MOTOR DE GRAFIA ESTÁTICA EM PIZZA / ROSCA
-        // ==========================================
         const pluginNumerosNoGrafico = {
             id: 'pluginNumerosNoGrafico',
             afterDatasetsDraw(chart) {
-                const { ctx, data } = chart;
+                const { ctx } = chart;
                 ctx.save();
                 chart.data.datasets.forEach((dataset, i) => {
                     const meta = chart.getDatasetMeta(i);
                     meta.data.forEach((element, index) => {
                         const val = dataset.data[index];
                         if (val === 0) return;
-
                         const { x, y, startAngle, endAngle, innerRadius, outerRadius } = element;
                         const midAngle = startAngle + (endAngle - startAngle) / 2;
                         const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
-
-                        const textX = x + Math.cos(midAngle) * radius;
-                        const textY = y + Math.sin(midAngle) * radius;
-
                         ctx.fillStyle = '#ffffff';
                         ctx.font = 'bold 9px Arial';
                         ctx.textBaseline = 'middle';
                         ctx.textAlign = 'center';
-                        ctx.fillText(val, textX, textY);
+                        ctx.fillText(val, x + Math.cos(midAngle) * radius, y + Math.sin(midAngle) * radius);
                     });
                 });
                 ctx.restore();
@@ -815,7 +909,7 @@ App.gerarDossie = async () => {
         };
 
         setTimeout(() => {
-            // Função auxiliar para destruir gráficos antigos e evitar sobreposição (Flicker)
+            if (typeof Chart === 'undefined') return;
             const safeChart = (id, config) => {
                 const canvas = document.getElementById(id);
                 if (!canvas) return;
@@ -844,7 +938,7 @@ App.gerarDossie = async () => {
                         }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
                     });
                 } else {
-                    document.getElementById('chartCaptacaoMes').parentElement.innerHTML = '<div style="font-size:8px; color:#94a3b8; margin-top:15px; line-height:1.1; text-align:center;">Sem registros<br>no mês.</div>';
+                    document.getElementById('chartCaptacaoMes').parentElement.innerHTML = '<div style="font-size:8px; color:#94a3b8; margin-top:15px; line-height:1.1; text-align:center;">Sem novas<br>no mês.</div>';
                 }
             }
 
@@ -872,7 +966,6 @@ App.gerarDossie = async () => {
     finally { document.body.style.cursor = 'default'; }
 };
 
-// ---------------------------------------------------------
 // 📝 DIÁRIO DE CLASSE (PAUTA DE FREQUÊNCIA PARA PROFESSORES)
 // ---------------------------------------------------------
 App.renderizarDiarioSetup = async () => {
@@ -881,32 +974,43 @@ App.renderizarDiarioSetup = async () => {
     div.innerHTML = '<p style="text-align:center;">Carregando turmas... ⏳</p>';
     
     try {
-        const turmas = await App.api('/turmas');
-        const opTurmas = `<option value="">-- Selecione a Turma --</option>` + turmas.map(t => `<option value="${t.nome}">${App.escapeHTML(t.nome)}</option>`).join('');
+        const turmasRes = await App.api('/turmas');
+        const turmas = Array.isArray(turmasRes) ? turmasRes : [];
+        const opTurmas = `<option value="">-- Selecione a Turma --</option>` + turmas.map(t => `<option value="${App.escapeHTML(t.nome)}">${App.escapeHTML(t.nome)}</option>`).join('');
         
         const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-        const opMeses = meses.map((m,i)=>`<option value="${m}" ${i===new Date().getMonth()?'selected':''}>${m}</option>`).join('');
+        const mesAtual = new Date().getMonth() + 1;
+        const anoAtual = new Date().getFullYear();
+        const opMeses = meses.map((m, i) => `<option value="${i + 1}" ${i + 1 === mesAtual ? 'selected' : ''}>${m}</option>`).join('');
+        const opAnos = [anoAtual + 1, anoAtual, anoAtual - 1, anoAtual - 2].map(a => `<option value="${a}" ${a === anoAtual ? 'selected' : ''}>${a}</option>`).join('');
 
         const formFicha = `
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:12px; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
-                <span style="color:#64748b; font-size:13px;">Selecione a turma e o mês para gerar a pauta oficial de presença em formato A4 Paisagem.</span>
+                <span style="color:#64748b; font-size:13px;">Selecione a turma, o mês/ano e se deseja a pauta em branco ou já preenchida com a frequência do sistema.</span>
                 <button onclick="App.renderizarGeradorDocumentos()" style="background:#ecf0f1; border:none; padding:8px 15px; border-radius:6px; cursor:pointer; font-weight:bold; color:#7f8c8d;">⬅ Voltar à Fábrica</button>
             </div>
-            <div style="display:flex; gap:15px; align-items:flex-end; flex-wrap:wrap; margin-bottom: 10px;">
-                ${relSelect('Turma:', 'diario-turma', opTurmas, 'style="min-width:250px;"')}
-                ${relSelect('Mês de Referência:', 'diario-mes', opMeses, 'style="min-width:150px;"')}
-                <button onclick="App.gerarDiarioImprimir()" class="btn-primary" style="height:41px; padding:0 25px; margin-bottom:2px; background:#27ae60; border:none;">📝 GERAR DIÁRIO</button>
+            <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom: 10px;">
+                ${relSelect('Turma:', 'diario-turma', opTurmas, 'style="min-width:200px;"')}
+                ${relSelect('Mês:', 'diario-mes', opMeses, 'style="min-width:130px;"')}
+                ${relSelect('Ano:', 'diario-ano', opAnos, 'style="min-width:95px;"')}
+                ${relSelect('Preenchimento:', 'diario-modo', '<option value="em_branco">⬜ Em Branco (Para assinar à mão)</option><option value="preenchido">✅ Preenchido com Frequência do Sistema</option>', 'style="min-width:210px;"')}
+                <button onclick="App.gerarDiarioImprimir()" class="btn-primary" style="height:41px; padding:0 22px; margin-bottom:2px; background:#27ae60; border:none;">📝 GERAR DIÁRIO</button>
             </div>
         `;
         
-        // 🛡️ Envolvido em .no-print para que o formulário de escolha NUNCA saia na impressão!
         div.innerHTML = `<div class="no-print">${App.UI.card('📝 Gerar Pauta de Frequência', '', formFicha, '100%')}</div><div id="diario-area" style="margin-top:25px;"></div>`;
     } catch(e) { div.innerHTML = "Erro ao carregar as turmas."; }
 };
 
 App.gerarDiarioImprimir = async () => {
     const nomeTurma = document.getElementById('diario-turma').value;
-    const mesRef = document.getElementById('diario-mes').value;
+    const mesNum = parseInt(document.getElementById('diario-mes').value, 10) || (new Date().getMonth() + 1);
+    const anoSel = parseInt(document.getElementById('diario-ano')?.value, 10) || new Date().getFullYear();
+    const modoPreenchimento = document.getElementById('diario-modo')?.value || 'em_branco';
+    const mesesNomes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const mesRef = mesesNomes[mesNum - 1] || 'Mês';
+    const mesPad = String(mesNum).padStart(2, '0');
+
     if(!nomeTurma) return App.showToast("Selecione uma turma.", "warning");
     
     const divArea = document.getElementById('diario-area'); 
@@ -914,24 +1018,68 @@ App.gerarDiarioImprimir = async () => {
     document.body.style.cursor = 'wait';
     
     try {
-        const [alunos, escola, turmas] = await Promise.all([ App.api('/alunos'), App.api('/escola'), App.api('/turmas') ]);
+        const [alunosRes, escolaRes, turmasRes, eventosRes, chamadasRes] = await Promise.all([
+            App.api('/alunos'),
+            App.api('/escola'),
+            App.api('/turmas'),
+            App.api('/eventos').catch(() => []),
+            modoPreenchimento === 'preenchido' ? App.api(`/chamadas?_t=${Date.now()}`).catch(() => []) : Promise.resolve([])
+        ]);
+
+        const alunos = Array.isArray(alunosRes) ? alunosRes : [];
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : {};
+        const turmas = Array.isArray(turmasRes) ? turmasRes : [];
+        const eventos = Array.isArray(eventosRes) ? eventosRes : [];
+        const chamadas = Array.isArray(chamadasRes) ? chamadasRes : [];
+
         const turmaObj = turmas.find(t => t.nome === nomeTurma) || { dia: '-', horario: '-', curso: '-' };
         const logo = escola.foto ? `<img src="${escola.foto}" style="height:42px; object-fit:contain;">` : '';
-        const anoAtual = new Date().getFullYear();
-        
-        // 1. Filtra e ordena alfabeticamente apenas os alunos ativos da turma
-        const alunosTurma = alunos.filter(a => a.turma === nomeTurma && (!a.status || a.status === 'Ativo'))
-                                  .sort((a,b) => (a.nome || '').localeCompare(b.nome || ''));
 
-        // 2. Define a largura exata das 32 colunas (1 Nome + 31 Dias) para NUNCA cortar na margem direita
-        let colgroupHtml = `<col style="width: 22.5%;">`;
-        let diasHeaderHtml = '';
-        for(let i = 1; i <= 31; i++) {
-            colgroupHtml += `<col style="width: 2.5%;">`;
-            diasHeaderHtml += `<th class="diario-col-dia">${String(i).padStart(2, '0')}</th>`;
+        // 📅 Dias exatos do mês selecionado (28, 29, 30 ou 31) + Feriados e Fins de Semana
+        const qtdDiasMes = new Date(anoSel, mesNum, 0).getDate();
+        const feriadosSet = new Set(
+            eventos
+                .filter(ev => ev.tipo === 'Feriado' && normalizarDataIsoRel(ev.data).startsWith(`${anoSel}-${mesPad}`))
+                .map(ev => normalizarDataIsoRel(ev.data))
+        );
+
+        const metaDias = [];
+        for (let dia = 1; dia <= qtdDiasMes; dia++) {
+            const iso = `${anoSel}-${mesPad}-${String(dia).padStart(2, '0')}`;
+            const dow = new Date(`${iso}T12:00:00`).getDay();
+            metaDias.push({
+                dia,
+                iso,
+                isFds: dow === 0 || dow === 6,
+                isFeriado: feriadosSet.has(iso)
+            });
         }
 
-        // 3. Motor de Paginação Automática A4 Paisagem (Máximo de 20 alunos por folha A4)
+        // Mapa rápido de chamadas quando modo === 'preenchido'
+        const mapaChamadas = {};
+        if (modoPreenchimento === 'preenchido') {
+            chamadas.forEach(c => {
+                const iso = normalizarDataIsoRel(c.data);
+                if (iso.startsWith(`${anoSel}-${mesPad}`)) {
+                    mapaChamadas[`${String(c.idAluno)}_${iso}`] = c.status;
+                }
+            });
+        }
+
+        const alunosTurma = alunos
+            .filter(a => a.turma === nomeTurma && (!a.status || a.status === 'Ativo'))
+            .sort((a,b) => (a.nome || '').localeCompare(b.nome || ''));
+
+        const larguraDiaPct = (77.5 / qtdDiasMes).toFixed(3);
+        let colgroupHtml = `<col style="width: 22.5%;">`;
+        let diasHeaderHtml = '';
+        metaDias.forEach(m => {
+            colgroupHtml += `<col style="width: ${larguraDiaPct}%;">`;
+            const bgHead = m.isFeriado ? '#fecaca' : (m.isFds ? '#cbd5e1' : '#e2e8f0');
+            const corHead = m.isFeriado ? '#991b1b' : '#0f172a';
+            diasHeaderHtml += `<th class="diario-col-dia" style="background:${bgHead} !important; color:${corHead} !important;" title="${m.isFeriado ? 'Feriado na Agenda' : (m.isFds ? 'Fim de Semana' : '')}">${String(m.dia).padStart(2, '0')}</th>`;
+        });
+
         const ALUNOS_POR_PAGINA = 20;
         const lotesPaginas = [];
         if (alunosTurma.length === 0) {
@@ -943,8 +1091,8 @@ App.gerarDiarioImprimir = async () => {
         }
 
         const totalPaginas = lotesPaginas.length;
+        const badgeModo = modoPreenchimento === 'preenchido' ? '• Preenchido' : '• Em Branco';
 
-        // 4. Constrói cada Folha A4 Paisagem com cabeçalho próprio, grelha, assinatura mais abaixo e número de página
         const paginasHtml = lotesPaginas.map((loteAlunos, pageIndex) => {
             const numeroPagina = pageIndex + 1;
             const ehUltimaPagina = numeroPagina === totalPaginas;
@@ -952,14 +1100,33 @@ App.gerarDiarioImprimir = async () => {
 
             let linhasPaginaHtml = '';
             if (loteAlunos.length === 0) {
-                linhasPaginaHtml = `<tr><td colspan="32" style="text-align:center; padding: 25px; border: 1px solid #334155; font-size: 12px; color: #64748b;">Nenhum aluno ativo matriculado nesta turma.</td></tr>`;
+                linhasPaginaHtml = `<tr><td colspan="${qtdDiasMes + 1}" style="text-align:center; padding: 25px; border: 1px solid #334155; font-size: 12px; color: #64748b;">Nenhum aluno ativo matriculado nesta turma.</td></tr>`;
             } else {
                 loteAlunos.forEach((aluno, idxLocal) => {
                     const numeroAlunoGlobal = indiceInicial + idxLocal + 1;
                     let caixasDia = '';
-                    for(let i = 1; i <= 31; i++) {
-                        caixasDia += `<td class="diario-celula-dia"></td>`;
-                    }
+                    metaDias.forEach(m => {
+                        let bgCel = '';
+                        if (m.isFeriado) bgCel = 'background:#fef2f2 !important;';
+                        else if (m.isFds) bgCel = 'background:#f1f5f9 !important;';
+
+                        let sigla = '';
+                        let corSigla = '#0f172a';
+                        if (modoPreenchimento === 'preenchido') {
+                            const st = mapaChamadas[`${String(aluno.id)}_${m.iso}`];
+                            if (st === 'Presença') { sigla = 'P'; corSigla = '#15803d'; }
+                            else if (st === 'Reposição') { sigla = 'R'; corSigla = '#1d4ed8'; }
+                            else if (st === 'Falta') { sigla = 'F'; corSigla = '#dc2626'; }
+                            else if (st === 'Falta Justificada' || st === 'Justificada') { sigla = 'J'; corSigla = '#c2410c'; }
+                            else if (st === 'Feriado') { sigla = 'FE'; corSigla = '#7e22ce'; }
+                            else if (st === 'Recesso') { sigla = 'RC'; corSigla = '#0f766e'; }
+                        }
+                        if (!sigla && m.isFeriado) {
+                            sigla = '•';
+                            corSigla = '#fca5a5';
+                        }
+                        caixasDia += `<td class="diario-celula-dia" style="${bgCel} color:${corSigla}; font-weight:800; font-size:9px; text-align:center;">${sigla}</td>`;
+                    });
                     const bgLinha = idxLocal % 2 === 0 ? '#ffffff' : '#f8fafc';
                     linhasPaginaHtml += `
                         <tr class="diario-linha-aluno" style="background: ${bgLinha};">
@@ -973,24 +1140,22 @@ App.gerarDiarioImprimir = async () => {
 
             return `
                 <div class="print-sheet-landscape diario-folha-a4 ${!ehUltimaPagina ? 'diario-quebra-pagina' : ''}">
-                    <!-- CABEÇALHO DA FOLHA -->
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:12px; flex-wrap:wrap; gap:10px; width:99%; margin-left:auto; margin-right:auto;">
                         <div style="display:flex; align-items:center; gap:12px;">
                             ${logo}
                             <div>
                                 <h2 style="margin:0; font-size:15px; text-transform:uppercase; color:#0f172a; font-weight:900;">${App.escapeHTML(escola.nome || 'INSTITUIÇÃO DE ENSINO')}</h2>
-                                <div style="font-size:10.5px; color:#475569; font-weight:600;">Diário de Classe • Pauta Oficial de Frequência Mensal</div>
+                                <div style="font-size:10.5px; color:#475569; font-weight:600;">Diário de Classe • Pauta Oficial de Frequência Mensal ${badgeModo}</div>
                             </div>
                         </div>
                         <div style="display:flex; gap:14px; align-items:center; background:#f8fafc; border:1px solid #cbd5e1; padding:6px 12px; border-radius:6px; font-size:11px;">
                             <div><strong>Turma:</strong> <span style="color:#2563eb; font-weight:800;">${App.escapeHTML(nomeTurma)}</span></div>
-                            <div><strong>Mês/Ano:</strong> <span style="color:#16a34a; font-weight:800;">${mesRef} / ${anoAtual}</span></div>
+                            <div><strong>Mês/Ano:</strong> <span style="color:#16a34a; font-weight:800;">${mesRef} / ${anoSel}</span></div>
                             <div><strong>Horário:</strong> <span style="color:#0f172a; font-weight:700;">${App.escapeHTML(turmaObj.horario || '-')}</span></div>
                             <div><strong>Alunos:</strong> <span style="color:#0f172a; font-weight:700;">${alunosTurma.length}</span></div>
                         </div>
                     </div>
 
-                    <!-- TABELA DA GRELHA COM MARGEM DE SEGURANÇA DE 99% PARA NÃO CORTAR NA DIREITA -->
                     <table class="diario-tabela">
                         <colgroup>${colgroupHtml}</colgroup>
                         <thead>
@@ -1002,10 +1167,9 @@ App.gerarDiarioImprimir = async () => {
                         <tbody>${linhasPaginaHtml}</tbody>
                     </table>
 
-                    <!-- RODAPÉ COM LEGENDA, ASSINATURA MAIS ABAIXO E NUMERAÇÃO DE PÁGINAS -->
                     <div class="diario-rodape-bloco">
                         <div style="font-size: 10px; color: #334155;">
-                            <strong>Legenda de Preenchimento:</strong> ( <b>P</b> ) Presente &nbsp;|&nbsp; ( <b>F</b> ) Falta &nbsp;|&nbsp; ( <b>J</b> ) Falta Justificada
+                            <strong>Legenda:</strong> ( <b>P</b> ) Presente &nbsp;|&nbsp; ( <b>R</b> ) Reposição &nbsp;|&nbsp; ( <b>F</b> ) Falta &nbsp;|&nbsp; ( <b>J</b> ) Justificada &nbsp;|&nbsp; <span style="background:#fecaca; color:#991b1b; padding:1px 5px; border-radius:3px;">Feriado</span> &nbsp;|&nbsp; <span style="background:#cbd5e1; padding:1px 5px; border-radius:3px;">Sáb/Dom</span>
                         </div>
 
                         <div style="display:flex; align-items:flex-end; gap:35px;">
@@ -1024,77 +1188,18 @@ App.gerarDiarioImprimir = async () => {
         divArea.innerHTML = `
             ${reportStyles}
             <style>
-                .diario-folha-a4 {
-                    margin-bottom: 30px !important;
-                }
-                .diario-tabela {
-                    width: 99% !important;
-                    max-width: 99% !important;
-                    margin: 0 auto !important;
-                    table-layout: fixed !important;
-                    border-collapse: collapse !important;
-                    box-sizing: border-box !important;
-                }
-                .diario-linha-aluno {
-                    page-break-inside: avoid !important;
-                    break-inside: avoid !important;
-                }
-                .diario-col-nome {
-                    border: 1px solid #1e293b !important;
-                    padding: 4px 6px !important;
-                    font-size: 10.5px !important;
-                    color: #0f172a !important;
-                    white-space: nowrap !important;
-                    overflow: hidden !important;
-                    text-overflow: ellipsis !important;
-                    text-align: left !important;
-                    box-sizing: border-box !important;
-                }
-                .diario-col-dia {
-                    border: 1px solid #1e293b !important;
-                    text-align: center !important;
-                    font-size: 9px !important;
-                    font-weight: 800 !important;
-                    padding: 3px 0 !important;
-                    color: #0f172a !important;
-                    background: #e2e8f0 !important;
-                    box-sizing: border-box !important;
-                }
-                .diario-celula-dia {
-                    border: 1px solid #334155 !important;
-                    height: 21px !important;
-                    padding: 0 !important;
-                    box-sizing: border-box !important;
-                }
-                /* 📝 Espaço generoso (48px) acima da linha de assinatura do professor */
-                .diario-rodape-bloco {
-                    width: 99% !important;
-                    margin: 48px auto 0 auto !important;
-                    display: flex !important;
-                    justify-content: space-between !important;
-                    align-items: flex-end !important;
-                    flex-wrap: wrap !important;
-                    gap: 15px !important;
-                    page-break-inside: avoid !important;
-                    break-inside: avoid !important;
-                }
+                .diario-folha-a4 { margin-bottom: 30px !important; }
+                .diario-tabela { width: 99% !important; max-width: 99% !important; margin: 0 auto !important; table-layout: fixed !important; border-collapse: collapse !important; box-sizing: border-box !important; }
+                .diario-linha-aluno { page-break-inside: avoid !important; break-inside: avoid !important; }
+                .diario-col-nome { border: 1px solid #1e293b !important; padding: 4px 6px !important; font-size: 10.5px !important; color: #0f172a !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; text-align: left !important; box-sizing: border-box !important; }
+                .diario-col-dia { border: 1px solid #1e293b !important; text-align: center !important; font-size: 9px !important; font-weight: 800 !important; padding: 3px 0 !important; color: #0f172a !important; background: #e2e8f0 !important; box-sizing: border-box !important; }
+                .diario-celula-dia { border: 1px solid #334155 !important; height: 21px !important; padding: 0 !important; box-sizing: border-box !important; }
+                .diario-rodape-bloco { width: 99% !important; margin: 48px auto 0 auto !important; display: flex !important; justify-content: space-between !important; align-items: flex-end !important; flex-wrap: wrap !important; gap: 15px !important; page-break-inside: avoid !important; break-inside: avoid !important; }
                 @media print { 
                     @page { size: A4 landscape; margin: 7mm 8mm; }
-                    * {
-                        -webkit-print-color-adjust: exact !important;
-                        print-color-adjust: exact !important;
-                    }
-                    .diario-folha-a4 {
-                        margin-bottom: 0 !important;
-                        padding: 2mm 1mm !important;
-                        width: 100% !important;
-                        max-width: 100% !important;
-                        box-sizing: border-box !important;
-                    }
-                    .diario-quebra-pagina {
-                        page-break-after: always !important;
-                        break-after: page !important;
-                    }
+                    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                    .diario-folha-a4 { margin-bottom: 0 !important; padding: 2mm 1mm !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+                    .diario-quebra-pagina { page-break-after: always !important; break-after: page !important; }
                 }
             </style>
 
@@ -1141,29 +1246,37 @@ App.gerarFichaImprimir = async () => {
     document.body.style.cursor = 'wait';
     
     try {
-        // 🚀 CORREÇÃO: Pega a lista toda e filtra, evitando erro de ID inexistente no servidor
-        const [alunosLista, escola, financeiro, turmas] = await Promise.all([ 
-            App.api('/alunos'), 
-            App.api('/escola'),
-            App.api('/financeiro'),
-            App.api('/turmas')
-        ]);
-        const aluno = alunosLista.find(a => a.id === idAluno) || {};
+        const [alunosRes, escolaRes, financeiroRes, turmasRes, cursosRes] = await Promise.all([
+            App.api('/alunos'),
+            App.api('/escola'),
+            App.api('/financeiro'),
+            App.api('/turmas'),
+            App.api('/cursos').catch(() => [])
+        ]);
+        const alunosLista = Array.isArray(alunosRes) ? alunosRes : [];
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : {};
+        const financeiro = Array.isArray(financeiroRes) ? financeiroRes : [];
+        const turmas = Array.isArray(turmasRes) ? turmasRes : [];
+        const cursos = Array.isArray(cursosRes) ? cursosRes : [];
+
+        const aluno = alunosLista.find(a => String(a.id) === String(idAluno));
+        if (!aluno) throw new Error("Aluno não encontrado.");
         
         const logo = escola.foto ? `<img src="${escola.foto}" style="height:60px; object-fit:contain;">` : '';
         const turmaObj = turmas.find(t => t.nome === aluno.turma) || { dia: '-', horario: '-' };
+        const cursoObj = cursos.find(c => (aluno.cursoId && String(c.id) === String(aluno.cursoId)) || (c.nome && c.nome === aluno.curso));
+        const durMeses = parseInt(aluno.duracaoMeses || cursoObj?.duracaoMeses, 10);
+        const duracaoTxt = Number.isFinite(durMeses) && durMeses >= 1
+            ? (durMeses === 1 ? '1 mês (Parcela Única)' : `${durMeses} meses`)
+            : '-';
         
-        // 💰 NOVA AUDITORIA FINANCEIRA: SEPARA CURSO E LOJA
-        const financeiroAluno = financeiro.filter(f => f.idAluno === idAluno && f.tipo === 'Receita');
-        const isVenda = (f) => (f.descricao && f.descricao.toLowerCase().includes('venda')) || (f.idCarne && f.idCarne.includes('VENDA'));
-        
-        const totalCurso = financeiroAluno.filter(f => !isVenda(f)).reduce((acc, p) => acc + (parseFloat(p.valor) || 0), 0);
-        const totalLoja = financeiroAluno.filter(f => isVenda(f)).reduce((acc, p) => acc + (parseFloat(p.valor) || 0), 0);
+        const financeiroAluno = financeiro.filter(f => String(f.idAluno) === String(idAluno) && (!f.tipo || f.tipo === 'Receita'));
+        const totalCurso = financeiroAluno.filter(f => !ehVendaRel(f)).reduce((acc, p) => acc + (parseFloat(p.valor) || 0), 0);
+        const totalLoja = financeiroAluno.filter(f => ehVendaRel(f)).reduce((acc, p) => acc + (parseFloat(p.valor) || 0), 0);
         const totalGeral = totalCurso + totalLoja;
         
         const fmt = (val) => `R$ ${val.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
 
-        // 👤 MÓDULO DO RESPONSÁVEL LEGAL
         let htmlResponsavel = '';
         if (aluno.resp_nome && aluno.resp_nome.trim() !== '') {
             htmlResponsavel = `
@@ -1171,7 +1284,7 @@ App.gerarFichaImprimir = async () => {
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; font-size:13px; background:#fff3e0; padding:15px; border-radius:5px; border:1px dashed #e67e22;">
                     <div><b>Nome do Responsável:</b> ${App.escapeHTML(aluno.resp_nome)}</div>
                     <div><b>Grau Parentesco:</b> ${App.escapeHTML(aluno.resp_parentesco || '-')}</div>
-                    <div><b>CPF do Responsável:</b> ${App.escapeHTML(aluno.resp_cpf || '-')}</div>
+                    <div><b>CPF / Documento:</b> ${App.escapeHTML(aluno.resp_cpf || '-')}</div>
                     <div><b>WhatsApp:</b> ${App.escapeHTML(aluno.resp_zap || '-')}</div>
                 </div>
             `;
@@ -1191,20 +1304,23 @@ App.gerarFichaImprimir = async () => {
                 <div style="border: 1px solid #ccc; padding: 20px; margin-top: 20px; background:#fafafa;">
                     
                     <h3 style="border-bottom: 1px solid #eee; padding-bottom: 10px; margin-top: 0; color:#2c3e50; font-size:15px;">1. DADOS DO ALUNO</h3>
-                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; font-size:13px;">
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 15px; margin-bottom: 20px; font-size:13px;">
                         <div><b>Nome:</b> ${App.escapeHTML(aluno.nome || '-')}</div>
-                        <div><b>Data Nascimento:</b> ${App.escapeHTML(aluno.nascimento ? aluno.nascimento.split('-').reverse().join('/') : '-')}</div>
-                        <div><b>CPF:</b> ${App.escapeHTML(aluno.cpf || '-')}</div>
-                        <div><b>RG:</b> ${App.escapeHTML(aluno.rg || '-')}</div>
+                        <div><b>Data Nascimento:</b> ${App.escapeHTML(aluno.nascimento ? formatarDataBrRel(aluno.nascimento) : '-')}</div>
+                        <div><b>CPF / Documento:</b> ${App.escapeHTML(aluno.cpf || '-')}</div>
+                        <div><b>RG / Doc. Sec.:</b> ${App.escapeHTML(aluno.rg || '-')}</div>
                         <div><b>Sexo:</b> ${App.escapeHTML(aluno.sexo || '-')}</div>
+                        <div><b>Profissão:</b> ${App.escapeHTML(aluno.profissao || '-')}</div>
                         <div><b>WhatsApp:</b> ${App.escapeHTML(aluno.whatsapp || '-')}</div>
+                        <div><b>E-mail:</b> ${App.escapeHTML(aluno.email || '-')}</div>
                     </div>
 
                     ${htmlResponsavel}
 
                     <h3 style="border-bottom: 1px solid #eee; padding-bottom: 10px; margin-top: 20px; color:#2c3e50; font-size:15px;">2. CURSO E MATRÍCULA</h3>
-                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 10px; font-size:13px;">
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 12px; font-size:13px;">
                         <div><b>Curso:</b> ${App.escapeHTML(aluno.curso || '-')}</div>
+                        <div><b>Duração:</b> ${App.escapeHTML(duracaoTxt)}</div>
                         <div><b>Turma:</b> ${App.escapeHTML(aluno.turma || '-')}</div>
                         <div><b>Dias de Aula:</b> ${App.escapeHTML(turmaObj.dia || '-')}</div>
                         <div><b>Horário:</b> ${App.escapeHTML(turmaObj.horario || '-')}</div>
@@ -1231,10 +1347,12 @@ App.gerarFichaImprimir = async () => {
                     </div>
 
                     <h3 style="border-bottom: 1px solid #eee; padding-bottom: 10px; color:#2c3e50; font-size:15px;">3. ENDEREÇO</h3>
-                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15x; margin-bottom: 20px; font-size:13px;">
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; margin-bottom: 20px; font-size:13px;">
                         <div style="grid-column: 1 / -1;"><b>Logradouro:</b> ${App.escapeHTML(aluno.rua || '-')}, ${App.escapeHTML(aluno.numero || '-')}</div>
                         <div><b>Bairro:</b> ${App.escapeHTML(aluno.bairro || '-')}</div>
-                        <div><b>Cidade/UF:</b> ${App.escapeHTML(aluno.cidade || '-')}/${App.escapeHTML(aluno.estado || '-')}</div>
+                        <div><b>Cidade / Estado:</b> ${App.escapeHTML(aluno.cidade || '-')}/${App.escapeHTML(aluno.estado || '-')}</div>
+                        <div><b>CEP / Postal:</b> ${App.escapeHTML(aluno.cep || '-')}</div>
+                        <div><b>País:</b> ${App.escapeHTML(aluno.pais || 'Brasil')}</div>
                     </div>
                 </div>
                 <div style="margin-top:50px; display:flex; justify-content:space-between; text-align:center; flex-wrap:wrap; gap:30px;">
@@ -1297,14 +1415,15 @@ App.renderizarMenuDocumentosOficiais = async () => {
     div.innerHTML = '<p style="text-align:center; padding:20px; color:#666;">A carregar base de alunos... ⏳</p>';
     
     try {
-        const alunos = await App.api('/alunos');
+        const alunosRes = await App.api('/alunos');
+        const alunos = Array.isArray(alunosRes) ? alunosRes : [];
         const alunosAtivos = alunos.filter(a => !a.status || a.status === 'Ativo');
         const alunosOptions = alunosAtivos.length > 0 
             ? `<option value="">-- Selecione o Aluno --</option>` + alunosAtivos.map(a => `<option value="${a.id}">${App.escapeHTML(a.nome)} (Turma: ${App.escapeHTML(a.turma || '-')})</option>`).join('')
             : `<option value="">Nenhum aluno ativo encontrado</option>`;
 
         const formHTML = `
-            <div class="card no-print" style="max-width: 700px; margin: 0 auto; border-top: 4px solid #3498db;">
+            <div class="card no-print" style="max-width: 720px; margin: 0 auto; border-top: 4px solid #3498db;">
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:15px; margin-bottom:25px;">
                     <h3 style="color:#2c3e50; margin:0; display:flex; align-items:center; gap:10px; font-size:18px;">
                         📄 Emissão de Documentos Oficiais
@@ -1323,6 +1442,7 @@ App.renderizarMenuDocumentosOficiais = async () => {
                             <label style="font-weight:bold; font-size:12px; color:#555; display:block; margin-bottom:5px;">2. Qual documento deseja emitir?</label>
                             <select id="doc-tipo-oficial" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:5px; font-weight:bold; cursor:pointer;">
                                 <option value="declaracao">📝 Declaração de Matrícula / Frequência</option>
+                                <option value="conclusao">🎓 Declaração de Conclusão de Curso</option>
                                 <option value="contrato">📄 Contrato de Prestação de Serviços</option>
                             </select>
                         </div>
@@ -1340,53 +1460,36 @@ App.renderizarMenuDocumentosOficiais = async () => {
     } catch (e) { div.innerHTML = '<p>Erro ao carregar dados.</p>'; }
 };
 
-// --- FUNÇÃO AUXILIAR PARA LISTAS JURÍDICAS ---
 App.formatarLista = (estilo) => {
     document.execCommand('insertOrderedList', false, null);
-    
     const selection = window.getSelection();
     if (selection.rangeCount > 0) {
         let currentNode = selection.anchorNode;
-        if (currentNode && currentNode.nodeType === 3) {
-            currentNode = currentNode.parentNode;
-        }
+        if (currentNode && currentNode.nodeType === 3) currentNode = currentNode.parentNode;
         if (currentNode) {
             const ol = currentNode.closest('ol');
-            if (ol) {
-                ol.style.listStyleType = estilo;
-            }
+            if (ol) ol.style.listStyleType = estilo;
         }
     }
 };
 
-// --- NOVA FUNÇÃO: GERE O MENU SUSPENSO DE FORMATAÇÃO ---
 App.aplicarFormatacaoDropdown = (selectElement) => {
     const valor = selectElement.value;
-    if (!valor) return; // Se for a opção padrão, não faz nada
-
-    // Devolve o foco para o editor para garantir que insere no sítio certo
+    if (!valor) return;
     const editor = document.getElementById('editor-documento');
     if (editor) editor.focus();
 
-    if (valor === 'unorderedList') {
-        document.execCommand('insertUnorderedList', false, null);
-    } else if (valor === 'paragrafo') {
-        document.execCommand('insertText', false, '§ ');
-    } else {
-        // Aplica os estilos de listas numéricas (decimal, alíneas, incisos)
-        App.formatarLista(valor);
-    }
+    if (valor === 'unorderedList') document.execCommand('insertUnorderedList', false, null);
+    else if (valor === 'paragrafo') document.execCommand('insertText', false, '§ ');
+    else App.formatarLista(valor);
 
-    // Reinicia o campo de seleção para o estado inicial
     selectElement.value = "";
 };
 
-// Motor de Impressão EXCLUSIVO para Documentos Oficiais (A4 Retrato) com Editor Estilo Word Limpo e Busca Financeira
 App.gerarDocumentoOficialPrint = async () => {
     const idAluno = document.getElementById('doc-aluno-oficial').value;
     const tipo = document.getElementById('doc-tipo-oficial').value;
     
-    // 🧠 Motor Inteligente de Data por Extenso
     const hoje = new Date();
     const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
     const dataPorExtenso = `${hoje.getDate()} de ${meses[hoje.getMonth()]} de ${hoje.getFullYear()}`;
@@ -1399,76 +1502,94 @@ App.gerarDocumentoOficialPrint = async () => {
     btn.innerText = "A Preparar Editor... ⏳"; btn.disabled = true; document.body.style.cursor = 'wait';
 
     try {
-        const alunosLista = await App.api('/alunos');
-        const aluno = alunosLista.find(a => a.id === idAluno) || {};
-        const escola = await App.api('/escola') || { nome: 'A INSTITUIÇÃO', cnpj: '00.000.000/0000-00' };
+        const [alunosRes, escolaRes, financeiroRes, cursosRes, chamadasRes, planosRes] = await Promise.all([
+            App.api('/alunos'),
+            App.api('/escola'),
+            App.api('/financeiro').catch(() => []),
+            App.api('/cursos').catch(() => []),
+            App.api(`/chamadas?_t=${Date.now()}`).catch(() => []),
+            App.api(`/planejamentos?_t=${Date.now()}`).catch(() => [])
+        ]);
+
+        const alunosLista = Array.isArray(alunosRes) ? alunosRes : [];
+        const aluno = alunosLista.find(a => String(a.id) === String(idAluno));
+        if (!aluno) throw new Error("Aluno não encontrado.");
+
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : { nome: 'A INSTITUIÇÃO', cnpj: '00.000.000/0000-00' };
+        const financeiroLista = Array.isArray(financeiroRes) ? financeiroRes : [];
+        const cursosLista = Array.isArray(cursosRes) ? cursosRes : [];
+        const cursoObj = cursosLista.find(c => (aluno.cursoId && String(c.id) === String(aluno.cursoId)) || (c.nome && c.nome === aluno.curso));
         
-        // Tentativa de buscar os dados financeiros silenciosamente
-        let financeiroLista = [];
-        try { financeiroLista = await App.api('/financeiro'); } catch(e) {}
-        
-        // 💰 MOTOR FINANCEIRO INTELIGENTE (Buscando Valor e Dia Real)
-        let valorMensalidade = parseFloat(aluno.valorMensalidade || aluno.mensalidade || aluno.valor || 0);
+        // 💰 MOTOR FINANCEIRO + DURAÇÃO REAL DO CURSO
+        const mensalidadesAluno = financeiroLista.filter(f => String(f.idAluno) === String(idAluno) && (!f.tipo || f.tipo === 'Receita') && !ehVendaRel(f));
+        let valorMensalidade = parseFloat(aluno.valorMensalidade || aluno.mensalidade || aluno.valor || cursoObj?.valor || 0);
         let diaVencimento = aluno.diaVencimento || aluno.vencimento || aluno.dia_vencimento || '';
 
-        // Se o cadastro estiver vazio, o sistema atua como detetive no módulo financeiro
-        if (valorMensalidade === 0 || !diaVencimento) {
-            const mensalidadesAluno = financeiroLista.filter(f => f.idAluno === idAluno && f.tipo === 'Receita' && (!f.descricao || !f.descricao.toLowerCase().includes('venda')));
-            if (mensalidadesAluno.length > 0) {
-                const ref = mensalidadesAluno[0]; // Pega a primeira mensalidade como referência
-                if (valorMensalidade === 0) valorMensalidade = parseFloat(ref.valor || 0);
-                if (!diaVencimento && ref.vencimento) {
-                    diaVencimento = ref.vencimento.split('-')[2]; // Extrai apenas o dia de YYYY-MM-DD
-                }
+        if ((valorMensalidade === 0 || !diaVencimento) && mensalidadesAluno.length > 0) {
+            const ref = mensalidadesAluno[0];
+            if (valorMensalidade === 0) valorMensalidade = parseFloat(ref.valor || 0);
+            if (!diaVencimento && ref.vencimento) {
+                diaVencimento = normalizarDataIsoRel(ref.vencimento).split('-')[2];
             }
         }
-        if (!diaVencimento) diaVencimento = '10'; // Fallback final de segurança
-        const valorFmt = valorMensalidade.toLocaleString('pt-BR', {minimumFractionDigits: 2});
-        
+        if (!diaVencimento) diaVencimento = '10';
+        const valorFmt = valorMensalidade.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+
+        let duracaoMeses = parseInt(aluno.duracaoMeses || cursoObj?.duracaoMeses, 10);
+        if (!Number.isFinite(duracaoMeses) || duracaoMeses < 1) {
+            duracaoMeses = mensalidadesAluno.length > 0 ? mensalidadesAluno.length : 12;
+        }
+
+        // 📊 DADOS REAIS DE FREQUÊNCIA E CARGA HORÁRIA
+        const chamadasAtivas = filtrarChamadasAtivasRel(chamadasRes, idAluno, planosRes);
+        const presencasAtivas = chamadasAtivas.filter(c => c.status === 'Presença' || c.status === 'Reposição');
+        const faltasAtivas = chamadasAtivas.filter(c => c.status === 'Falta');
+        const minsCumpridos = calcularMinutosChamadasRel(presencasAtivas);
+        const horasCump = Math.floor(minsCumpridos / 60);
+        const remMinsCump = minsCumpridos % 60;
+        const cargaCumpridaTxt = remMinsCump > 0 ? `${horasCump}h ${remMinsCump}m` : `${horasCump}h`;
+        const baseFreq = presencasAtivas.length + faltasAtivas.length;
+        const taxaFreqPct = baseFreq > 0 ? Math.round((presencasAtivas.length / baseFreq) * 100) : null;
+
+        const cargaOficialCurso = cursoObj?.carga ? `${cursoObj.carga} horas` : (minsCumpridos > 0 ? cargaCumpridaTxt : '____ horas');
+        const dataInicioReal = presencasAtivas.length > 0 ? formatarDataBrRel(presencasAtivas[0].data) : '___/___/____';
+        const dataFimReal = presencasAtivas.length > 0 ? formatarDataBrRel(presencasAtivas[presencasAtivas.length - 1].data) : dataHojeSimples;
+
         const enderecoFormatado = escola.endereco ? `${escola.endereco}, ${escola.numero || 'S/N'} - ${escola.bairro || ''}. ${escola.cidade || ''}-${escola.estado || ''} | CEP: ${escola.cep || ''}` : '';
         
-        // Construção Dinâmica: Local e Data
         let localEscola = 'Local não informado';
-        if (escola.cidade && escola.estado) {
-            localEscola = `${App.escapeHTML(escola.cidade)} - ${App.escapeHTML(escola.estado)}`;
-        } else if (escola.cidade) {
-            localEscola = App.escapeHTML(escola.cidade);
-        }
+        if (escola.cidade && escola.estado) localEscola = `${App.escapeHTML(escola.cidade)} - ${App.escapeHTML(escola.estado)}`;
+        else if (escola.cidade) localEscola = App.escapeHTML(escola.cidade);
         const localDataCompleta = `${localEscola}, ${dataPorExtenso}.`;
 
         const printContainer = document.getElementById('doc-area-oficial');
         printContainer.innerHTML = '<p style="text-align:center;">Gerando Layout... ⏳</p>';
 
         const logo = escola.foto ? `<img src="${escola.foto}" style="height:60px; object-fit:contain;">` : '';
+        const assInstImg = (escola.assinaturaInstituicao && escola.assinaturaInstituicao.length > 50 && !escola.assinaturaInstituicao.includes('placehold'))
+            ? `<img src="${escola.assinaturaInstituicao}" style="max-height:56px; max-width:200px; object-fit:contain; display:block; margin:0 auto 4px auto;">`
+            : `<div style="height:40px;"></div>`;
+        const nomeRep = escola.representanteNome ? App.escapeHTML(escola.representanteNome) : App.escapeHTML(escola.nome || 'A INSTITUIÇÃO');
+        const cargoRep = escola.representanteCargo ? App.escapeHTML(escola.representanteCargo) : 'Direção / Secretaria';
         
-        // 1. CABEÇALHO ESTÁTICO E PROTEGIDO
         const docHeader = `
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #333; padding-bottom:15px; margin-bottom:15px; flex-wrap:wrap; gap:15px;">
                 <div style="display:flex; align-items:center; gap:20px;">${logo}<div><h2 style="margin:0; text-transform:uppercase; font-size:18px;">${App.escapeHTML(escola.nome)}</h2><div style="font-size:12px; color:#555;">CNPJ: ${App.escapeHTML(escola.cnpj)}<br>${App.escapeHTML(enderecoFormatado)}</div></div></div>
-                <div style="text-align:right;">
-<div style="font-size:10px; color:#999;">Emissão: ${dataHojeSimples}</div>
-</div>
+                <div style="text-align:right;"><div style="font-size:10px; color:#999;">Emissão: ${dataHojeSimples}</div></div>
             </div>`;
 
-        // 2. BARRA DE FERRAMENTAS DO EDITOR (Limpa e com Dropdown)
         const btnToolbarStyle = "padding: 6px 12px; cursor: pointer; font-size: 13px; background: #fff; border: 1px solid #bdc3c7; border-radius: 4px; transition: 0.2s;";
-        
         const editorToolbar = `
             <div class="no-print" style="background: #f8f9fa; padding: 10px; border: 1px solid #ccc; border-radius: 5px 5px 0 0; display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: -1px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.05); align-items: center;">
-                
-                <button type="button" onclick="document.execCommand('bold', false, null)" style="${btnToolbarStyle} font-weight: bold;" onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='#fff'" title="Negrito">B</button>
-                <button type="button" onclick="document.execCommand('italic', false, null)" style="${btnToolbarStyle} font-style: italic; font-family: serif;" onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='#fff'" title="Itálico">I</button>
-                <button type="button" onclick="document.execCommand('underline', false, null)" style="${btnToolbarStyle} text-decoration: underline;" onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='#fff'" title="Sublinhado">U</button>
-                
+                <button type="button" onclick="document.execCommand('bold', false, null)" style="${btnToolbarStyle} font-weight: bold;" title="Negrito">B</button>
+                <button type="button" onclick="document.execCommand('italic', false, null)" style="${btnToolbarStyle} font-style: italic; font-family: serif;" title="Itálico">I</button>
+                <button type="button" onclick="document.execCommand('underline', false, null)" style="${btnToolbarStyle} text-decoration: underline;" title="Sublinhado">U</button>
                 <span style="border-left: 1px solid #ccc; margin: 0 2px; height: 24px;"></span>
-                
-                <button type="button" onclick="document.execCommand('justifyLeft', false, null)" style="${btnToolbarStyle}" onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='#fff'" title="Alinhar à Esquerda">⫷</button>
-                <button type="button" onclick="document.execCommand('justifyCenter', false, null)" style="${btnToolbarStyle}" onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='#fff'" title="Centralizar">≣</button>
-                <button type="button" onclick="document.execCommand('justifyRight', false, null)" style="${btnToolbarStyle}" onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='#fff'" title="Alinhar à Direita">⫸</button>
-                <button type="button" onclick="document.execCommand('justifyFull', false, null)" style="${btnToolbarStyle}" onmouseover="this.style.background='#ecf0f1'" onmouseout="this.style.background='#fff'" title="Justificar Texto">⇹</button>
-                
+                <button type="button" onclick="document.execCommand('justifyLeft', false, null)" style="${btnToolbarStyle}" title="Alinhar à Esquerda">⫷</button>
+                <button type="button" onclick="document.execCommand('justifyCenter', false, null)" style="${btnToolbarStyle}" title="Centralizar">≣</button>
+                <button type="button" onclick="document.execCommand('justifyRight', false, null)" style="${btnToolbarStyle}" title="Alinhar à Direita">⫸</button>
+                <button type="button" onclick="document.execCommand('justifyFull', false, null)" style="${btnToolbarStyle}" title="Justificar Texto">⇹</button>
                 <span style="border-left: 1px solid #ccc; margin: 0 2px; height: 24px;"></span>
-                
                 <select onchange="App.aplicarFormatacaoDropdown(this)" style="padding: 6px 10px; font-size: 13px; border: 1px solid #bdc3c7; border-radius: 4px; background: #fff; cursor: pointer; color: #333; outline: none;">
                     <option value="">➕ Inserir Elemento...</option>
                     <option value="unorderedList">• Lista com Pontos</option>
@@ -1477,7 +1598,6 @@ App.gerarDocumentoOficialPrint = async () => {
                     <option value="upper-roman">I. Incisos</option>
                     <option value="paragrafo">§ Símbolo de Parágrafo</option>
                 </select>
-                
                 <div style="flex-grow: 1; text-align: right; font-size: 12px; font-weight: bold; color: #3498db; display:flex; align-items:center; justify-content:flex-end; gap:5px;">
                     ✍️ MODO DE EDIÇÃO
                 </div>
@@ -1488,144 +1608,152 @@ App.gerarDocumentoOficialPrint = async () => {
         let docFooter = '';
         let numPaginacaoHtml = '';
 
-        // 3. O CORPO DO TEXTO (Que vai dentro do Editor)
         if (tipo === 'contrato') {
+            const temResp = Boolean(aluno.resp_nome && aluno.resp_nome.trim() !== '');
+            const trechoResp = temResp
+                ? `, neste ato representado(a) legalmente por <b>${App.escapeHTML(aluno.resp_nome)}</b> (${App.escapeHTML(aluno.resp_parentesco || 'Responsável Legal')}), CPF nº <b>${App.escapeHTML(aluno.resp_cpf || '___________')}</b>`
+                : '';
+
+            const clausulaPagamento = duracaoMeses === 1
+                ? `Pelos serviços educacionais prestados, referentes ao curso com duração de <b>1 mês (parcela única)</b>, o CONTRATANTE pagará à CONTRATADA o valor único de <b>R$ ${valorFmt}</b>, com vencimento programado para o dia <b>${App.escapeHTML(diaVencimento)}</b>.`
+                : `Pelos serviços educacionais prestados, referentes ao curso com duração estimada de <b>${duracaoMeses} meses</b>, o CONTRATANTE pagará à CONTRATADA <b>${duracaoMeses} mensalidades</b> no valor estipulado de <b>R$ ${valorFmt}</b> cada, com vencimento programado para todo dia <b>${App.escapeHTML(diaVencimento)}</b> de cada mês.`;
+
             corpoTexto = `
-                <h2 style="text-align: center; margin-top: 40px; margin-bottom: 40px; text-transform: uppercase; font-family: Arial, sans-serif;">Contrato de Serviços</h2>
+                <h2 style="text-align: center; margin-top: 30px; margin-bottom: 30px; text-transform: uppercase; font-family: Arial, sans-serif;">Contrato de Prestação de Serviços Educacionais</h2>
                 <div style="text-align: justify; margin-top: 5px; font-size:14px; font-family: Arial, sans-serif;">
                     Pelo presente instrumento particular, de um lado <b>${App.escapeHTML(escola.nome || 'A INSTITUIÇÃO')}</b>, 
                     inscrita no CNPJ sob o nº <b>${App.escapeHTML(escola.cnpj || '00.000.000/0000-00')}</b>, doravante denominada <b>CONTRATADA</b>, e de outro lado 
-                    <b>${App.escapeHTML(aluno.nome)}</b>, portador(a) do CPF nº <b>${App.escapeHTML(aluno.cpf || '___________')}</b> e RG nº <b>${App.escapeHTML(aluno.rg || '___________')}</b>, 
+                    <b>${App.escapeHTML(aluno.nome)}</b>, portador(a) do CPF/Documento nº <b>${App.escapeHTML(aluno.cpf || '___________')}</b> e RG nº <b>${App.escapeHTML(aluno.rg || '___________')}</b>, 
                     residente e domiciliado(a) na ${App.escapeHTML(aluno.rua || '')}, ${App.escapeHTML(aluno.numero || '')} - ${App.escapeHTML(aluno.bairro || '')}, 
-                    ${App.escapeHTML(aluno.cidade || '')}/${App.escapeHTML(aluno.estado || '')}, doravante denominado(a) <b>CONTRATANTE</b>.
+                    ${App.escapeHTML(aluno.cidade || '')}/${App.escapeHTML(aluno.estado || '')}${aluno.pais && aluno.pais !== 'Brasil' ? ` (${App.escapeHTML(aluno.pais)})` : ''}${trechoResp}, doravante denominado(a) <b>CONTRATANTE</b>.
                 </div>
 
                 <h4 style="margin-top:20px; margin-bottom: 5px; font-family: Arial, sans-serif;">CLÁUSULA PRIMEIRA - DO OBJETO</h4>
                 <div style="text-align: justify; margin-top:0; font-size:14px; font-family: Arial, sans-serif;">O presente contrato tem como objeto a prestação de serviços educacionais por parte da CONTRATADA ao CONTRATANTE, referente ao curso de <b>${App.escapeHTML(aluno.curso || 'Não especificado')}</b>, a ser ministrado na turma <b>${App.escapeHTML(aluno.turma || 'Não especificada')}</b>.</div>
 
                 <h4 style="margin-top:20px; margin-bottom: 5px; font-family: Arial, sans-serif;">CLÁUSULA SEGUNDA - DOS VALORES E FORMA DE PAGAMENTO</h4>
-                <div style="text-align: justify; margin-top:0; font-size:14px; font-family: Arial, sans-serif;">Pelos serviços educacionais prestados, o CONTRATANTE pagará à CONTRATADA a mensalidade no valor estipulado de <b>R$ ${valorFmt}</b>, com vencimento programado para todo dia <b>${App.escapeHTML(diaVencimento)}</b> de cada mês. O atraso no pagamento sujeitará o CONTRATANTE a multas e juros moratórios conforme a legislação vigente.</div>
+                <div style="text-align: justify; margin-top:0; font-size:14px; font-family: Arial, sans-serif;">${clausulaPagamento} O atraso no pagamento sujeitará o CONTRATANTE a atualização conforme as regras vigentes da instituição.</div>
 
                 <h4 style="margin-top:20px; margin-bottom: 5px; font-family: Arial, sans-serif;">CLÁUSULA TERCEIRA - DAS RESPONSABILIDADES</h4>
-                <div style="text-align: justify; margin-top:0; font-size:14px; font-family: Arial, sans-serif;">É responsabilidade do CONTRATANTE zelar pelo patrimônio da instituição, além de manter o mínimo de 75% de frequência nas aulas. A CONTRATADA compromete-se a fornecer o material pedagógico e o corpo docente adequado para o perfeito desenvolvimento das aulas.</div>
+                <div style="text-align: justify; margin-top:0; font-size:14px; font-family: Arial, sans-serif;">É responsabilidade do CONTRATANTE zelar pelo bom andamento das atividades e manter assiduidade mínima de 75% nas aulas. A CONTRATADA compromete-se a fornecer o suporte pedagógico e o corpo docente adequado para o pleno desenvolvimento do curso.</div>
 
                 <h4 style="margin-top:20px; margin-bottom: 5px; font-family: Arial, sans-serif;">CLÁUSULA QUARTA - DISPOSIÇÕES GERAIS</h4>
                 <div style="text-align: justify; margin-top:0; font-size:14px; font-family: Arial, sans-serif;">Este contrato tem validade a partir da data de sua assinatura. As partes elegem o foro da comarca da sede da CONTRATADA para dirimir quaisquer dúvidas ou litígios oriundos deste instrumento, renunciando a qualquer outro, por mais privilegiado que seja.</div>
             `;
             
-            // 💡 MARGENS REDUZIDAS PARA O CONTRATO
             docFooter = `
-                <div style="text-align: right; margin-top: 50px; font-size:14px; font-family: Arial, sans-serif;">${localDataCompleta}</div>
-                <div style="display: flex; justify-content: space-between; margin-top: 50px; text-align: center; flex-wrap:wrap; gap:30px; font-family: Arial, sans-serif;">
-                    <div style="flex:1; min-width:200px; border-top: 1px solid #000; padding-top: 5px; font-size:12px;">
-                        <b>${App.escapeHTML(escola.nome || 'A INSTITUIÇÃO')}</b><br>CONTRATADA
+                <div style="text-align: right; margin-top: 40px; font-size:14px; font-family: Arial, sans-serif;">${localDataCompleta}</div>
+                <div style="display: flex; justify-content: space-between; align-items:flex-end; margin-top: 30px; text-align: center; flex-wrap:wrap; gap:30px; font-family: Arial, sans-serif;">
+                    <div style="flex:1; min-width:200px;">
+                        ${assInstImg}
+                        <div style="border-top: 1px solid #000; padding-top: 5px; font-size:12px;">
+                            <b>${nomeRep}</b><br>${cargoRep} • CONTRATADA
+                        </div>
                     </div>
-                    <div style="flex:1; min-width:200px; border-top: 1px solid #000; padding-top: 5px; font-size:12px;">
-                        <b>${App.escapeHTML(aluno.nome)}</b><br>CONTRATANTE
+                    <div style="flex:1; min-width:200px;">
+                        <div style="height:40px;"></div>
+                        <div style="border-top: 1px solid #000; padding-top: 5px; font-size:12px;">
+                            <b>${App.escapeHTML(temResp ? aluno.resp_nome : aluno.nome)}</b><br>CONTRATANTE${temResp ? ' (Responsável Legal)' : ''}
+                        </div>
                     </div>
                 </div>
             `;
-
-            // Elemento fixo que simula a paginação no canto inferior em navegadores suportados
             numPaginacaoHtml = `<div class="rodape-paginacao"></div>`;
 
-        } else if (tipo === 'declaracao') {
+        } else if (tipo === 'conclusao') {
             corpoTexto = `
-                <h2 style="text-align: center; margin-top: 40px; margin-bottom: 40px; text-transform: uppercase; font-family: Arial, sans-serif;">Declaração de Matrícula</h2>
+                <h2 style="text-align: center; margin-top: 40px; margin-bottom: 40px; text-transform: uppercase; font-family: Arial, sans-serif;">Declaração de Conclusão de Curso</h2>
                 
                 <div style="text-align: justify; font-size: 16px; line-height: 2; margin-bottom: 20px; font-family: Arial, sans-serif;">
-                    Declaramos para os devidos fins que <b>${App.escapeHTML(aluno.nome)}</b>, inscrito(a) no CPF sob o nº <b>${App.escapeHTML(aluno.cpf || '___________')}</b>, 
+                    Declaramos para os devidos fins que <b>${App.escapeHTML(aluno.nome)}</b>, inscrito(a) no CPF/Documento sob o nº <b>${App.escapeHTML(aluno.cpf || '___________')}</b>, 
+                    concluiu com aproveitamento satisfatório o curso livre de <b>${App.escapeHTML(aluno.curso || 'Não especificado')}</b> nesta instituição de ensino, com carga horária total de <b>${App.escapeHTML(cargaOficialCurso)}</b>, realizado no período de <b>${dataInicioReal}</b> a <b>${dataFimReal}</b>.
+                </div>
+
+                <div style="text-align: justify; font-size: 15px; line-height: 1.9; margin-bottom: 20px; font-family: Arial, sans-serif;">
+                    Curso livre ministrado em conformidade com a Lei nº 9.394/96 (LDB) e Decreto nº 5.154/04.
+                </div>
+                
+                <div style="text-align: justify; font-size: 16px; line-height: 2; margin-bottom: 30px; font-family: Arial, sans-serif;">
+                    Por ser expressão da verdade, firmamos a presente declaração para que produza os seus efeitos legais.
+                </div>
+            `;
+
+            docFooter = `
+                <div style="text-align: right; font-size: 14px; margin-bottom: 45px; margin-top: 50px; font-family: Arial, sans-serif;">
+                    ${localDataCompleta}
+                </div>
+                <div style="width: 100%; max-width: 380px; margin: 0 auto; text-align: center; font-size: 13px; font-family: Arial, sans-serif;">
+                    ${assInstImg}
+                    <div style="border-top: 1px solid #000; padding-top: 8px;">
+                        <b>${nomeRep}</b><br>${cargoRep} — ${App.escapeHTML(escola.nome)}
+                    </div>
+                </div>
+            `;
+        } else {
+            const blocoFreqDecl = (presencasAtivas.length > 0 || faltasAtivas.length > 0)
+                ? `<div style="text-align: justify; font-size: 15px; line-height: 1.9; margin-bottom: 20px; font-family: Arial, sans-serif;">Até a presente data, o(a) estudante registra <b>${presencasAtivas.length} aula(s) frequentada(s)</b> (carga horária cumprida de <b>${cargaCumpridaTxt}</b>)${taxaFreqPct !== null ? `, mantendo taxa de frequência de <b>${taxaFreqPct}%</b>` : ''}.</div>`
+                : '';
+
+            corpoTexto = `
+                <h2 style="text-align: center; margin-top: 40px; margin-bottom: 40px; text-transform: uppercase; font-family: Arial, sans-serif;">Declaração de Matrícula e Frequência</h2>
+                
+                <div style="text-align: justify; font-size: 16px; line-height: 2; margin-bottom: 20px; font-family: Arial, sans-serif;">
+                    Declaramos para os devidos fins que <b>${App.escapeHTML(aluno.nome)}</b>, inscrito(a) no CPF/Documento sob o nº <b>${App.escapeHTML(aluno.cpf || '___________')}</b>, 
                     encontra-se regularmente matriculado(a) e frequentando o curso de <b>${App.escapeHTML(aluno.curso || 'Não especificado')}</b> 
                     (Turma: <b>${App.escapeHTML(aluno.turma || 'Não especificada')}</b>) nesta instituição de ensino.
                 </div>
+
+                ${blocoFreqDecl}
                 
                 <div style="text-align: justify; font-size: 16px; line-height: 2; margin-bottom: 30px; font-family: Arial, sans-serif;">
                     Esta declaração é emitida a pedido do(a) interessado(a) para que produza os seus efeitos legais.
                 </div>
             `;
             
-            // 💡 MARGENS REDUZIDAS PARA A DECLARAÇÃO
             docFooter = `
-                <div style="text-align: right; font-size: 14px; margin-bottom: 70px; margin-top: 60px; font-family: Arial, sans-serif;">
+                <div style="text-align: right; font-size: 14px; margin-bottom: 45px; margin-top: 50px; font-family: Arial, sans-serif;">
                     ${localDataCompleta}
                 </div>
-                
-                <div style="width: 100%; max-width: 400px; margin: auto auto 0 auto; border-top: 1px solid #000; padding-top: 10px; text-align: center; font-size: 14px; font-family: Arial, sans-serif;">
-                    <b>A Direção / Secretaria</b><br>
-                    ${App.escapeHTML(escola.nome)}
+                <div style="width: 100%; max-width: 380px; margin: 0 auto; text-align: center; font-size: 13px; font-family: Arial, sans-serif;">
+                    ${assInstImg}
+                    <div style="border-top: 1px solid #000; padding-top: 8px;">
+                        <b>${nomeRep}</b><br>${cargoRep} — ${App.escapeHTML(escola.nome)}
+                    </div>
                 </div>
             `;
         }
 
         const painelImpressao = `
             <div class="no-print" style="text-align:center; margin-bottom:20px; display: flex; flex-direction: column; align-items: center; gap: 5px;">
-                <button onclick="window.print()" class="btn-primary" style="width:auto; padding:15px 30px; background:#27ae60; border:none; border-radius:8px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 6px rgba(39, 174, 96, 0.3); cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#219a52'" onmouseout="this.style.background='#27ae60'">🖨️ CONFIRMAR E IMPRIMIR DOCUMENTO</button>
-                <div style="font-size: 12px; color: #7f8c8d;">Pode editar o texto abaixo livremente. As margens foram reduzidas para otimização de folha.</div>
+                <button onclick="window.print()" class="btn-primary" style="width:auto; padding:15px 30px; background:#27ae60; border:none; border-radius:8px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 6px rgba(39, 174, 96, 0.3); cursor: pointer;">🖨️ CONFIRMAR E IMPRIMIR DOCUMENTO</button>
+                <div style="font-size: 12px; color: #7f8c8d;">Pode editar o texto abaixo livremente antes de imprimir ou salvar em PDF.</div>
             </div>
         `;
 
-        // 4. A MONTAGEM FINAL DO SANDUÍCHE
         printContainer.innerHTML = `
             ${reportStyles}
             ${painelImpressao}
             <div class="print-sheet" style="font-family: Arial, sans-serif; color: #000; display:flex; flex-direction:column; position: relative; padding: 40px; min-height: 200mm;">
-                
-                <div class="header-estatico">
-                    ${docHeader}
-                </div>
-                
+                <div class="header-estatico">${docHeader}</div>
                 ${editorToolbar}
                 <div id="editor-documento" contenteditable="true" style="cursor: text; border: 1px solid #ccc; border-top: none; border-radius: 0 0 5px 5px; padding: 15px; outline: none; background: #fff; min-height: 100px; line-height: 1.6; margin-bottom: 10px; transition: 0.3s;" onfocus="this.style.borderColor='#3498db'; this.style.boxShadow='0 0 5px rgba(52,152,219,0.3)'" onblur="this.style.borderColor='#ccc'; this.style.boxShadow='none'">
                     ${corpoTexto}
                 </div>
-                
-                <div class="footer-estatico" style="margin-top: auto;">
-                    ${docFooter}
-                </div>
-
+                <div class="footer-estatico" style="margin-top: auto;">${docFooter}</div>
                 ${numPaginacaoHtml}
             </div>
         `;
         
-        // CSS Dinâmico: Impressão e Paginação
-        let style = document.createElement('style'); 
-        
-        // Regra para criar e incrementar a página (Ativo apenas no contrato)
-        let cssPaginacao = '';
-        if (tipo === 'contrato') {
-            cssPaginacao = `
-                /* Define a contagem base na impressão */
-                body { counter-reset: pagina; }
-                
-                /* Configuração oficial Paged Media (W3C Standard) */
-                @page {
-                    @bottom-right {
-                        content: "Página " counter(page);
-                        font-family: Arial, sans-serif;
-                        font-size: 10px;
-                        color: #555;
-                    }
-                }
-                
-                /* Fallback para navegadores modernos (Chrome/Edge) */
-                .rodape-paginacao {
-                    display: block !important;
-                    position: fixed;
-                    bottom: 10mm;
-                    right: 15mm;
-                    font-size: 11px;
-                    color: #555;
-                }
-                .rodape-paginacao::after {
-                    counter-increment: pagina;
-                    content: "Página " counter(pagina);
-                }
-            `;
-        }
+        const style = document.createElement('style'); 
+        const cssPaginacao = tipo === 'contrato' ? `
+            body { counter-reset: pagina; }
+            @page { @bottom-right { content: "Página " counter(page); font-family: Arial, sans-serif; font-size: 10px; color: #555; } }
+            .rodape-paginacao { display: block !important; position: fixed; bottom: 10mm; right: 15mm; font-size: 11px; color: #555; }
+            .rodape-paginacao::after { counter-increment: pagina; content: "Página " counter(pagina); }
+        ` : '';
      
         style.innerHTML = `
             .rodape-paginacao { display: none; }
-            
             @media print { 
                 @page { size: A4 portrait; margin: 15mm 15mm 20mm 15mm; }
                 #editor-documento { border: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; min-height: auto !important; }
@@ -1672,15 +1800,29 @@ App.renderizarMenuCertificados = async () => {
     div.innerHTML = '<p style="text-align:center; padding:20px; color:#666;">Preparando estúdio de design majestoso... 👑</p>';
     
     try {
-        const alunos = await App.api('/alunos');
+        const [alunosRes, turmasRes, cursosRes, planosRes, chamadasRes] = await Promise.all([
+            App.api('/alunos'),
+            App.api('/turmas'),
+            App.api('/cursos').catch(() => []),
+            App.api('/planejamentos').catch(() => []),
+            App.api('/chamadas').catch(() => [])
+        ]);
+
+        const alunos = Array.isArray(alunosRes) ? alunosRes : [];
+        const turmas = Array.isArray(turmasRes) ? turmasRes : [];
         const alunosAtivos = alunos.filter(a => !a.status || a.status === 'Ativo');
+        App._certAutoCache = {
+            alunos: alunosAtivos,
+            cursos: Array.isArray(cursosRes) ? cursosRes : [],
+            planos: Array.isArray(planosRes) ? planosRes : [],
+            chamadas: Array.isArray(chamadasRes) ? chamadasRes : []
+        };
+
         const alunosOptions = alunosAtivos.length > 0 
             ? `<option value="">-- Selecione o Aluno Titular --</option>` + alunosAtivos.map(a => `<option value="${a.id}">${App.escapeHTML(a.nome)} (Curso: ${App.escapeHTML(a.curso || '-')})</option>`).join('')
             : `<option value="">Nenhum aluno ativo encontrado</option>`;
 
-        const dh = new Date();
-        const dataHojeIso = new Date(dh.getTime() - (dh.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
-
+        const dataHojeIso = obterDataHojeLocalRel();
         const optionsHtml = App.certModelsList.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
 
         const formHTML = `
@@ -1692,17 +1834,17 @@ App.renderizarMenuCertificados = async () => {
                     <button onclick="App.renderizarGeradorDocumentos()" style="background:#ecf0f1; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; font-weight:bold; color:#7f8c8d;">Voltar</button>
                 </div>
                 
-                <p style="font-size:13px; color:#666; margin-bottom:20px;">Explore a nossa galeria exclusiva com 20 layouts majestosos inéditos. Visualize no ecrã, <b>posicione a sua logo livremente</b> e descarregue um PDF de alta costura gráfica.</p>
+                <p style="font-size:13px; color:#666; margin-bottom:20px;">Explore a galeria com 20 layouts exclusivos. Ao selecionar o aluno, a carga horária e a data de início são preenchidas automaticamente — depois basta posicionar a logo e baixar o PDF.</p>
                 
                 <div style="display:flex; flex-direction:column; gap:20px;">
                     <div style="background:#fdfbf7; padding:15px; border-radius:8px; border:1px solid #d4af37; width: 100%; box-sizing: border-box;">
                         <label style="font-weight:bold; font-size:14px; color:#8B4513; display:block; margin-bottom:10px;">1. Destinatário (Único OU Turma Inteira):</label>
                         <div style="display:grid; grid-template-columns: 1fr auto 1fr; gap:15px; align-items:center;">
-                            <select id="cert-aluno" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:5px; cursor:pointer;" onchange="document.getElementById('cert-turma').value='';">${alunosOptions}</select>
+                            <select id="cert-aluno" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:5px; cursor:pointer;" onchange="document.getElementById('cert-turma').value=''; App.autoPreencherDadosCertificado(this.value);">${alunosOptions}</select>
                             <span style="font-weight:bold; color:#7f8c8d;">OU</span>
                             <select id="cert-turma" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:5px; cursor:pointer;" onchange="document.getElementById('cert-aluno').value='';">
                                 <option value="">-- Por Turma (Gerar em Lote) --</option>
-                                ${(await App.api('/turmas')).map(t => `<option value="${t.nome}">${App.escapeHTML(t.nome)}</option>`).join('')}
+                                ${turmas.map(t => `<option value="${App.escapeHTML(t.nome)}">${App.escapeHTML(t.nome)}</option>`).join('')}
                             </select>
                         </div>
                     </div>
@@ -1741,6 +1883,39 @@ App.renderizarMenuCertificados = async () => {
     } catch (e) { div.innerHTML = '<p>Erro ao carregar dados.</p>'; }
 };
 
+App.autoPreencherDadosCertificado = (idAluno) => {
+    if (!idAluno || !App._certAutoCache) return;
+    const { alunos, cursos, planos, chamadas } = App._certAutoCache;
+    const aluno = alunos.find(a => String(a.id) === String(idAluno));
+    if (!aluno) return;
+
+    const cursoObj = cursos.find(c => (aluno.cursoId && String(c.id) === String(aluno.cursoId)) || (c.nome && c.nome === aluno.curso));
+    const chamadasAtivas = filtrarChamadasAtivasRel(chamadas, idAluno, planos);
+    const presencas = chamadasAtivas.filter(c => c.status === 'Presença' || c.status === 'Reposição');
+    const planoAtivo = planos.find(p => String(p.idAluno) === String(idAluno) && p.status !== 'Arquivado');
+
+    const elCarga = document.getElementById('cert-carga');
+    const elIni = document.getElementById('cert-data-inicio');
+
+    const cargaCurso = parseFloat(cursoObj?.carga);
+    if (elCarga) {
+        if (Number.isFinite(cargaCurso) && cargaCurso > 0) {
+            elCarga.value = Math.round(cargaCurso);
+        } else if (presencas.length > 0) {
+            const hCump = Math.max(1, Math.round(calcularMinutosChamadasRel(presencas) / 60));
+            elCarga.value = hCump;
+        }
+    }
+
+    let dataIniIso = '';
+    if (presencas.length > 0) {
+        dataIniIso = normalizarDataIsoRel(presencas[0].data);
+    } else if (planoAtivo && Array.isArray(planoAtivo.aulas) && planoAtivo.aulas.length > 0) {
+        dataIniIso = normalizarDataIsoRel(planoAtivo.aulas[0].data);
+    }
+    if (elIni && dataIniIso) elIni.value = dataIniIso;
+};
+
 // -------------------------------------------------------------------------
 // 🏗️ FONTE ÚNICA DE VERDADE: O MEGA-ESTÚDIO DE 20 DESIGN DA REALEZA
 // -------------------------------------------------------------------------
@@ -1765,7 +1940,7 @@ App.construirArteCertificado = (aluno, modelo, cargaHoraria, dataInicioStr, data
         return `
             <div style="width: 1122px; height: 793px; position: relative; background-image: url('Blue Vintage Elegant Achievement Certificate.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #fdfbf7; box-sizing: border-box; overflow: hidden;">
                 <div style="position: absolute; top: 130px; width: 100%; text-align: center; color: #1e3799; font-size: 55px; letter-spacing: 5px; font-family: 'Times New Roman', serif;">CERTIFICADO</div>
-                <div style="position: absolute; top: 195px; width: 100%; text-align: center; color: #1e3799; font-size: 20px; letter-spacing: 2px; font-family: 'Times New Roman', serif;">DO CURSO DE INGLÊS</div>
+                <div class="cert-live-curso-sub" style="position: absolute; top: 195px; width: 100%; text-align: center; color: #1e3799; font-size: 20px; letter-spacing: 2px; font-family: 'Times New Roman', serif;">DO CURSO DE ${App.escapeHTML((aluno.curso || 'FORMAÇÃO').toUpperCase())}</div>
                 <div style="position: absolute; top: 330px; width: 100%; text-align: center; color: #8B4513; font-size: 55px; font-style: italic; font-family: 'Georgia', serif; font-weight: bold;">${nomeSpan}</div>
                 <div style="position: absolute; top: 460px; left: 111px; width: 900px; text-align: center; color: #222; font-size: 19px; line-height: 1.8; font-family: 'Times New Roman', serif;">${textoLegal}</div>
                 
@@ -2142,24 +2317,26 @@ App.navegarCertificado = (direcao) => {
     App.abrirPreviewCertificado(true); 
 };
 
-// 2. Sistema de Auto-Save (Guarda edições a cada tecla e movimento)
+// 2. Sistema de Auto-Save (Isolado por escola)
+App.obterChaveRascunhoCert = () => (App.getTenantKey ? App.getTenantKey('cert_rascunho_salvo') : 'cert_rascunho_salvo');
+
 App.salvarRascunhoCertificado = () => {
     const content = document.getElementById('cert-preview-content');
     if (content) {
-        localStorage.setItem('cert_rascunho_salvo', content.innerHTML);
+        localStorage.setItem(App.obterChaveRascunhoCert(), content.innerHTML);
     }
 };
 
 // 3. Sistema de Recuperação de Dados (Prevenção de F5)
 App.restaurarRascunhoCertificado = () => {
-    const rascunho = localStorage.getItem('cert_rascunho_salvo');
+    const rascunho = localStorage.getItem(App.obterChaveRascunhoCert());
     const content = document.getElementById('cert-preview-content');
     
     if (rascunho && content) {
         content.innerHTML = rascunho;
-        // Reativa a capacidade de arrastar nas logos restauradas
         const logos = content.querySelectorAll('.cert-logo-drag');
         logos.forEach(logo => App.ativarDragAndDrop(logo));
+        App.atualizarVisibilidadeControlesLogoCert();
         App.showToast("Trabalho anterior restaurado com sucesso! 💾", "success");
     } else {
         App.showToast("Nenhum rascunho encontrado na memória.", "warning");
@@ -2175,6 +2352,8 @@ App.ativarDragAndDrop = (elemento) => {
 
     function iniciarArrasto(e) {
         e.preventDefault();
+        e.stopPropagation();
+        App._logoCertSelecionada = elemento;
         const clienteX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
         const clienteY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
         
@@ -2197,13 +2376,13 @@ App.ativarDragAndDrop = (elemento) => {
         pos3 = clienteX;
         pos4 = clienteY;
         
-        // CÁLCULO DE ESCALA DINÂMICO PARA DRAG & DROP
-        const transformScale = document.getElementById('cert-preview-content').style.transform;
+        const transformScale = document.getElementById('cert-preview-content')?.style.transform || '';
         const scaleMatch = transformScale.match(/scale\(([^)]+)\)/);
         const scale = scaleMatch ? parseFloat(scaleMatch[1]) : 1;
         
         elemento.style.top = (elemento.offsetTop - (pos2 / scale)) + "px";
         elemento.style.left = (elemento.offsetLeft - (pos1 / scale)) + "px";
+        elemento.style.transform = 'none';
     }
 
     function pararArrasto() {
@@ -2220,7 +2399,48 @@ App.ativarDragAndDrop = (elemento) => {
     };
 };
 
-// 5. Inserção de Logo Inteligente com Fundo Transparente
+App.atualizarVisibilidadeControlesLogoCert = () => {
+    const barra = document.getElementById('cert-logo-controls');
+    const content = document.getElementById('cert-preview-content');
+    if (!barra || !content) return;
+    const temLogo = content.querySelectorAll('.cert-logo-drag').length > 0;
+    barra.style.display = temLogo ? 'flex' : 'none';
+};
+
+App.ajustarLogoCertificado = (acao) => {
+    const content = document.getElementById('cert-preview-content');
+    if (!content) return;
+    const logos = content.querySelectorAll('.cert-logo-drag');
+    const alvo = (App._logoCertSelecionada && content.contains(App._logoCertSelecionada))
+        ? App._logoCertSelecionada
+        : logos[logos.length - 1];
+
+    if (!alvo) return App.showToast("Insira uma logo primeiro.", "info");
+
+    if (acao === 'remover') {
+        alvo.remove();
+        App._logoCertSelecionada = null;
+        App.atualizarVisibilidadeControlesLogoCert();
+        App.salvarRascunhoCertificado();
+        return;
+    }
+
+    const alturaAtual = parseInt(alvo.style.height || alvo.style.maxHeight || '100', 10) || 100;
+    if (acao === 'maior') {
+        const nova = Math.min(260, alturaAtual + 15);
+        alvo.style.height = `${nova}px`;
+        alvo.style.maxHeight = `${nova}px`;
+    } else if (acao === 'menor') {
+        const nova = Math.max(40, alturaAtual - 15);
+        alvo.style.height = `${nova}px`;
+        alvo.style.maxHeight = `${nova}px`;
+    } else if (acao === 'fundo') {
+        alvo.style.mixBlendMode = alvo.style.mixBlendMode === 'multiply' ? 'normal' : 'multiply';
+    }
+    App.salvarRascunhoCertificado();
+};
+
+// 5. Inserção de Logo DENTRO da arte do certificado (garante captura 100% no PDF)
 App.inserirLogoCertificado = async () => {
     try {
         const escola = await App.api('/escola');
@@ -2229,17 +2449,25 @@ App.inserirLogoCertificado = async () => {
         const content = document.getElementById('cert-preview-content');
         if (!content) return;
 
+        // ✅ Insere dentro do elemento raiz da arte para que o html2canvas sempre capture no PDF
+        const raizArte = content.firstElementChild || content;
+        if (getComputedStyle(raizArte).position === 'static') {
+            raizArte.style.position = 'relative';
+        }
+
         const imgNode = document.createElement('img');
         imgNode.src = escola.foto;
         imgNode.className = 'cert-logo-drag';
-        imgNode.style.cssText = 'position:absolute; top:40px; left:50%; transform:translateX(-50%); max-height:100px; z-index:100; cursor:move; mix-blend-mode: multiply; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.1)); padding:10px; border:2px dashed transparent;';
-        imgNode.title = "Arraste para mover. Duplo-clique para alterar transparência.";
+        imgNode.style.cssText = 'position:absolute; top:40px; left:511px; height:100px; max-height:100px; width:auto; z-index:100; cursor:move; mix-blend-mode:normal; filter:drop-shadow(0 2px 5px rgba(0,0,0,0.12)); padding:6px; border:2px dashed rgba(52,152,219,0.45); border-radius:6px;';
+        imgNode.title = "Arraste para mover. Use os botões abaixo para redimensionar, alternar fundo ou remover.";
         
-        content.appendChild(imgNode);
+        raizArte.appendChild(imgNode);
+        App._logoCertSelecionada = imgNode;
         App.ativarDragAndDrop(imgNode);
+        App.atualizarVisibilidadeControlesLogoCert();
         App.salvarRascunhoCertificado();
         
-        App.showToast("Logo inserida! Pode arrastar livremente.", "success");
+        App.showToast("Logo inserida! Arraste livremente ou ajuste o tamanho abaixo.", "success");
     } catch(e) { console.error(e); }
 };
 
@@ -2276,15 +2504,17 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
     const cargaHoraria = document.getElementById('cert-carga').value || '40';
     
     const inputInicio = document.getElementById('cert-data-inicio');
-    const dataInicioStr = (inputInicio && inputInicio.value) ? inputInicio.value.split('-').reverse().join('/') : '-';
+    const dataInicioStr = (inputInicio && inputInicio.value) ? formatarDataBrRel(inputInicio.value) : '-';
     
     const inputFim = document.getElementById('cert-data-fim');
-    const dataFimStr = (inputFim && inputFim.value) ? inputFim.value.split('-').reverse().join('/') : new Date().toLocaleDateString('pt-BR');
+    const dataFimStr = (inputFim && inputFim.value) ? formatarDataBrRel(inputFim.value) : new Date().toLocaleDateString('pt-BR');
 
     if (!idAluno && !nomeTurmaLote) return App.showToast("Selecione um aluno ou turma.", "warning");
 
     try {
-        const [alunosLista, escola] = await Promise.all([ App.api('/alunos'), App.api('/escola') || { nome: 'A INSTITUIÇÃO', cnpj: '00.000.000/0000-00' } ]);
+        const [alunosRes, escolaRes] = await Promise.all([ App.api('/alunos'), App.api('/escola') ]);
+        const alunosLista = Array.isArray(alunosRes) ? alunosRes : [];
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : { nome: 'A INSTITUIÇÃO', cnpj: '00.000.000/0000-00' };
 
         let alunoAmostra = null;
         let infoLoteText = '';
@@ -2296,22 +2526,17 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
             alunoAmostra = alunosTurma[0]; 
             infoLoteText = `<span style="background:#e74c3c; color:white; padding:3px 8px; border-radius:12px; font-size:10px; margin-left:10px;">LOTE: 1 de ${alunosTurma.length}</span>`;
         } else {
-            alunoAmostra = alunosLista.find(a => a.id === idAluno);
+            alunoAmostra = alunosLista.find(a => String(a.id) === String(idAluno));
+            if (!alunoAmostra) throw new Error("Aluno selecionado não encontrado.");
         }
 
         const arteHtml = App.construirArteCertificado(alunoAmostra, modelo, cargaHoraria, dataInicioStr, dataFimStr, escola);
-        const nomeDoModelo = App.certModelsList.find(m => m.id === modelo).name;
+        const nomeDoModelo = (App.certModelsList.find(m => m.id === modelo) || { name: modelo }).name;
         const tituloPlacarHtml = `<span class="hide-on-mobile">👁️ Estúdio Interativo - </span><b style="color:#d4af37; font-size:14px;">${nomeDoModelo}</b> ${infoLoteText}`;
 
-        // 🧠 A MATEMÁTICA DA CAIXA DE CONTENÇÃO
         const espacoDisponivelLargura = window.innerWidth * 0.90; 
-        const espacoDisponivelAltura = window.innerHeight - 200; 
-
-        const proporcaoLargura = espacoDisponivelLargura / 1122;
-        const proporcaoAltura = espacoDisponivelAltura / 793;
-        
-        const scale = Math.min(proporcaoLargura, proporcaoAltura, 1);
-        
+        const espacoDisponivelAltura = window.innerHeight - 230; 
+        const scale = Math.min(espacoDisponivelLargura / 1122, espacoDisponivelAltura / 793, 1);
         const boxWidth = 1122 * scale;
         const boxHeight = 793 * scale;
 
@@ -2325,6 +2550,8 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
                 document.getElementById('btn-edit-cert').innerHTML = "✏️ EDITAR TEXTO";
                 document.getElementById('btn-edit-cert').style.background = "#f39c12";
                 document.getElementById('cert-modal-title').innerHTML = tituloPlacarHtml;
+                App._logoCertSelecionada = null;
+                App.atualizarVisibilidadeControlesLogoCert();
                 App.salvarRascunhoCertificado(); 
             }
             return;
@@ -2339,9 +2566,8 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
 
         modal.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.9); z-index:9999; display:flex; flex-direction:column; align-items:center; padding:15px; box-sizing:border-box; backdrop-filter:blur(8px); opacity:0; transition: opacity 0.3s; overflow:hidden;';
 
-        // 🎨 NOVA ENGENHARIA DAS SETAS (Dark Glassmorphism com Alto Contraste)
         const btnArrowStyle = "background: rgba(0,0,0,0.65); color: #ffffff; border: 2px solid rgba(255,255,255,0.9); border-radius: 50%; width: 50px; height: 50px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; outline:none; flex-shrink:0; z-index:1000; box-shadow: 0 4px 15px rgba(0,0,0,0.6); backdrop-filter: blur(4px);";
-        const btnToolbarStyle = "flex: 1; min-width:140px; padding: 12px; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; border: none; font-size: 12px; text-align:center; transition: 0.3s;";
+        const btnToolbarStyle = "flex: 1; min-width:130px; padding: 11px; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; border: none; font-size: 12px; text-align:center; transition: 0.3s;";
 
         modal.innerHTML = `
             <style>
@@ -2353,16 +2579,12 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
                 }
             </style>
             
-            <!-- Barra Superior Fixa -->
-            <div style="flex-shrink: 0; background: white; padding: 15px 20px; border-radius: 8px; width: 100%; max-width: 1200px; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; margin-bottom: 15px;">
+            <div style="flex-shrink: 0; background: white; padding: 12px 20px; border-radius: 8px; width: 100%; max-width: 1200px; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; margin-bottom: 12px;">
                 <div id="cert-modal-title" style="color: #2c3e50; font-weight: bold; font-size: 14px; display:flex; align-items:center;">${tituloPlacarHtml}</div>
                 <button onclick="document.getElementById('modal-preview-cert').style.opacity='0'; setTimeout(()=>document.getElementById('modal-preview-cert').style.display='none', 300);" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #c0392b; line-height: 1; padding: 0 5px;">✖</button>
             </div>
             
-            <!-- Área do Certificado -->
             <div style="flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; position: relative;">
-                
-                <!-- Nova Seta com Animação Hover -->
                 <button onclick="App.navegarCertificado('prev')" class="cert-arrow-left" style="${btnArrowStyle} position: absolute; left: 20px;" onmouseover="this.style.background='rgba(0,0,0,0.9)'; this.style.transform='scale(1.1)';" onmouseout="this.style.background='rgba(0,0,0,0.65)'; this.style.transform='scale(1)';">❮</button>
                 
                 <div style="width: ${boxWidth}px; height: ${boxHeight}px; position: relative;">
@@ -2371,26 +2593,27 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
                     </div>
                 </div>
 
-                <!-- Nova Seta com Animação Hover -->
                 <button onclick="App.navegarCertificado('next')" class="cert-arrow-right" style="${btnArrowStyle} position: absolute; right: 20px;" onmouseover="this.style.background='rgba(0,0,0,0.9)'; this.style.transform='scale(1.1)';" onmouseout="this.style.background='rgba(0,0,0,0.65)'; this.style.transform='scale(1)';">❯</button>
-                
             </div>
 
-            <!-- Barra Inferior Fixa -->
-            <div class="cert-toolbar-mobile" style="flex-shrink: 0; background: white; padding: 15px; border-radius: 8px; width: 100%; max-width: 1200px; display: flex; gap: 10px; box-sizing: border-box; margin-top: 15px;">
-                <button onclick="App.restaurarRascunhoCertificado()" style="${btnToolbarStyle} background: #8e44ad; box-shadow: 0 4px 10px rgba(142, 68, 173, 0.3);" title="Recupera o último certificado editado caso tenha fechado sem querer">💾 RESTAURAR</button>
-                
-                <button onclick="App.inserirLogoCertificado()" style="${btnToolbarStyle} background: #3498db; box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);">🖼️ INSERIR LOGO</button>
+            <div id="cert-logo-controls" style="display:none; flex-shrink:0; background:#f8fafc; padding:8px 14px; border-radius:8px; width:100%; max-width:1200px; box-sizing:border-box; margin-top:10px; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; border:1px solid #cbd5e1;">
+                <span style="font-size:12px; font-weight:700; color:#334155;">🖼️ Controles da Logo:</span>
+                <button type="button" onclick="App.ajustarLogoCertificado('menor')" style="padding:5px 12px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">➖ Diminuir</button>
+                <button type="button" onclick="App.ajustarLogoCertificado('maior')" style="padding:5px 12px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">➕ Aumentar</button>
+                <button type="button" onclick="App.ajustarLogoCertificado('fundo')" style="padding:5px 12px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🎨 Transparência</button>
+                <button type="button" onclick="App.ajustarLogoCertificado('remover')" style="padding:5px 12px; border:none; background:#dc2626; color:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🗑️ Remover Logo</button>
+            </div>
 
+            <div class="cert-toolbar-mobile" style="flex-shrink: 0; background: white; padding: 12px 15px; border-radius: 8px; width: 100%; max-width: 1200px; display: flex; gap: 10px; box-sizing: border-box; margin-top: 10px;">
+                <button onclick="App.restaurarRascunhoCertificado()" style="${btnToolbarStyle} background: #8e44ad; box-shadow: 0 4px 10px rgba(142, 68, 173, 0.3);" title="Recupera o último certificado editado">💾 RESTAURAR</button>
+                <button onclick="App.inserirLogoCertificado()" style="${btnToolbarStyle} background: #3498db; box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);">🖼️ INSERIR LOGO</button>
                 <button id="btn-edit-cert" onclick="App.toggleEdicaoCertificado()" style="${btnToolbarStyle} background: #f39c12; box-shadow: 0 4px 10px rgba(243, 156, 18, 0.3);">✏️ EDITAR TEXTO</button>
-                
                 <button onclick="App.gerarPdfAltaResolucao()" style="${btnToolbarStyle} background: #27ae60; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.3);">📥 BAIXAR PDF</button>
             </div>
         `;
 
         modal.style.display = 'flex';
         setTimeout(() => modal.style.opacity = '1', 50);
-        
         App.salvarRascunhoCertificado(); 
 
     } catch (e) {
@@ -2399,10 +2622,9 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
 };
 
 // -------------------------------------------------------------------------
-// 🖨️ MOTOR INVISÍVEL: GERAÇÃO DE PDF COM TEXTO EDITADO E LOGOS
+// 🖨️ MOTOR INVISÍVEL: GERAÇÃO DE PDF COM TEXTO EDITADO E LOGOS PRESERVADAS
 // -------------------------------------------------------------------------
 App.gerarPdfAltaResolucao = async () => {
-    
     const content = document.getElementById('cert-preview-content');
     if (content && content.isContentEditable) App.toggleEdicaoCertificado();
 
@@ -2415,14 +2637,20 @@ App.gerarPdfAltaResolucao = async () => {
     try {
         if (!window.jspdf || !window.html2canvas) throw new Error("Bibliotecas essenciais em falta.");
 
-        const alunosLista = await App.api('/alunos');
+        const alunosRes = await App.api('/alunos');
+        const alunosLista = Array.isArray(alunosRes) ? alunosRes : [];
 
         let alunosParaEmitir = [];
         if (nomeTurmaLote) {
             const turmaBusca = nomeTurmaLote.trim().toLowerCase();
             alunosParaEmitir = alunosLista.filter(a => a.turma && a.turma.trim().toLowerCase() === turmaBusca && (!a.status || a.status === 'Ativo'));
         } else {
-            alunosParaEmitir.push(alunosLista.find(a => a.id === idAluno));
+            const encontrado = alunosLista.find(a => String(a.id) === String(idAluno));
+            if (encontrado) alunosParaEmitir.push(encontrado);
+        }
+
+        if (alunosParaEmitir.length === 0) {
+            throw new Error("Nenhum aluno encontrado para gerar o certificado.");
         }
 
         const templateBaseEditado = content.innerHTML;
@@ -2440,17 +2668,25 @@ App.gerarPdfAltaResolucao = async () => {
 
         for (let i = 0; i < alunosParaEmitir.length; i++) {
             const aluno = alunosParaEmitir[i];
-            
             studio.innerHTML = templateBaseEditado;
+
+            // Remove bordas tracejadas de edição das logos antes da foto final
+            studio.querySelectorAll('.cert-logo-drag').forEach(l => {
+                l.style.borderColor = 'transparent';
+                l.style.outline = 'none';
+            });
             
             const elNome = studio.querySelector('.cert-live-nome');
             const elCpf = studio.querySelector('.cert-live-cpf');
+            const elCursoSub = studio.querySelector('.cert-live-curso-sub');
             if (elNome) elNome.innerHTML = App.escapeHTML(aluno.nome);
             if (elCpf) elCpf.innerHTML = App.escapeHTML(aluno.cpf || '___________');
+            if (elCursoSub) elCursoSub.innerHTML = `DO CURSO DE ${App.escapeHTML((aluno.curso || 'FORMAÇÃO').toUpperCase())}`;
 
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await new Promise(resolve => setTimeout(resolve, 450));
 
-            const canvas = await html2canvas(studio.children[0], { scale: 2, useCORS: true, logging: false, backgroundColor: null });
+            const alvoCaptura = studio.firstElementChild || studio;
+            const canvas = await html2canvas(alvoCaptura, { scale: 2, useCORS: true, logging: false, backgroundColor: null });
             const imgData = canvas.toDataURL('image/jpeg', 0.95);
 
             if (i > 0) doc.addPage();
@@ -2459,7 +2695,9 @@ App.gerarPdfAltaResolucao = async () => {
             if (alunosParaEmitir.length > 5) App.showToast(`Processando Arte ${i+1}/${alunosParaEmitir.length}...`, "info");
         }
 
-        const nomeArquivo = alunosParaEmitir.length > 1 ? `Certificados_Lote_${nomeTurmaLote.replace(/\s+/g, '_')}.pdf` : `Certificado_${alunosParaEmitir[0].nome.replace(/\s+/g, '_')}.pdf`;
+        const nomeArquivo = alunosParaEmitir.length > 1
+            ? `Certificados_Lote_${nomeTurmaLote.replace(/\s+/g, '_')}.pdf`
+            : `Certificado_${(alunosParaEmitir[0].nome || 'Aluno').replace(/\s+/g, '_')}.pdf`;
         doc.save(nomeArquivo);
         
         App.showToast("✅ Ficheiro PDF gerado com Sucesso Máximo!", "success");
