@@ -27,6 +27,8 @@ window.LISTA_FUNCIONALIDADES = [
     { id: 'doc_gerador', nome: 'Documentos', icon: '📄', acao: "App.renderizarRelatorio('documentos')", roles: ['Gestor', 'Secretaria'] },
     
     // 👇 O BOTÃO DO WORKSPACE FICA AQUI NO FINAL DO MENU (Abaixo dos documentos/contratos)
+    { id: 'hub_contratos', nome: 'Hub Contratos', icon: '🗃️', acao: "App.renderizarHubContratos()", roles: ['Gestor', 'Secretaria'] },
+    { id: 'monitor_emails', nome: 'Monitor E-mails', icon: '📧', acao: "App.renderizarHubContratos(); setTimeout(() => App.abrirSetorHub('links_contratos', 'emails'), 120);", roles: ['Gestor', 'Secretaria'] },
     { id: 'gerir_workspace', nome: 'Workspace', icon: '🎓', acao: "App.renderizarWorkspaceAdmin()", roles: ['Gestor', 'Secretaria'] }
 ];
 
@@ -2240,6 +2242,7 @@ validarCadastroInst: async () => {
             localStorage.setItem(App.getTenantKey('escola_perfil'), JSON.stringify(escola));
             
             if (typeof App.atualizarUIHeader === 'function') App.atualizarUIHeader(escola);
+            if (typeof App.aplicarTemaSalvo === 'function') App.aplicarTemaSalvo(escola);
             
             if (typeof App.verificarBloqueioGeral === 'function' && App.verificarBloqueioGeral(escola)) {
                 App.abrirModalBloqueioComPin(escola);
