@@ -847,16 +847,36 @@ validarCadastroInst: async () => {
         const { idAluno, nomeAluno } = App.contextoFrequencia;
         const content = document.getElementById('modal-form-content');
 
+        const normIsoFreq = (dataStr) => {
+            const s = String(dataStr || '').trim();
+            if (!s) return '';
+            const sep = s.includes('/') ? '/' : (s.includes('-') ? '-' : '');
+            if (!sep) return '';
+            const p = s.split(sep).map(x => x.trim());
+            if (p.length !== 3) return '';
+            if (p[0].length === 4) return `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`;
+            const ano = p[2].length === 2 ? `20${p[2]}` : p[2];
+            return `${ano}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+        };
+
         try {
             if (!App.contextoFrequencia.dadosCache) {
-                const [chamadasFetch, planejamentosFetch] = await Promise.all([App.api('/chamadas'), App.api('/planejamentos')]);
-                App.contextoFrequencia.dadosCache = { chamadas: chamadasFetch, planejamentos: planejamentosFetch };
+                const [chamadasFetch, planejamentosFetch] = await Promise.all([
+                    App.api(`/chamadas?_t=${Date.now()}`),
+                    App.api(`/planejamentos?_t=${Date.now()}`)
+                ]);
+                App.contextoFrequencia.dadosCache = {
+                    chamadas: Array.isArray(chamadasFetch) ? chamadasFetch : [],
+                    planejamentos: Array.isArray(planejamentosFetch) ? planejamentosFetch : []
+                };
             }
             const chamadas = App.contextoFrequencia.dadosCache.chamadas;
             const planejamentos = App.contextoFrequencia.dadosCache.planejamentos;
 
-            const historico = chamadas.filter(c => c.idAluno === idAluno).sort((a,b) => new Date(b.data) - new Date(a.data));
-            const planosAluno = planejamentos.filter(p => p.idAluno === idAluno);
+            const historico = chamadas
+                .filter(c => String(c.idAluno) === String(idAluno) && normIsoFreq(c.data))
+                .sort((a, b) => normIsoFreq(b.data).localeCompare(normIsoFreq(a.data)));
+            const planosAluno = planejamentos.filter(p => String(p.idAluno) === String(idAluno));
 
             const planosAtivos = planosAluno.filter(p => p.status !== 'Arquivado');
             const planosArquivados = planosAluno.filter(p => p.status === 'Arquivado');
@@ -914,9 +934,7 @@ validarCadastroInst: async () => {
                     rodape.insertBefore(btnVoltar, btnCancelFixo);
                 }
             }
-            // ----------------------------------------            
 
-            // 🗄️ MODO 1: EXIBIR LISTA DE ARQUIVADOS
             if (modo === 'lista_arquivados') {
                 document.getElementById('modal-titulo').innerText = `🗄️ Histórico Arquivado: ${App.escapeHTML(nomeAluno)}`;
 
@@ -928,12 +946,12 @@ validarCadastroInst: async () => {
                 let listaHTML = planosArquivados.map(p => {
                     let periodo = "Sem datas registadas";
                     if (p.aulas && p.aulas.length > 0) {
-                        periodo = `${p.aulas[0].data} até ${p.aulas[p.aulas.length-1].data}`;
+                        periodo = `${App.escapeHTML(p.aulas[0].data)} até ${App.escapeHTML(p.aulas[p.aulas.length-1].data)}`;
                     }
                     return `
                     <div onclick="App.renderizarFrequenciaView('ver_arquivado', '${p.id}')" style="background:#f9f9f9; border:1px solid #eee; padding:15px; border-radius:8px; margin-bottom:10px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition: background 0.2s;" onmouseover="this.style.background='#f1f2f6'" onmouseout="this.style.background='#f9f9f9'">
                         <div>
-                            <div style="font-weight:bold; color:#2c3e50; font-size:14px;">📄 ${App.escapeHTML(p.disciplina || 'Curso Geral')}</div>
+                            <div style="font-weight:bold; color:#2c3e50; font-size:14px;">📄 ${App.escapeHTML(p.curso || p.disciplina || 'Curso Geral')}</div>
                             <div style="font-size:12px; color:#7f8c8d; margin-top:4px;">📅 Período: ${periodo}</div>
                         </div>
                         <span style="font-size:20px; color:#aaa;">➡️</span>
@@ -949,36 +967,40 @@ validarCadastroInst: async () => {
                 return;
             }
 
-            // ⏱️ MODO 2: EXIBIR ESTATÍSTICAS (Ativo ou Visualizando um Arquivado)
             let planoFoco = null;
             let tituloModal = `Frequência Escolar: ${App.escapeHTML(nomeAluno)}`;
 
             if (modo === 'ativo') {
                 planoFoco = planosAtivos.length > 0 ? planosAtivos[0] : null; 
             } else if (modo === 'ver_arquivado') {
-                planoFoco = planosArquivados.find(p => p.id === idPlanoAlvo);
+                planoFoco = planosArquivados.find(p => String(p.id) === String(idPlanoAlvo));
                 tituloModal = `🗄️ Arquivo: ${App.escapeHTML(nomeAluno)}`;
             }
 
             document.getElementById('modal-titulo').innerText = tituloModal;
 
-            const formatarDataIso = (dataBr) => dataBr.split('/').reverse().join('-');
             let chamadasFiltradas = historico;
-
-            if (planoFoco && planoFoco.aulas && planoFoco.aulas.length > 0) {
-                const datasPlanejadas = planoFoco.aulas.map(a => formatarDataIso(a.data)).sort();
-                const dataInicio = datasPlanejadas[0];
-                const dataFim = datasPlanejadas[datasPlanejadas.length - 1];
-                chamadasFiltradas = historico.filter(c => c.data >= dataInicio && c.data <= dataFim);
+            if (modo === 'ver_arquivado' && planoFoco && planoFoco.aulas && planoFoco.aulas.length > 0) {
+                const datasPlanejadas = planoFoco.aulas.map(a => normIsoFreq(a.data)).filter(Boolean).sort();
+                if (datasPlanejadas.length > 0) {
+                    const dataInicio = datasPlanejadas[0];
+                    const dataFim = datasPlanejadas[datasPlanejadas.length - 1];
+                    chamadasFiltradas = historico.filter(c => {
+                        const iso = normIsoFreq(c.data);
+                        return iso >= dataInicio && iso <= dataFim;
+                    });
+                }
             } else if (modo === 'ativo' && planosArquivados.length > 0) {
+                // Inclui 100% do histórico atual (inclusive ano passado), excluindo apenas cursos arquivados
                 const limitesArquivados = planosArquivados.map(p => {
-                    if(!p.aulas || p.aulas.length === 0) return null;
-                    const d = p.aulas.map(a => formatarDataIso(a.data)).sort();
-                    return { inicio: d[0], fim: d[d.length-1] };
-                }).filter(x => x);
+                    if (!p.aulas || p.aulas.length === 0) return null;
+                    const d = p.aulas.map(a => normIsoFreq(a.data)).filter(Boolean).sort();
+                    return d.length > 0 ? { inicio: d[0], fim: d[d.length - 1] } : null;
+                }).filter(Boolean);
 
                 chamadasFiltradas = historico.filter(c => {
-                    return !limitesArquivados.some(lim => c.data >= lim.inicio && c.data <= lim.fim);
+                    const iso = normIsoFreq(c.data);
+                    return !limitesArquivados.some(lim => iso >= lim.inicio && iso <= lim.fim);
                 });
             }
 
@@ -991,15 +1013,16 @@ validarCadastroInst: async () => {
                 const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
                 
                 chamadasFiltradas.forEach(c => {
-                    const d = new Date(c.data + 'T00:00:00');
+                    const iso = normIsoFreq(c.data);
+                    const d = new Date(iso + 'T12:00:00');
                     const mesAno = `${mesesNomes[d.getMonth()]} de ${d.getFullYear()}`;
                     if (!agrupado[mesAno]) agrupado[mesAno] = [];
                     agrupado[mesAno].push(c);
                     
                     let mins = 0;
-                    if (c.duracao) {
-                        const [h, m] = c.duracao.split(':');
-                        mins = (parseInt(h) || 0) * 60 + (parseInt(m) || 0);
+                    if (c.duracao && String(c.duracao).includes(':')) {
+                        const [h, m] = String(c.duracao).split(':');
+                        mins = (parseInt(h, 10) || 0) * 60 + (parseInt(m, 10) || 0);
                     }
                     
                     if (c.status === 'Presença' || c.status === 'Reposição') minPresenca += mins;
@@ -1011,12 +1034,21 @@ validarCadastroInst: async () => {
                     htmlMeses += `<div style="background:#f4f6f7; padding:10px 15px; margin-top:15px; border-radius:8px 8px 0 0; font-weight:bold; color:#2c3e50; border:1px solid #eee; border-bottom:none; font-size:13px; text-transform:uppercase;">📅 ${mes}</div>`;
                     htmlMeses += `<table style="width:100%; border-collapse:collapse; font-size:13px; border:1px solid #eee; margin-bottom:10px; background:#fff;"><tbody>`;
                     agrupado[mes].forEach(c => {
-                        const dataBr = c.data.split('-').reverse().join('/');
-                        const cor = (c.status === 'Presença' || c.status === 'Reposição') ? '#27ae60' : (c.status === 'Falta' ? '#e74c3c' : '#f39c12');
+                        const iso = normIsoFreq(c.data);
+                        const dataBr = iso ? iso.split('-').reverse().join('/') : App.escapeHTML(c.data || '-');
+                        const ehPres = c.status === 'Presença' || c.status === 'Reposição';
+                        const ehJust = c.status === 'Falta Justificada' || c.status === 'Justificada';
+                        const ehFalta = c.status === 'Falta';
+                        const cor = ehPres ? '#27ae60' : (ehFalta ? '#e74c3c' : '#d97706');
+                        const rotulo = ehFalta
+                            ? `🔴 Falta${c.motivo ? ` <span style="font-size:11px; color:#64748b; font-weight:normal;">(${App.escapeHTML(c.motivo)})</span>` : ''}`
+                            : (ehJust
+                                ? `🔄 Falta Justificada (Repor)${c.motivo ? ` <span style="font-size:11px; color:#64748b; font-weight:normal;">(${App.escapeHTML(c.motivo)})</span>` : ''}`
+                                : App.escapeHTML(c.status));
                         htmlMeses += `<tr style="border-bottom:1px solid #eee;">
-                                        <td style="padding:10px 15px; width:30%; font-weight:500;">${dataBr}</td>
-                                        <td style="padding:10px 15px; font-weight:bold; color:${cor};">${c.status}</td>
-                                        <td style="padding:10px 15px; text-align:right; color:#666; font-weight:500;">${c.duracao || '00:00'} h</td>
+                                        <td style="padding:10px 15px; width:28%; font-weight:500;">${dataBr}</td>
+                                        <td style="padding:10px 15px; font-weight:bold; color:${cor};">${rotulo}</td>
+                                        <td style="padding:10px 15px; text-align:right; color:#666; font-weight:500;">${App.escapeHTML(c.duracao || '00:00')} h</td>
                                       </tr>`;
                     });
                     htmlMeses += `</tbody></table>`;
@@ -1028,21 +1060,21 @@ validarCadastroInst: async () => {
             const kpiHTML = `
                 <div class="kpi-container" style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; page-break-inside: avoid;">
                     <div style="flex:1; min-width:90px; background:#eafaf1; border:1px solid #27ae60; padding:15px 10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:10px; color:#27ae60; font-weight:bold; text-transform:uppercase; margin-bottom:5px;">Presenças</div>
+                        <div style="font-size:10px; color:#27ae60; font-weight:bold; text-transform:uppercase; margin-bottom:5px;">Presenças / Rep.</div>
                         <div style="font-size:18px; font-weight:bold; color:#1e8449;">${fmtHoras(minPresenca)}</div>
                     </div>
                     <div style="flex:1; min-width:90px; background:#fef5e7; border:1px solid #f39c12; padding:15px 10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:10px; color:#d68910; font-weight:bold; text-transform:uppercase; margin-bottom:5px;">Justificadas</div>
+                        <div style="font-size:10px; color:#d68910; font-weight:bold; text-transform:uppercase; margin-bottom:5px;">🔄 Justif. (Repor)</div>
                         <div style="font-size:18px; font-weight:bold; color:#b9770e;">${fmtHoras(minJustificada)}</div>
                     </div>
                     <div style="flex:1; min-width:90px; background:#fdedec; border:1px solid #e74c3c; padding:15px 10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:10px; color:#e74c3c; font-weight:bold; text-transform:uppercase; margin-bottom:5px;">Faltas</div>
+                        <div style="font-size:10px; color:#e74c3c; font-weight:bold; text-transform:uppercase; margin-bottom:5px;">🔴 Faltas</div>
                         <div style="font-size:18px; font-weight:bold; color:#c0392b;">${fmtHoras(minFalta)}</div>
                     </div>
                 </div>`;
 
             content.innerHTML = `
-                ${modo === 'ativo' && planoFoco ? `<div style="background:#e8f4f8; border:1px solid #3498db; color:#2980b9; padding:8px 12px; border-radius:6px; margin-bottom:15px; font-size:12px; font-weight:bold; text-align:center;">🟢 Dossiê do Planejamento Letivo Atual</div>` : ''}
+                ${modo === 'ativo' && planoFoco ? `<div style="background:#e8f4f8; border:1px solid #3498db; color:#2980b9; padding:8px 12px; border-radius:6px; margin-bottom:15px; font-size:12px; font-weight:bold; text-align:center;">🟢 Dossiê Completo do Planejamento Letivo Atual</div>` : ''}
                 ${modo === 'ver_arquivado' ? `<div style="background:#fdf2f2; border:1px solid #e74c3c; color:#c0392b; padding:8px 12px; border-radius:6px; margin-bottom:15px; font-size:12px; font-weight:bold; text-align:center;">🗄️ Exibindo Frequência do Histórico Arquivado</div>` : ''}
                 <div style="max-height:45vh; overflow-y:auto; padding-right:10px;">${htmlMeses}</div>
                 ${kpiHTML}

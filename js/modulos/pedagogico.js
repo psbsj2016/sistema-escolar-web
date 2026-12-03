@@ -81,7 +81,29 @@ const obterRegrasAvaliacao = (escolaObj = null) => {
     return { media, max, regime };
 };
 
-// 🔄 SINCRONIZA PLANEJAMENTOS ATIVOS APÓS EXCLUIR CHAMADAS
+// 🔎 FILTRA TODAS AS CHAMADAS DO PLANO ATIVO (Inclui histórico antigo/ano passado e exclui apenas planos arquivados)
+const filtrarChamadasDoPlanoAtual = (chamadas = [], idAluno, planosArquivados = []) => {
+    const todasDoAluno = (Array.isArray(chamadas) ? chamadas : [])
+        .filter(c => String(c.idAluno) === String(idAluno) && normalizarDataParaISO(c.data))
+        .sort((a, b) => normalizarDataParaISO(a.data).localeCompare(normalizarDataParaISO(b.data)));
+
+    const limitesArq = (Array.isArray(planosArquivados) ? planosArquivados : [])
+        .filter(p => String(p.idAluno) === String(idAluno) && p.status === 'Arquivado')
+        .map(p => {
+            const ds = (p.aulas || []).map(a => normalizarDataParaISO(a.data)).filter(Boolean).sort();
+            return ds.length > 0 ? { ini: ds[0], fim: ds[ds.length - 1] } : null;
+        })
+        .filter(Boolean);
+
+    if (limitesArq.length === 0) return todasDoAluno;
+
+    return todasDoAluno.filter(c => {
+        const iso = normalizarDataParaISO(c.data);
+        return !limitesArq.some(lim => iso >= lim.ini && iso <= lim.fim);
+    });
+};
+
+// 🔄 SINCRONIZA PLANEJAMENTOS ATIVOS COM AS CHAMADAS REAIS DO BANCO
 const sincronizarPlanosComChamadasReais = async (idsAlunos = []) => {
     const listaIds = [...new Set((idsAlunos || []).map(String).filter(Boolean))];
     if (listaIds.length === 0) return;
@@ -97,13 +119,13 @@ const sincronizarPlanosComChamadasReais = async (idsAlunos = []) => {
         listaIds.forEach(idAluno => {
             let plano = listaPlanos.find(p => String(p.idAluno) === idAluno && p.status !== 'Arquivado');
             if (plano && typeof App.processarAutoAjustePlano === 'function') {
-                plano = App.processarAutoAjustePlano(plano, listaChamadas);
+                plano = App.processarAutoAjustePlano(plano, listaChamadas, listaPlanos);
                 promessas.push(App.api(`/planejamentos/${plano.id}`, 'PUT', plano));
             }
         });
         if (promessas.length > 0) await Promise.all(promessas);
     } catch (e) {
-        console.warn('Aviso ao sincronizar planos após exclusão de chamada:', e);
+        console.warn('Aviso ao sincronizar planos com chamadas reais:', e);
     }
 };
 
@@ -367,34 +389,58 @@ App.preencherSugestaoPlanejamento = (idAluno) => {
 App.renderizarPlanejamentosSalvos = async () => {
     const div = document.getElementById('app-content'); div.innerHTML = 'Carregando...';
     try {
-        const planos = await App.api(`/planejamentos?_t=${Date.now()}`);
+        const [planosFetch, chamadasFetch] = await Promise.all([
+            App.api(`/planejamentos?_t=${Date.now()}`),
+            App.api(`/chamadas?_t=${Date.now()}`)
+        ]);
+        const planos = Array.isArray(planosFetch) ? planosFetch : [];
+        const chamadas = Array.isArray(chamadasFetch) ? chamadasFetch : [];
         const planosAtivos = planos.filter(p => p.status !== 'Arquivado');
+        const planosArquivados = planos.filter(p => p.status === 'Arquivado');
         
         if(planosAtivos.length === 0) { 
             div.innerHTML = App.UI.card('', '', `<h3>Nenhum planejamento ativo.</h3><button onclick="App.renderizarPlanejamentoPro()" class="btn-primary">Voltar</button>`, 'text-align:center; padding:40px;'); 
             return; 
         }
         
-        const cabecalho = `<tr><th style="width:40px; text-align:center; border-bottom:2px solid #eee;"><input type="checkbox" onchange="App.toggleCheckMassa(this, 'check-plan-ativo')"></th><th style="padding:10px; text-align:left; border-bottom:2px solid #eee;">Aluno (Progresso)</th><th style="padding:10px; text-align:left; border-bottom:2px solid #eee;">Curso</th><th style="padding:10px; border-bottom:2px solid #eee; text-align:center;">Aulas</th><th style="padding:10px; text-align:right; border-bottom:2px solid #eee;">Ações</th></tr>`;
+        const cabecalho = `<tr><th style="width:40px; text-align:center; border-bottom:2px solid #eee;"><input type="checkbox" onchange="App.toggleCheckMassa(this, 'check-plan-ativo')"></th><th style="padding:10px; text-align:left; border-bottom:2px solid #eee;">Aluno (Progresso)</th><th style="padding:10px; text-align:left; border-bottom:2px solid #eee;">Curso</th><th style="padding:10px; border-bottom:2px solid #eee; text-align:center;">Aulas (OK)</th><th style="padding:10px; text-align:right; border-bottom:2px solid #eee;">Ações</th></tr>`;
         
+        let qtdDesatualizados = 0;
         const corpo = planosAtivos.map(p => {
-            // 🧠 CÁLCULO INSTANTÂNEO DE PROGRESSO PARA A TABELA
-            const concluidas = p.aulas ? p.aulas.filter(a => a.visto).length : 0;
+            const chamadasPlano = filtrarChamadasDoPlanoAtual(chamadas, p.idAluno, planosArquivados);
+            const presencasReais = chamadasPlano.filter(c => c.status === 'Presença' || c.status === 'Reposição').length;
+            const faltasReais = chamadasPlano.filter(c => c.status === 'Falta').length;
+            const justReais = chamadasPlano.filter(c => c.status === 'Falta Justificada' || c.status === 'Justificada').length;
+
+            const concluidasSalvas = p.aulas ? p.aulas.filter(a => a.visto).length : 0;
             const total = p.aulas ? p.aulas.length : 0;
-            const progresso = total > 0 ? Math.round((concluidas / total) * 100) : 0;
+            const ocorrenciasSalvas = Array.isArray(p.ocorrencias) ? p.ocorrencias.length : 0;
+            const foraDeSincronia = (concluidasSalvas !== presencasReais) || (ocorrenciasSalvas !== (faltasReais + justReais));
+            if (foraDeSincronia) qtdDesatualizados++;
+
+            const progresso = total > 0 ? Math.min(100, Math.round((concluidasSalvas / total) * 100)) : 0;
+
+            const badgesOcorrencias = [
+                faltasReais > 0 ? `<span style="background:#fee2e2; color:#dc2626; border:1px solid #fecaca; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:700;">🔴 ${faltasReais} Falta${faltasReais > 1 ? 's' : ''}</span>` : '',
+                justReais > 0 ? `<span style="background:#ffedd5; color:#c2410c; border:1px solid #fed7aa; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:700;">🔄 ${justReais} p/ Repor</span>` : '',
+                foraDeSincronia ? `<span style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:700;" title="Existem ${presencasReais} presença(s)/reposição(ões) na Frequência. Clique em Auto-Ajustar para alinhar.">⚠️ ${presencasReais} na Frequência</span>` : ''
+            ].filter(Boolean).join(' ');
             
             return `
             <tr style="border-bottom:1px solid #eee;">
                 <td style="text-align:center;"><input type="checkbox" class="check-plan-ativo" value="${p.id}"></td>
                 <td style="padding:10px; font-weight:500;">
-                    ${App.escapeHTML(p.nomeAluno)}
-                    <div style="background:#ecf0f1; border-radius:10px; width:100%; height:4px; margin-top:5px; overflow:hidden;" title="${progresso}% Concluído">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span>${App.escapeHTML(p.nomeAluno)}</span>
+                        ${badgesOcorrencias}
+                    </div>
+                    <div style="background:#ecf0f1; border-radius:10px; width:100%; height:4px; margin-top:6px; overflow:hidden;" title="${progresso}% Concluído">
                         <div style="background:${progresso === 100 ? '#27ae60' : '#3498db'}; width:${progresso}%; height:100%;"></div>
                     </div>
                 </td>
                 <td style="padding:10px; color:#555;">${App.escapeHTML(p.curso)}</td>
-                <td style="padding:10px; text-align:center; font-weight:bold; color:#7f8c8d;">${concluidas}/${total}</td>
-                <td style="padding:10px; text-align:right;">
+                <td style="padding:10px; text-align:center; font-weight:bold; color:#7f8c8d;">${concluidasSalvas}/${total}</td>
+                <td style="padding:10px; text-align:right; white-space:nowrap;">
                     <button onclick="App.abrirDashboardProgresso('${p.id}')" style="background:#3498db; color:white; border:none; padding:5px 10px; border-radius:4px; margin-right:5px; cursor:pointer; box-shadow: 0 2px 4px rgba(52,152,219,0.3);" title="Visualizar Progresso Pedagógico">👁️</button>
                     <button onclick="App.abrirPlanejamentoEditavel('${p.id}')" style="background:#f39c12; color:white; border:none; padding:5px 10px; border-radius:4px; margin-right:5px; cursor:pointer;" title="Editar Grelha">✏️</button>
                     <button onclick="App.arquivarPlanejamento('${p.id}')" style="background:#8e44ad; color:white; border:none; padding:5px 10px; border-radius:4px; margin-right:5px; cursor:pointer;" title="Arquivar">🗄️</button>
@@ -403,9 +449,19 @@ App.renderizarPlanejamentosSalvos = async () => {
             </tr>`;
         }).join('');
 
+        const avisoSyncGeral = qtdDesatualizados > 0
+            ? `<div style="background:#fffbeb; border:1px solid #fcd34d; color:#92400e; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <span>⚠️ <b>${qtdDesatualizados} planejamento(s)</b> possuem lançamentos na Gestão de Frequência (incluindo histórico antigo) prontos para alinhar.</span>
+                    <button type="button" id="btn-sync-todos-planos" onclick="App.sincronizarTodosPlanejamentosAtivos()" style="background:#8e44ad; color:white; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px;">🤖 Sincronizar Todos Agora</button>
+               </div>`
+            : '';
+
         const buscaHtml = `
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
-                <button onclick="App.excluirLotePedagogico('/planejamentos', 'check-plan-ativo', App.renderizarPlanejamentosSalvos)" style="background:#e74c3c; color:white; border:none; padding:8px 15px; border-radius:5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:0.2s;" onmouseover="this.style.filter='brightness(1.1)'" onmouseout="this.style.filter='none'">🗑️ Excluir Selecionados</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button onclick="App.excluirLotePedagogico('/planejamentos', 'check-plan-ativo', App.renderizarPlanejamentosSalvos)" style="background:#e74c3c; color:white; border:none; padding:8px 15px; border-radius:5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:0.2s;">🗑️ Excluir Selecionados</button>
+                    <button type="button" onclick="App.sincronizarTodosPlanejamentosAtivos()" style="background:#8e44ad; color:white; border:none; padding:8px 15px; border-radius:5px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:0.2s;" title="Alinha todos os planejamentos ativos com o histórico completo da Gestão de Frequência">🤖 Auto-Ajustar Todos</button>
+                </div>
                 <div style="background: #fff; padding: 10px 15px; border-radius: 8px; border: 1px solid #eee; display: flex; align-items: center; gap: 10px; flex:1; min-width:250px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
                     <span style="font-size: 18px; color: #aaa;">🔍</span>
                     <input type="text" id="input-busca-plan-ativos" 
@@ -417,10 +473,11 @@ App.renderizarPlanejamentosSalvos = async () => {
         `;
 
         div.innerHTML = App.UI.card('', '', `
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
                 <h3 style="margin:0; color:#27ae60;">Planejamentos Ativos</h3>
                 <button onclick="App.renderizarPlanejamentoPro()" style="background:#ddd; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">Voltar</button>
             </div>
+            ${avisoSyncGeral}
             ${buscaHtml}
             <div class="table-responsive-wrapper">
                 <table id="tabela-plan-ativos" style="width:100%; border-collapse:collapse;"><thead>${cabecalho}</thead><tbody>${corpo}</tbody></table>
@@ -429,30 +486,69 @@ App.renderizarPlanejamentosSalvos = async () => {
     } catch(e) { div.innerHTML = "Erro."; }
 };
 
+App.sincronizarTodosPlanejamentosAtivos = async () => {
+    const btn = document.getElementById('btn-sync-todos-planos');
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ Sincronizando...'; }
+    document.body.style.cursor = 'wait';
+
+    try {
+        const [planosFetch, chamadasFetch] = await Promise.all([
+            App.api(`/planejamentos?_t=${Date.now()}`),
+            App.api(`/chamadas?_t=${Date.now()}`)
+        ]);
+        const todosPlanos = Array.isArray(planosFetch) ? planosFetch : [];
+        const chamadas = Array.isArray(chamadasFetch) ? chamadasFetch : [];
+        const ativos = todosPlanos.filter(p => p.status !== 'Arquivado');
+
+        if (ativos.length === 0) {
+            App.showToast('Nenhum planejamento ativo para sincronizar.', 'info');
+            return;
+        }
+
+        const promessas = ativos.map(p => {
+            const ajustado = App.processarAutoAjustePlano({ ...p, aulas: (p.aulas || []).map(a => ({ ...a })) }, chamadas, todosPlanos);
+            return App.api(`/planejamentos/${ajustado.id}`, 'PUT', ajustado);
+        });
+        await Promise.all(promessas);
+
+        App.showToast(`✅ ${ativos.length} planejamento(s) alinhado(s) e salvo(s) com o histórico completo da Frequência!`, 'success');
+        await App.renderizarPlanejamentosSalvos();
+    } catch (e) {
+        App.showToast('Erro ao sincronizar planejamentos em lote.', 'error');
+    } finally {
+        document.body.style.cursor = 'default';
+    }
+};
+
 // -------------------------------------------------------------------------
 // 👁️ DASHBOARD VISUAL DE PROGRESSO PEDAGÓGICO
 // -------------------------------------------------------------------------
 App.abrirDashboardProgresso = async (id) => {
     try {
-        const plano = await App.api(`/planejamentos/${id}?_t=${Date.now()}`);
+        const [plano, todosPlanos, todasChamadas] = await Promise.all([
+            App.api(`/planejamentos/${id}?_t=${Date.now()}`),
+            App.api(`/planejamentos?_t=${Date.now()}`),
+            App.api(`/chamadas?_t=${Date.now()}`)
+        ]);
         if (!plano) return App.showToast("Planejamento não encontrado.", "error");
 
-        // 🧠 CÁLCULO DE MÉTRICAS
+        const planosArq = (Array.isArray(todosPlanos) ? todosPlanos : []).filter(p => p.status === 'Arquivado');
+        const chamadasAtivas = filtrarChamadasDoPlanoAtual(todasChamadas, plano.idAluno, planosArq);
+        const qtdFaltas = chamadasAtivas.filter(c => c.status === 'Falta').length;
+        const qtdRepor = chamadasAtivas.filter(c => c.status === 'Falta Justificada' || c.status === 'Justificada').length;
+
         const totalAulas = plano.aulas ? plano.aulas.length : 0;
         const aulasConcluidas = plano.aulas ? plano.aulas.filter(a => a.visto).length : 0;
         const aulasPendentes = totalAulas - aulasConcluidas;
         const percentual = totalAulas > 0 ? Math.round((aulasConcluidas / totalAulas) * 100) : 0;
         
-        // Descobre a primeira aula que ainda NÃO tem o visto
         const proximaAula = plano.aulas ? plano.aulas.find(a => !a.visto) : null;
 
-        // Configura o Modal
         const modalId = 'modal-progresso-' + Date.now();
         const overlay = document.createElement('div');
         overlay.id = modalId;
         overlay.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.75); display:flex; align-items:center; justify-content:center; z-index:99999; backdrop-filter:blur(5px); opacity:0; transition:opacity 0.3s; padding: 20px; box-sizing: border-box;';
 
-        // Caixa de Destaque da Próxima Aula
         let proximaAulaHtml = '';
         if (proximaAula) {
             proximaAulaHtml = `
@@ -482,6 +578,13 @@ App.abrirDashboardProgresso = async (id) => {
             `;
         }
 
+        const faixaOcorrenciasHtml = (qtdFaltas > 0 || qtdRepor > 0) ? `
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+                ${qtdFaltas > 0 ? `<div style="flex:1; min-width:180px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 14px; font-size:12.5px; color:#b91c1c; font-weight:700;">🔴 ${qtdFaltas} Falta(s) registrada(s) <span style="font-weight:normal; color:#7f1d1d;">(não descontadas do plano)</span></div>` : ''}
+                ${qtdRepor > 0 ? `<div style="flex:1; min-width:180px; background:#fff7ed; border:1px solid #fed7aa; border-radius:8px; padding:10px 14px; font-size:12.5px; color:#c2410c; font-weight:700;">🔄 ${qtdRepor} Falta(s) Justificada(s) — Repor <span style="font-weight:normal; color:#9a3412;">(não descontadas)</span></div>` : ''}
+            </div>
+        ` : '';
+
         const card = document.createElement('div');
         card.style.cssText = 'background:#fff; width:100%; max-width:700px; border-radius:15px; padding:30px; box-shadow:0 15px 40px rgba(0,0,0,0.3); transform:scale(0.95); transition:transform 0.3s; position:relative; max-height: 90vh; overflow-y: auto;';
 
@@ -496,10 +599,9 @@ App.abrirDashboardProgresso = async (id) => {
                 </div>
             </div>
 
-            <!-- Barra de Progresso Dinâmica -->
             <div style="margin-bottom: 30px;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-weight: bold; color: #2c3e50; font-size: 14px;">Evolução do Curso</span>
+                    <span style="font-weight: bold; color: #2c3e50; font-size: 14px;">Evolução do Curso (Presenças e Reposições)</span>
                     <span style="font-weight: bold; color: ${percentual === 100 ? '#27ae60' : '#3498db'}; font-size: 14px;">${percentual}%</span>
                 </div>
                 <div style="width: 100%; height: 12px; background: #ecf0f1; border-radius: 10px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);">
@@ -507,14 +609,13 @@ App.abrirDashboardProgresso = async (id) => {
                 </div>
             </div>
 
-            <!-- KPIs -->
             <div style="display: flex; gap: 15px; flex-wrap: wrap; text-align: center;">
                 <div style="flex: 1; min-width: 120px; background: #fdfbf7; border: 1px solid #f1c40f; padding: 15px; border-radius: 8px; box-shadow:0 2px 5px rgba(241, 196, 15, 0.1);">
                     <div style="font-size: 11px; color: #d35400; font-weight: bold; text-transform: uppercase;">Total de Aulas</div>
                     <div style="font-size: 28px; font-weight: 900; color: #2c3e50; margin-top: 5px;">${totalAulas}</div>
                 </div>
                 <div style="flex: 1; min-width: 120px; background: #eafaf1; border: 1px solid #2ecc71; padding: 15px; border-radius: 8px; box-shadow:0 2px 5px rgba(46, 204, 113, 0.1);">
-                    <div style="font-size: 11px; color: #27ae60; font-weight: bold; text-transform: uppercase;">Concluídas</div>
+                    <div style="font-size: 11px; color: #27ae60; font-weight: bold; text-transform: uppercase;">Concluídas (OK)</div>
                     <div style="font-size: 28px; font-weight: 900; color: #27ae60; margin-top: 5px;">${aulasConcluidas}</div>
                 </div>
                 <div style="flex: 1; min-width: 120px; background: #fdf2f2; border: 1px solid #e74c3c; padding: 15px; border-radius: 8px; box-shadow:0 2px 5px rgba(231, 76, 60, 0.1);">
@@ -523,10 +624,9 @@ App.abrirDashboardProgresso = async (id) => {
                 </div>
             </div>
 
-            <!-- Bússola Pedagógica (Próxima Aula) -->
+            ${faixaOcorrenciasHtml}
             ${proximaAulaHtml}
 
-            <!-- Botões de Ação -->
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
                 <button id="btn-fechar-${modalId}" style="padding: 12px 25px; border: 1px solid #bdc3c7; background: #fff; color: #7f8c8d; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#f4f6f7'" onmouseout="this.style.background='#fff'">FECHAR</button>
                 <button id="btn-editar-${modalId}" style="padding: 12px 25px; border: none; background: #f39c12; color: white; border-radius: 5px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(243, 156, 18, 0.3); transition: 0.2s;" onmouseover="this.style.background='#e67e22'" onmouseout="this.style.background='#f39c12'">✏️ EDITAR GRELHA COMPLETA</button>
@@ -536,7 +636,6 @@ App.abrirDashboardProgresso = async (id) => {
         overlay.appendChild(card);
         document.body.appendChild(overlay);
 
-        // Animação de Entrada
         setTimeout(() => { overlay.style.opacity = '1'; card.style.transform = 'scale(1)'; }, 10);
 
         const fecharModal = () => {
@@ -547,7 +646,6 @@ App.abrirDashboardProgresso = async (id) => {
         document.getElementById(`fechar-${modalId}`).onclick = fecharModal;
         document.getElementById(`btn-fechar-${modalId}`).onclick = fecharModal;
         
-        // Transição Rápida para o Modo de Edição
         document.getElementById(`btn-editar-${modalId}`).onclick = () => {
             fecharModal();
             App.abrirPlanejamentoEditavel(id);
@@ -637,7 +735,7 @@ App.gerarGridEditavel = () => {
         } 
         dataAtual.setDate(dataAtual.getDate() + 1); 
     }
-    App.renderizarTelaEdicao({ id: null, idAluno, nomeAluno, curso: cursoAluno, status: 'Ativo', aulas: listaAulas });
+    App.renderizarTelaEdicao({ id: null, idAluno, nomeAluno, curso: cursoAluno, status: 'Ativo', diasSemana: dias, aulas: listaAulas, ocorrencias: [] });
 };
 
 App.abrirPlanejamentoEditavel = async (id) => {
@@ -660,7 +758,13 @@ App.abrirPlanejamentoVisualizacao = async (id) => {
 
 App.renderizarTelaEdicao = (plano, isReadOnly = false) => {
     App.planoAtual = plano; const div = document.getElementById('app-content');
-    const totalHorasText = calcularTextoHorasAulas(plano.aulas);
+    const aulas = Array.isArray(plano.aulas) ? plano.aulas : [];
+    const ocorrencias = Array.isArray(plano.ocorrencias) ? plano.ocorrencias : [];
+    const totalHorasText = calcularTextoHorasAulas(aulas);
+
+    const qtdOk = aulas.filter(a => a.visto).length;
+    const qtdFaltas = ocorrencias.filter(o => o.status === 'Falta').length;
+    const qtdRepor = ocorrencias.filter(o => o.status === 'Falta Justificada' || o.status === 'Justificada').length;
     
     const escola = JSON.parse(localStorage.getItem(App.getTenantKey ? App.getTenantKey('escola_perfil') : 'escola_perfil')) || {}; 
     const logo = escola.foto ? `<img src="${escola.foto}" style="height:50px;">` : '';
@@ -668,12 +772,80 @@ App.renderizarTelaEdicao = (plano, isReadOnly = false) => {
     const acaoVoltar = isReadOnly ? 'App.renderizarPlanejamentosArquivados()' : 'App.renderizarPlanejamentosSalvos()';
     const tagArquivado = isReadOnly ? '<br><span style="color:#e74c3c; font-size:12px;">(ARQUIVADO - APENAS LEITURA)</span>' : '';
 
+    // Combina aulas reais (1..N) + ocorrências (Falta / Falta Justificada) em ordem cronológica SEM descontar do pacote
+    const itensCronologicos = [
+        ...aulas.map((a, i) => ({
+            tipo: 'aula',
+            idx: i,
+            dataIso: normalizarDataParaISO(a.data) || '9999-99-99',
+            ordem: i,
+            dados: a
+        })),
+        ...ocorrencias.map((o, j) => ({
+            tipo: 'ocorrencia',
+            idx: j,
+            dataIso: normalizarDataParaISO(o.data) || '9999-99-99',
+            ordem: 10000 + j,
+            dados: o
+        }))
+    ].sort((x, y) => {
+        if (x.dataIso !== y.dataIso) return x.dataIso.localeCompare(y.dataIso);
+        return x.ordem - y.ordem;
+    });
+
+    const linhasTabelaHTML = itensCronologicos.map(item => {
+        if (item.tipo === 'ocorrencia') {
+            const o = item.dados;
+            const ehJustificada = o.status === 'Falta Justificada' || o.status === 'Justificada';
+            const bgLinha = ehJustificada ? '#fff7ed' : '#fef2f2';
+            const corTexto = ehJustificada ? '#c2410c' : '#dc2626';
+            const badge = ehJustificada
+                ? `<span style="display:inline-flex; align-items:center; gap:4px; background:#ffedd5; color:#c2410c; border:1px solid #fdba74; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">🔄 REPOR • Falta Justificada</span>`
+                : `<span style="display:inline-flex; align-items:center; gap:4px; background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">🔴 FALTA</span>`;
+            const detalheMotivo = o.motivo ? ` <span style="color:#64748b; font-size:11px;">— Motivo: ${App.escapeHTML(o.motivo)}</span>` : '';
+            const sinalColOk = ehJustificada
+                ? `<span title="Falta Justificada — Aula para repor (não descontada do plano)" style="font-size:14px; font-weight:bold; color:#c2410c;">🔄</span>`
+                : `<span title="Falta registrada (não descontada do plano)" style="font-size:13px;">🔴</span>`;
+
+            return `
+            <tr style="background:${bgLinha};">
+                <td style="text-align:center; padding:8px; border-bottom:1px solid #eee; color:${corTexto}; font-weight:bold;">—</td>
+                <td style="text-align:center; padding:8px; border-bottom:1px solid #eee; color:${corTexto}; font-weight:bold;">${App.escapeHTML(normalizarDataParaBR(o.data))}</td>
+                <td style="text-align:center; padding:8px; border-bottom:1px solid #eee; color:#94a3b8;">—</td>
+                <td style="text-align:center; padding:8px; border-bottom:1px solid #eee; color:#94a3b8;">${App.escapeHTML(o.duracao || '—')}</td>
+                <td style="padding:8px; border-bottom:1px solid #eee;">${badge}${detalheMotivo} <span style="font-size:10.5px; color:#94a3b8; margin-left:4px;">(não descontada)</span></td>
+                <td style="text-align:center; padding:8px; border-bottom:1px solid #eee;">${sinalColOk}</td>
+                ${!isReadOnly ? '<td class="no-print" style="text-align:center; padding:8px; border-bottom:1px solid #eee; color:#cbd5e1;">•</td>' : ''}
+            </tr>`;
+        }
+
+        const a = item.dados;
+        const i = item.idx;
+        const badgeRepo = a.visto && a.statusChamada === 'Reposição'
+            ? `<span style="display:inline-block; background:#dbeafe; color:#1d4ed8; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:999px; margin-top:2px;">🔄 Reposição</span>`
+            : '';
+
+        return `
+        <tr>
+            <td style="text-align:center; padding:8px; border-bottom:1px solid #eee; font-weight:600;">${a.num}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">
+                <input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; text-align:center; background:transparent;" value="${App.escapeHTML(a.data)}" onchange="App.atualizarAula(${i},'data',this.value,this)">
+                ${badgeRepo}
+            </td>
+            <td style="padding:8px; border-bottom:1px solid #eee;"><input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; text-align:center; background:transparent;" value="${App.escapeHTML(a.hora)}" onchange="App.atualizarAula(${i},'hora',this.value,this)"></td>
+            <td style="padding:8px; border-bottom:1px solid #eee;"><input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; text-align:center; background:transparent; font-weight:bold; color:#2980b9;" value="${App.escapeHTML(a.duracao)}" oninput="App.atualizarAula(${i},'duracao',this.value,this)" onchange="App.atualizarAula(${i},'duracao',this.value,this)"></td>
+            <td style="padding:8px; border-bottom:1px solid #eee;"><input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; background:transparent;" placeholder="..." value="${App.escapeHTML(a.conteudo)}" onchange="App.atualizarAula(${i},'conteudo',this.value,this)"></td>
+            <td style="text-align:center; padding:8px; border-bottom:1px solid #eee;"><input type="checkbox" ${isReadOnly ? 'disabled' : ''} ${a.visto?'checked':''} onchange="App.atualizarAula(${i},'visto',this.checked,this)"></td>
+            ${!isReadOnly ? `<td class="no-print" style="text-align:center; padding:8px; border-bottom:1px solid #eee;"><button type="button" onclick="App.removerAulaPlanejamento(${i})" style="background:none; border:none; color:#e74c3c; cursor:pointer; font-size:14px;" title="Remover esta aula">🗑️</button></td>` : ''}
+        </tr>`;
+    }).join('');
+
     div.innerHTML = `
         <div class="no-print" style="margin-bottom:20px; background:#f4f4f4; padding:15px; border-radius:10px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
             ${!isReadOnly ? `
             <button onclick="App.salvarPlanejamentoBanco()" style="background:#27ae60; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">💾 SALVAR</button>
             <button onclick="App.adicionarAulaPlanejamento()" style="background:#2563eb; color:white; padding:10px 18px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">➕ ADICIONAR AULA</button>
-            <button id="btn-sync-plan" onclick="App.sincronizarPlanejamentoComChamadasUI()" style="background:#8e44ad; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer; box-shadow: 0 4px 10px rgba(142,68,173,0.3);" title="Ajusta datas e a duração exata registada na chamada de presença!">🤖 AUTO-AJUSTAR</button>
+            <button id="btn-sync-plan" onclick="App.sincronizarPlanejamentoComChamadasUI()" style="background:#8e44ad; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer; box-shadow: 0 4px 10px rgba(142,68,173,0.3);" title="Alinha todo o histórico de chamadas (inclusive do ano passado) e já salva automaticamente!">🤖 AUTO-AJUSTAR</button>
             ` : ''}
             <button onclick="window.print()" style="background:#3498db; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">🖨️ IMPRIMIR</button>
             <button onclick="${acaoVoltar}" style="background:#7f8c8d; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">FECHAR</button>
@@ -686,42 +858,38 @@ App.renderizarTelaEdicao = (plano, isReadOnly = false) => {
             </div>
             
             <div style="border:1px solid #000; padding:10px; font-size:12px; margin-bottom:15px; background:#fafafa;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                    <div style="width:60%;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+                    <div style="width:58%; min-width:200px;">
                         <div style="margin-bottom:5px;"><b>ALUNO:</b> ${App.escapeHTML(plano.nomeAluno)}</div>
-                        <div><b>TOTAL DE AULAS:</b> <span id="plan-total-aulas-header">${plano.aulas.length}</span></div>
+                        <div><b>AULAS DO PLANO:</b> <span id="plan-total-aulas-header">${aulas.length}</span> &nbsp;|&nbsp; <b style="color:#27ae60;">CONCLUÍDAS (OK): ${qtdOk}</b></div>
                     </div>
-                    <div style="width:40%;">
+                    <div style="width:38%; min-width:180px;">
                         <div style="margin-bottom:5px;"><b>CURSO:</b> ${App.escapeHTML(plano.curso)}</div>
                         <div><b>CARGA HORÁRIA PREVISTA:</b> <span id="plan-carga-header">${totalHorasText}</span></div>
                     </div>
                 </div>
+                ${(qtdFaltas > 0 || qtdRepor > 0) ? `
+                <div style="border-top:1px dashed #ccc; margin-top:8px; padding-top:8px; display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px;">
+                    ${qtdFaltas > 0 ? `<span style="color:#dc2626; font-weight:bold;">🔴 Faltas registradas: ${qtdFaltas} (não descontadas)</span>` : ''}
+                    ${qtdRepor > 0 ? `<span style="color:#c2410c; font-weight:bold;">🔄 Faltas Justificadas (Repor): ${qtdRepor} (não descontadas)</span>` : ''}
+                </div>` : ''}
             </div>
             
             <div class="table-responsive-wrapper">
                 <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
                     <thead>
                         <tr style="border-bottom:1px solid #000;">
-                            <th style="width:5%; padding:8px;">Nº</th>
-                            <th style="width:15%; padding:8px;">DATA</th>
-                            <th style="width:12%; padding:8px;">HORÁRIO</th>
-                            <th style="width:12%; padding:8px;">DURAÇÃO</th>
+                            <th style="width:5%; padding:8px; text-align:center;">Nº</th>
+                            <th style="width:16%; padding:8px; text-align:center;">DATA</th>
+                            <th style="width:11%; padding:8px; text-align:center;">HORÁRIO</th>
+                            <th style="width:11%; padding:8px; text-align:center;">DURAÇÃO</th>
                             <th style="padding:8px;">CONTEÚDO / OBS</th>
-                            <th style="width:5%; padding:8px;">OK</th>
+                            <th style="width:6%; padding:8px; text-align:center;">OK</th>
                             ${!isReadOnly ? '<th class="no-print" style="width:5%; padding:8px; text-align:center;"></th>' : ''}
                         </tr>
                     </thead>
                     <tbody>
-                        ${plano.aulas.map((a,i)=>`
-                        <tr>
-                            <td style="text-align:center; padding:8px; border-bottom:1px solid #eee;">${a.num}</td>
-                            <td style="padding:8px; border-bottom:1px solid #eee;"><input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; text-align:center; background:transparent;" value="${App.escapeHTML(a.data)}" onchange="App.atualizarAula(${i},'data',this.value,this)"></td>
-                            <td style="padding:8px; border-bottom:1px solid #eee;"><input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; text-align:center; background:transparent;" value="${App.escapeHTML(a.hora)}" onchange="App.atualizarAula(${i},'hora',this.value,this)"></td>
-                            <td style="padding:8px; border-bottom:1px solid #eee;"><input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; text-align:center; background:transparent; font-weight:bold; color:#2980b9;" value="${App.escapeHTML(a.duracao)}" oninput="App.atualizarAula(${i},'duracao',this.value,this)" onchange="App.atualizarAula(${i},'duracao',this.value,this)"></td>
-                            <td style="padding:8px; border-bottom:1px solid #eee;"><input ${isReadOnly ? 'disabled' : ''} style="width:100%; border:none; border-bottom:1px dashed #ccc; background:transparent;" placeholder="..." value="${App.escapeHTML(a.conteudo)}" onchange="App.atualizarAula(${i},'conteudo',this.value,this)"></td>
-                            <td style="text-align:center; padding:8px; border-bottom:1px solid #eee;"><input type="checkbox" ${isReadOnly ? 'disabled' : ''} ${a.visto?'checked':''} onchange="App.atualizarAula(${i},'visto',this.checked,this)"></td>
-                            ${!isReadOnly ? `<td class="no-print" style="text-align:center; padding:8px; border-bottom:1px solid #eee;"><button type="button" onclick="App.removerAulaPlanejamento(${i})" style="background:none; border:none; color:#e74c3c; cursor:pointer; font-size:14px;" title="Remover esta aula">🗑️</button></td>` : ''}
-                        </tr>`).join('')}
+                        ${linhasTabelaHTML}
                         <tr style="background:#eee; font-weight:bold; border-top:2px solid #000;"><td colspan="3" style="text-align:right; padding:10px;">Carga Horária Total =</td><td id="plan-carga-rodape" style="text-align:center; padding:10px; color:#2980b9;">${totalHorasText}</td><td colspan="${isReadOnly ? 2 : 3}"></td></tr>
                     </tbody>
                 </table>
@@ -819,7 +987,7 @@ App.salvarPlanejamentoBanco = async () => {
 
         await App.api(url, met, App.planoAtual); 
         const chamadasExistentes = await App.api(`/chamadas?_t=${Date.now()}`);
-        const chamadasDoAluno = (Array.isArray(chamadasExistentes) ? chamadasExistentes : []).filter(c => c.idAluno === App.planoAtual.idAluno);
+        const chamadasDoAluno = (Array.isArray(chamadasExistentes) ? chamadasExistentes : []).filter(c => String(c.idAluno) === String(App.planoAtual.idAluno));
         
         const hojeStr = obterDataHojeLocal();
         const promessasSincronizacao = [];
@@ -954,21 +1122,38 @@ App.excluirPlanejamentoArquivado = (id) => {
     });
 };
 
-App.processarAutoAjustePlano = (plano, chamadas) => {
+App.processarAutoAjustePlano = (plano, chamadas, todosPlanos = []) => {
     if (!plano || !plano.aulas || plano.aulas.length === 0) return plano;
 
-    const dataInicioPlano = normalizarDataParaISO(plano.aulas[0].data) || obterDataHojeLocal();
+    const planosArquivados = (Array.isArray(todosPlanos) ? todosPlanos : [])
+        .filter(p => String(p.id) !== String(plano.id) && String(p.idAluno) === String(plano.idAluno) && p.status === 'Arquivado');
 
-    const historico = (Array.isArray(chamadas) ? chamadas : [])
-        .filter(c => String(c.idAluno) === String(plano.idAluno) && normalizarDataParaISO(c.data) >= dataInicioPlano)
-        .sort((a, b) => normalizarDataParaISO(a.data).localeCompare(normalizarDataParaISO(b.data)));
+    // 🧠 Puxa 100% do histórico do aluno (inclusive do ano passado), excluindo apenas planejamentos arquivados
+    const historico = filtrarChamadasDoPlanoAtual(chamadas, plano.idAluno, planosArquivados);
 
+    // ✅ Apenas Presença e Reposição consomem aula do plano e marcam OK
     const presencas = historico.filter(c => c.status === 'Presença' || c.status === 'Reposição');
 
-    let diasDaSemanaAulas = [];
-    if (presencas.length > 0) {
-        const ultimas = presencas.slice(-4);
-        diasDaSemanaAulas = [...new Set(ultimas.map(p => {
+    // 🔴 Falta e 🔄 Falta Justificada ficam salvas para identificação visual SEM descontar aulas
+    plano.ocorrencias = historico
+        .filter(c => c.status === 'Falta' || c.status === 'Falta Justificada' || c.status === 'Justificada')
+        .map(c => ({
+            data: normalizarDataParaBR(c.data),
+            dataIso: normalizarDataParaISO(c.data),
+            status: c.status === 'Justificada' ? 'Falta Justificada' : c.status,
+            duracao: c.duracao || '01:00',
+            motivo: c.motivo || ''
+        }));
+
+    // 📅 Padrão de dias da semana para projetar as aulas pendentes (preserva os dias fixos do plano)
+    let diasDaSemanaAulas = Array.isArray(plano.diasSemana)
+        ? plano.diasSemana.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6)
+        : [];
+
+    if (diasDaSemanaAulas.length === 0) {
+        const presencasRegulares = presencas.filter(p => p.status === 'Presença');
+        const baseDias = presencasRegulares.length > 0 ? presencasRegulares.slice(-4) : presencas.slice(-4);
+        diasDaSemanaAulas = [...new Set(baseDias.map(p => {
             const iso = normalizarDataParaISO(p.data);
             const d = new Date(`${iso}T12:00:00`);
             return isNaN(d.getTime()) ? -1 : d.getDay();
@@ -982,14 +1167,14 @@ App.processarAutoAjustePlano = (plano, chamadas) => {
             const d = new Date(`${iso}T12:00:00`);
             return isNaN(d.getTime()) ? -1 : d.getDay();
         }).filter(d => d !== -1))];
-
         diasDaSemanaAulas = diasExtraidos.length > 0 ? diasExtraidos : [1, 2, 3, 4, 5];
     }
 
     let presencasUsadas = 0; 
-    let ultimoHorarioBase = plano.aulas.length > 0 ? plano.aulas[0].hora : '08:00';
+    let ultimoHorarioBase = plano.aulas.length > 0 ? (plano.aulas[0].hora || '08:00') : '08:00';
+    const dataInicioOriginal = normalizarDataParaISO(plano.aulas[0]?.data) || obterDataHojeLocal();
 
-    let ultimaDataBase = new Date(`${dataInicioPlano}T12:00:00`);
+    let ultimaDataBase = new Date(`${dataInicioOriginal}T12:00:00`);
     ultimaDataBase.setDate(ultimaDataBase.getDate() - 1); 
     
     if (historico.length > 0) {
@@ -1006,10 +1191,12 @@ App.processarAutoAjustePlano = (plano, chamadas) => {
             const presencaDia = presencas[presencasUsadas];
             aula.data = normalizarDataParaBR(presencaDia.data);
             if (presencaDia.duracao) aula.duracao = presencaDia.duracao;
-            aula.visto = true; 
+            aula.visto = true;
+            aula.statusChamada = presencaDia.status;
             presencasUsadas++;
         } else {
-            aula.visto = false; 
+            aula.visto = false;
+            delete aula.statusChamada;
             ultimaDataBase.setDate(ultimaDataBase.getDate() + 1);
             while (!diasDaSemanaAulas.includes(ultimaDataBase.getDay())) { 
                 ultimaDataBase.setDate(ultimaDataBase.getDate() + 1); 
@@ -1028,25 +1215,54 @@ App.processarAutoAjustePlano = (plano, chamadas) => {
             data: normalizarDataParaBR(presencaDia.data),
             hora: ultimoHorarioBase,
             duracao: presencaDia.duracao || '01:00',
-            conteudo: 'Aula Adicional (Auto-Ajuste)',
-            visto: true
+            conteudo: presencaDia.status === 'Reposição' ? 'Aula de Reposição (Auto-Ajuste)' : 'Aula Adicional (Auto-Ajuste)',
+            visto: true,
+            statusChamada: presencaDia.status
         });
         presencasUsadas++;
     }
+
+    plano.ultimaSincronizacao = new Date().toISOString();
     return plano;
 };
 
 App.sincronizarPlanejamentoComChamadasUI = async () => {
     if(!App.planoAtual || !App.planoAtual.idAluno) return;
     const btn = document.getElementById('btn-sync-plan');
-    const txtOrig = btn.innerHTML; btn.innerHTML = "A analisar Padrões... ⏳"; btn.disabled = true; document.body.style.cursor = 'wait';
+    const txtOrig = btn ? btn.innerHTML : '🤖 AUTO-AJUSTAR';
+    if (btn) { btn.innerHTML = "A sincronizar e salvar... ⏳"; btn.disabled = true; }
+    document.body.style.cursor = 'wait';
+
     try {
-        const chamadas = await App.api(`/chamadas?_t=${Date.now()}`);
-        App.planoAtual = App.processarAutoAjustePlano(App.planoAtual, chamadas);
+        const [chamadas, todosPlanos] = await Promise.all([
+            App.api(`/chamadas?_t=${Date.now()}`),
+            App.api(`/planejamentos?_t=${Date.now()}`)
+        ]);
+        App.planoAtual = App.processarAutoAjustePlano(App.planoAtual, chamadas, todosPlanos);
+
+        // 💾 Se o planejamento já existe no banco, já salva automaticamente para não perder ao fechar
+        if (App.planoAtual.id) {
+            await App.api(`/planejamentos/${App.planoAtual.id}`, 'PUT', App.planoAtual);
+        }
+
         App.renderizarTelaEdicao(App.planoAtual);
-        App.showToast("Datas, Tempos e Aulas Extra Sincronizados! 🎉", "success");
-    } catch (e) { App.showToast("Erro ao sincronizar planejamento.", "error"); } 
-    finally { if(btn) { btn.innerHTML = txtOrig; btn.disabled = false; } document.body.style.cursor = 'default'; }
+
+        const okCount = App.planoAtual.aulas.filter(a => a.visto).length;
+        const fCount = (App.planoAtual.ocorrencias || []).filter(o => o.status === 'Falta').length;
+        const rCount = (App.planoAtual.ocorrencias || []).filter(o => o.status === 'Falta Justificada').length;
+        const extraMsg = [
+            `${okCount} OK`,
+            fCount > 0 ? `🔴 ${fCount} falta(s)` : '',
+            rCount > 0 ? `🔄 ${rCount} p/ repor` : ''
+        ].filter(Boolean).join(' • ');
+
+        App.showToast(`🤖 Auto-Ajuste concluído${App.planoAtual.id ? ' e salvo' : ''}: ${extraMsg}!`, "success");
+    } catch (e) {
+        App.showToast("Erro ao sincronizar planejamento.", "error");
+    } finally {
+        if(btn) { btn.innerHTML = txtOrig; btn.disabled = false; }
+        document.body.style.cursor = 'default';
+    }
 };
 
 // ---------------------------------------------------------
@@ -1094,28 +1310,8 @@ App.gerarBoletimTela = async () => {
         const planoAluno = planosLista.find(p => String(p.idAluno) === String(idAluno) && p.status !== 'Arquivado');
         const planosArquivados = planosLista.filter(p => String(p.idAluno) === String(idAluno) && p.status === 'Arquivado');
 
-        // 🛡️ FILTRA AS CHAMADAS APENAS PELO PERÍODO DO CURSO/PLANEJAMENTO ATIVO (Sem somar cursos arquivados)
-        const todasChamadasAluno = (Array.isArray(chamadas) ? chamadas : [])
-            .filter(c => String(c.idAluno) === String(idAluno))
-            .sort((a, b) => normalizarDataParaISO(a.data).localeCompare(normalizarDataParaISO(b.data)));
-
-        let chamadasPeriodo = todasChamadasAluno;
-        if (planoAluno && Array.isArray(planoAluno.aulas) && planoAluno.aulas.length > 0) {
-            const datasPlano = planoAluno.aulas.map(a => normalizarDataParaISO(a.data)).filter(Boolean).sort();
-            if (datasPlano.length > 0) {
-                const inicioAtivo = datasPlano[0];
-                chamadasPeriodo = todasChamadasAluno.filter(c => normalizarDataParaISO(c.data) >= inicioAtivo);
-            }
-        } else if (planosArquivados.length > 0) {
-            const limitesArq = planosArquivados.map(p => {
-                const ds = (p.aulas || []).map(a => normalizarDataParaISO(a.data)).filter(Boolean).sort();
-                return ds.length > 0 ? { ini: ds[0], fim: ds[ds.length - 1] } : null;
-            }).filter(Boolean);
-            chamadasPeriodo = todasChamadasAluno.filter(c => {
-                const iso = normalizarDataParaISO(c.data);
-                return !limitesArq.some(lim => iso >= lim.ini && iso <= lim.fim);
-            });
-        }
+        // 🛡️ FILTRA AS CHAMADAS DO CURSO ATIVO (Inclui aulas antigas/ano passado e exclui apenas cursos arquivados)
+        const chamadasPeriodo = filtrarChamadasDoPlanoAtual(chamadas, idAluno, planosArquivados);
 
         const presencas = chamadasPeriodo.filter(c => c.status === 'Presença' || c.status === 'Reposição');
         const faltas = chamadasPeriodo.filter(c => c.status === 'Falta');
@@ -1975,11 +2171,7 @@ App.salvarEdicaoInline = async (id) => {
         
         await App.api(`/chamadas/${id}`, 'PUT', registro);
 
-        let plano = App.cachePedagogico.planejamentos.find(p => String(p.idAluno) === String(registro.idAluno) && p.status !== 'Arquivado');
-        if(plano && typeof App.processarAutoAjustePlano === 'function') {
-            plano = App.processarAutoAjustePlano(plano, App.cachePedagogico.chamadas);
-            await App.api(`/planejamentos/${plano.id}`, 'PUT', plano);
-        }
+        await sincronizarPlanosComChamadasReais([registro.idAluno]);
         
         const color = App.obterCorStatusChamada(novoStatus);
         let labelStatus = App.escapeHTML(novoStatus);
@@ -2194,7 +2386,7 @@ App.salvarChamadaLote = async () => {
         linhas.forEach(linha => {
             const idAluno = linha.getAttribute('data-id');
             const nomeAluno = linha.getAttribute('data-nome');
-            const temPlanoAtivo = planejamentos.some(p => p.idAluno === idAluno && p.status !== 'Arquivado');
+            const temPlanoAtivo = planejamentos.some(p => String(p.idAluno) === String(idAluno) && p.status !== 'Arquivado');
             if (!temPlanoAtivo) alunosSemPlano.push(nomeAluno);
         });
 
@@ -2249,15 +2441,11 @@ App.salvarChamadaLote = async () => {
         
         let avisoExtra = "";
         try {
-            const promessasPlano = [];
-            alunosAfetados.forEach(idAluno => {
-                let planoDoAluno = planejamentos.find(p => p.idAluno === idAluno && p.status !== 'Arquivado');
-                if (planoDoAluno && typeof App.processarAutoAjustePlano === 'function') {
-                    planoDoAluno = App.processarAutoAjustePlano(planoDoAluno, chamadasAtualizadasNaMemoria);
-                    promessasPlano.push(App.api(`/planejamentos/${planoDoAluno.id}`, 'PUT', planoDoAluno));
-                }
-            });
-            if (promessasPlano.length > 0) { await Promise.all(promessasPlano); avisoExtra = " e Planos Auto-Ajustados!"; }
+            const listaAfetados = Array.from(alunosAfetados);
+            if (listaAfetados.length > 0) {
+                await sincronizarPlanosComChamadasReais(listaAfetados);
+                avisoExtra = " e Planos Auto-Ajustados em tempo real!";
+            }
         } catch (erroPlano) { console.log("Aviso: Falha no auto-ajuste.", erroPlano); }
 
         App.showToast(`Matriz Multitempo salva com sucesso${avisoExtra}!`, "success");
