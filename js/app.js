@@ -1211,13 +1211,16 @@ validarCadastroInst: async () => {
             
             let opcoesEstoque = '<option value="">-- Selecione um Produto/Serviço --</option>';
             listaEstoque.forEach(item => {
-                const qtd = parseInt(item.quantidade) || 0;
+                const qtd = parseInt(item.quantidade, 10) || 0;
                 const valor = parseFloat(item.valor) || 0;
-                opcoesEstoque += `<option value="${item.id}" data-nome="${App.escapeHTML(item.nome)}" data-valor="${valor}">📦 ${App.escapeHTML(item.nome)} (Estoque: ${qtd} | R$ ${valor.toFixed(2)})</option>`;
+                const tagZero = qtd <= 0 ? ' [ESGOTADO]' : '';
+                opcoesEstoque += `<option value="${item.id}" data-nome="${App.escapeHTML(item.nome)}" data-valor="${valor}" data-qtd="${qtd}">📦 ${App.escapeHTML(item.nome)} (Estoque: ${qtd} | R$ ${valor.toFixed(2)})${tagZero}</option>`;
             });
             opcoesEstoque += '<option value="avulso">✏️ Outro Item (Digitar Manualmente)</option>';
 
-            const hoje = new Date().toISOString().split('T')[0];
+            const dHoje = new Date();
+            const hoje = `${dHoje.getFullYear()}-${String(dHoje.getMonth() + 1).padStart(2, '0')}-${String(dHoje.getDate()).padStart(2, '0')}`;
+
             const html = `
                 <div style="background:#f4f6f7; padding:15px; border-radius:8px; margin-bottom:15px; border-left:4px solid #27ae60;">
                     <h4 style="margin:0 0 10px 0; color:#2c3e50;">🛒 Detalhes da Compra</h4>
@@ -1229,10 +1232,14 @@ validarCadastroInst: async () => {
                         </select>
                         <input type="text" id="v-item" placeholder="Digite o nome do item avulso..." style="display:none; width:100%; padding:12px; border-radius:8px; border:1px solid #ccc; margin-top:5px;">
                         <input type="hidden" id="v-item-id" value="">
+                        <input type="hidden" id="v-estoque-disp" value="">
+                        <input type="hidden" id="v-valor-unit" value="">
+                        <div id="v-alerta-estoque" style="display:none; margin-top:6px; font-size:12px; font-weight:700;"></div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top:10px;">
-                        <div class="input-group"><label>Valor (R$)</label><input type="number" id="v-valor" step="0.01" placeholder="0.00" style="padding:12px; border-radius:8px;"></div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-top:10px;">
+                        <div class="input-group"><label>Quantidade</label><input type="number" id="v-qtd" value="1" min="1" step="1" oninput="App.recalcularTotalVenda()" style="padding:12px; border-radius:8px; font-weight:bold;"></div>
+                        <div class="input-group"><label>Valor Total (R$)</label><input type="number" id="v-valor" step="0.01" min="0" placeholder="0.00" style="padding:12px; border-radius:8px; font-weight:bold;"></div>
                         <div class="input-group"><label>Data da Venda</label><input type="date" id="v-data" value="${hoje}" style="padding:12px; border-radius:8px;"></div>
                     </div>
                     
@@ -1252,12 +1259,47 @@ validarCadastroInst: async () => {
             
             document.getElementById('modal-form-content').innerHTML = html;
             const btnConfirm = document.querySelector('.btn-confirm'); 
-            btnConfirm.setAttribute('onclick', 'App.salvarVenda()'); 
-            btnConfirm.innerHTML = "💾 Registrar Venda";
-            btnConfirm.style.display = 'inline-flex';
+            if (btnConfirm) {
+                btnConfirm.style.background = '';
+                btnConfirm.disabled = false;
+                btnConfirm.onclick = null;
+                btnConfirm.setAttribute('onclick', 'App.salvarVenda()'); 
+                btnConfirm.innerHTML = "💾 Registrar Venda";
+                btnConfirm.style.display = 'inline-flex';
+            }
 
         } catch (e) {
             document.getElementById('modal-form-content').innerHTML = '<p style="color:red; text-align:center;">Erro ao carregar o estoque.</p>';
+        }
+    },
+
+    recalcularTotalVenda: () => {
+        const qtdEl = document.getElementById('v-qtd');
+        const valEl = document.getElementById('v-valor');
+        const unit = parseFloat(document.getElementById('v-valor-unit')?.value);
+        const dispStr = document.getElementById('v-estoque-disp')?.value;
+        const alertaEl = document.getElementById('v-alerta-estoque');
+        const qtd = Math.max(1, parseInt(qtdEl?.value, 10) || 1);
+
+        if (Number.isFinite(unit) && unit > 0 && valEl) {
+            valEl.value = (unit * qtd).toFixed(2);
+        }
+
+        if (alertaEl && dispStr !== '') {
+            const disp = parseInt(dispStr, 10) || 0;
+            if (disp <= 0) {
+                alertaEl.style.display = 'block';
+                alertaEl.style.color = '#dc2626';
+                alertaEl.innerText = '🚫 Estoque zerado! Repor o item antes de vender.';
+            } else if (qtd > disp) {
+                alertaEl.style.display = 'block';
+                alertaEl.style.color = '#dc2626';
+                alertaEl.innerText = `⚠️ Quantidade (${qtd}) excede o estoque disponível (${disp} unid.).`;
+            } else {
+                alertaEl.style.display = 'block';
+                alertaEl.style.color = '#15803d';
+                alertaEl.innerText = `✅ Disponível em estoque: ${disp} unidade(s).`;
+            }
         }
     },
 
@@ -1265,24 +1307,39 @@ validarCadastroInst: async () => {
         const inputNome = document.getElementById('v-item');
         const inputValor = document.getElementById('v-valor');
         const inputId = document.getElementById('v-item-id');
+        const inputDisp = document.getElementById('v-estoque-disp');
+        const inputUnit = document.getElementById('v-valor-unit');
+        const alertaEl = document.getElementById('v-alerta-estoque');
 
         if (selectElement.value === 'avulso') {
             inputNome.style.display = 'block';
             inputNome.value = '';
             inputValor.value = '';
             inputId.value = '';
+            if (inputDisp) inputDisp.value = '';
+            if (inputUnit) inputUnit.value = '';
+            if (alertaEl) alertaEl.style.display = 'none';
             inputNome.focus();
         } else if (selectElement.value !== '') {
             inputNome.style.display = 'none';
             const option = selectElement.options[selectElement.selectedIndex];
+            const valUnit = parseFloat(option.getAttribute('data-valor')) || 0;
+            const qtdDisp = parseInt(option.getAttribute('data-qtd'), 10) || 0;
+
             inputNome.value = option.getAttribute('data-nome');
-            inputValor.value = option.getAttribute('data-valor');
             inputId.value = selectElement.value;
+            if (inputDisp) inputDisp.value = String(qtdDisp);
+            if (inputUnit) inputUnit.value = String(valUnit);
+            inputValor.value = valUnit.toFixed(2);
+            App.recalcularTotalVenda();
         } else {
             inputNome.style.display = 'none';
             inputNome.value = '';
             inputValor.value = '';
             inputId.value = '';
+            if (inputDisp) inputDisp.value = '';
+            if (inputUnit) inputUnit.value = '';
+            if (alertaEl) alertaEl.style.display = 'none';
         }
     },
 
@@ -1291,23 +1348,36 @@ validarCadastroInst: async () => {
         const alunoNome = document.getElementById('v-nomealuno').value; 
         const item = document.getElementById('v-item').value.trim(); 
         const idItemEstoque = document.getElementById('v-item-id').value;
-        const valor = document.getElementById('v-valor').value; 
+        const qtdVendida = parseInt(document.getElementById('v-qtd')?.value, 10) || 1;
+        const valor = parseFloat(document.getElementById('v-valor').value); 
         const data = document.getElementById('v-data').value; 
         const forma = document.getElementById('v-forma').value; 
-        const obs = document.getElementById('v-desc').value;
+        const obs = document.getElementById('v-desc').value.trim();
         
-        if(!item || !valor || !data) return App.showToast("Preencha o item, valor e data.", "error");
+        if (!item || !Number.isFinite(valor) || valor <= 0 || !data || qtdVendida < 1) {
+            return App.showToast("Preencha o item, quantidade, valor válido e data.", "error");
+        }
+
+        // 🛡️ Trava de estoque zerado ou insuficiente
+        if (idItemEstoque) {
+            const disp = parseInt(document.getElementById('v-estoque-disp')?.value, 10) || 0;
+            if (disp <= 0) return App.showToast("🚫 Este item está com estoque zerado. Atualize o estoque antes de vender.", "error");
+            if (qtdVendida > disp) return App.showToast(`⚠️ Estoque insuficiente! Disponível: ${disp} unidade(s).`, "warning");
+        }
 
         const status = forma === 'Pendente (Fiado)' ? 'Pendente' : 'Pago';
-        const descricaoFinal = `Venda: ${item} | Pagto: ${forma} ${obs ? ' | Obs: '+obs : ''}`;
+        const prefixoQtd = qtdVendida > 1 ? `${qtdVendida}x ` : '';
+        const descricaoFinal = `Venda: ${prefixoQtd}${item} | Pagto: ${forma}${obs ? ' | Obs: ' + obs : ''}`;
         const payload = { 
             id: window.crypto.randomUUID(), 
             idCarne: `VENDA_${window.crypto.randomUUID().split('-')[0].toUpperCase()}`, 
-            idAluno: idAluno, 
-            alunoNome: alunoNome, 
-            valor: valor, 
+            idAluno, 
+            alunoNome, 
+            valor: valor.toFixed(2), 
             vencimento: data, 
-            status: status, 
+            dataPagamento: status === 'Pago' ? data : '',
+            formaPagamento: status === 'Pago' ? forma : '',
+            status, 
             descricao: descricaoFinal, 
             tipo: 'Receita', 
             dataGeracao: new Date().toLocaleDateString('pt-BR') 
@@ -1324,13 +1394,12 @@ validarCadastroInst: async () => {
             if (idItemEstoque) {
                 const itemEstoque = await App.api(`/estoques/${idItemEstoque}`);
                 if (itemEstoque && itemEstoque.id) {
-                    let qtdAtual = parseInt(itemEstoque.quantidade) || 0;
-                    if (qtdAtual > 0) qtdAtual -= 1;
+                    const qtdAtual = Math.max(0, (parseInt(itemEstoque.quantidade, 10) || 0) - qtdVendida);
                     await App.api(`/estoques/${idItemEstoque}`, 'PUT', { ...itemEstoque, quantidade: qtdAtual });
                 }
             }
 
-            App.showToast("Venda registrada e baixa no estoque efetuada!", "success"); 
+            App.showToast(`Venda de ${prefixoQtd}${item} registrada com sucesso!`, "success"); 
             App.fecharModal(); 
         } catch (e) { 
             App.showToast("Erro ao registrar venda.", "error"); 
@@ -1345,21 +1414,32 @@ validarCadastroInst: async () => {
         if(document.querySelector('.sidebar')) document.querySelector('.sidebar').classList.remove('active');
         if(document.querySelector('.mobile-overlay')) document.querySelector('.mobile-overlay').classList.remove('active');
 
-        // 🚀 GRAVA A LISTA NA MEMÓRIA PROFUNDA IMEDIATAMENTE
         App.salvarEstadoNavegacao('fundo', { tipo: 'lista', alvo: tipo });
         if (!veioDoRoteador) window.history.pushState({ lista: tipo }, '', `#${tipo}`);
 
         App.entidadeAtual = tipo; 
         const titulo = tipo.charAt(0).toUpperCase() + tipo.slice(1) + 's'; 
-        
-        // 🚀 AÇÃO IMEDIATA 1: Atualiza o título no exato milissegundo do clique
         App.setTitulo(`Gerenciar ${titulo}`); 
         
         const div = document.getElementById('app-content'); 
         const endpoint = tipo === 'financeiro' ? 'financeiro' : tipo + 's';
         const acaoNovo = tipo === 'financeiro' ? "App.renderizarTela('mensalidades')" : `App.abrirModalCadastro('${tipo}')`;
 
-        // 🚀 AÇÃO IMEDIATA 2: Constrói a Barra de Pesquisa e a Tabela Fantasma (Skeleton Loading)
+        const filtrosAlunoHtml = tipo === 'aluno' ? `
+            <div style="max-width: 800px; margin: 12px auto 0 auto; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <select id="filtro-aluno-status" onchange="App.filtrarTabelaReativa()" style="flex:1; min-width:170px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">
+                    <option value="">🎯 Status: Todos</option>
+                    <option value="Ativo">🟢 Ativo</option>
+                    <option value="Trancado">🟡 Trancado (Pausa)</option>
+                    <option value="Assinante WorkSpace">💎 Assinante WorkSpace</option>
+                    <option value="Cancelado">🔴 Cancelado</option>
+                </select>
+                <select id="filtro-aluno-turma" onchange="App.filtrarTabelaReativa()" style="flex:1; min-width:170px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">
+                    <option value="">🏫 Turma: Todas</option>
+                </select>
+                <span id="contador-lista-registros" style="background:rgba(59,130,246,0.12); color:#2563eb; padding:8px 12px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap;">...</span>
+            </div>` : '';
+
         const barraBusca = `
             <div class="toolbar" style="max-width: 800px; margin: 0 auto; display: flex; gap: 15px; text-align: left; flex-wrap:wrap;">
                 <div class="search-wrapper" style="flex: 1; min-width:250px; position: relative;">
@@ -1368,12 +1448,12 @@ validarCadastroInst: async () => {
                 </div>
                 <button class="btn-cancel" style="color:#c0392b; border: 1px solid #c0392b; background: transparent; padding: 0 20px; height: 45px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;" onclick="App.excluirEmLoteCadastros('${tipo}')">🗑️ Excluir Vários</button>
                 <button class="btn-new-modern" onclick="${acaoNovo}"><span>＋</span> NOVO REGISTRO</button>
-            </div>`;
+            </div>
+            ${filtrosAlunoHtml}`;
         
-        // Injeta a carcaça da página antes de pedir os dados ao servidor
         div.innerHTML = `
             <div style="text-align:center; margin-bottom:30px;">
-                ${App.UI ? App.UI.card(`Consultar ${titulo}`, 'Utilize o campo abaixo para localizar registros.', barraBusca, '100%') : barraBusca}
+                ${App.UI ? App.UI.card(`Consultar ${titulo}`, 'Utilize os filtros abaixo para localizar registros rapidamente.', barraBusca, '100%') : barraBusca}
             </div>
             <div id="container-tabela">
                 <div style="text-align:center; padding: 60px; color:#94a3b8;">
@@ -1382,7 +1462,6 @@ validarCadastroInst: async () => {
                 </div>
             </div>`;
 
-        // 🚀 HIDRATAÇÃO DO FILTRO (Preenche a caixa com a memória antes dos dados chegarem)
         const termoSalvo = sessionStorage.getItem(`ws_filtro_${tipo}`);
         if (termoSalvo) {
             const inputBusca = document.getElementById('input-busca');
@@ -1390,24 +1469,35 @@ validarCadastroInst: async () => {
         }
 
         try {
-            // 🚀 BUSCA SILENCIOSA: Agora o utilizador já está a ver o ecrã enquanto o servidor trabalha!
             App.listaCache = await App.api(`/${endpoint}`);
-            
-            // Quando a lista chega, dispara o motor de filtragem que preenche o container-tabela
+
+            // Popula filtro de turmas quando estiver na lista de alunos
+            if (tipo === 'aluno' && Array.isArray(App.listaCache)) {
+                const selTurma = document.getElementById('filtro-aluno-turma');
+                if (selTurma) {
+                    const turmasUnicas = [...new Set(App.listaCache.map(a => String(a.turma || '').trim()).filter(Boolean))].sort();
+                    selTurma.innerHTML = '<option value="">🏫 Turma: Todas</option>' +
+                        turmasUnicas.map(t => `<option value="${App.escapeHTML(t)}">${App.escapeHTML(t)}</option>`).join('');
+                    const turmaSalva = sessionStorage.getItem('ws_filtro_aluno_turma');
+                    if (turmaSalva) selTurma.value = turmaSalva;
+                }
+                const selStatus = document.getElementById('filtro-aluno-status');
+                const statusSalvo = sessionStorage.getItem('ws_filtro_aluno_status');
+                if (selStatus && statusSalvo) selStatus.value = statusSalvo;
+            }
+
             App.filtrarTabelaReativa();
-            
         } catch(e) { 
             const errorContainer = document.getElementById('container-tabela');
             if(errorContainer) {
                 errorContainer.innerHTML = `<p style="text-align:center; padding:30px; color:#e74c3c;">Falha na comunicação com o servidor.</p>`;
             }
         }
-    },   
+    },
 
     filtrarTabelaReativa: () => {
         const campoBusca = document.querySelector('input[placeholder*="Pesquisar"], #busca-tabela');
         const container = document.getElementById('container-tabela'); 
-        
         if (!campoBusca || !container) return; 
 
         if (App.listaCache && App.listaCache.error) {
@@ -1415,9 +1505,7 @@ validarCadastroInst: async () => {
             return;
         }
 
-        const termo = campoBusca.value.toLowerCase();
-        
-        // 🚀 MEMÓRIA DA PESQUISA: Grava cada letra digitada na sessão da tabela atual
+        const termo = campoBusca.value.toLowerCase().trim();
         if (App.entidadeAtual) {
             sessionStorage.setItem(`ws_filtro_${App.entidadeAtual}`, campoBusca.value);
         }
@@ -1426,17 +1514,34 @@ validarCadastroInst: async () => {
             container.innerHTML = '<p style="text-align:center; padding:30px; color:#666;">Nenhum registro encontrado ou carregamento falhou.</p>'; 
             return; 
         }
-        
-        const filtrados = termo.length === 0 ? App.listaCache : App.listaCache.filter(item => { 
-            const nome = (item.nome || item.alunoNome || item.descricao || "").toLowerCase(); 
-            return nome.includes(termo); 
+
+        const statusFiltro = document.getElementById('filtro-aluno-status')?.value || '';
+        const turmaFiltro = document.getElementById('filtro-aluno-turma')?.value || '';
+        if (App.entidadeAtual === 'aluno') {
+            sessionStorage.setItem('ws_filtro_aluno_status', statusFiltro);
+            sessionStorage.setItem('ws_filtro_aluno_turma', turmaFiltro);
+        }
+
+        const filtrados = App.listaCache.filter(item => { 
+            const alvoTexto = `${item.nome || ''} ${item.alunoNome || ''} ${item.descricao || ''} ${item.turma || ''} ${item.curso || ''} ${item.whatsapp || ''}`.toLowerCase();
+            if (termo && !alvoTexto.includes(termo)) return false;
+
+            if (App.entidadeAtual === 'aluno') {
+                const stItem = item.status || 'Ativo';
+                if (statusFiltro && stItem !== statusFiltro) return false;
+                if (turmaFiltro && String(item.turma || '').trim() !== turmaFiltro) return false;
+            }
+            return true;
         });
+
+        const contadorEl = document.getElementById('contador-lista-registros');
+        if (contadorEl) contadorEl.innerText = `${filtrados.length} de ${App.listaCache.length} aluno(s)`;
         
         container.innerHTML = `<div class="card" style="animation: fadeIn 0.3s ease; padding:0; overflow:hidden;">${App.gerarTabelaHTML(filtrados)}</div>`;
     },
 
-   gerarTabelaHTML: (dados) => {
-        if (!dados.length) return '<p style="text-align:center; padding:30px; color:#666;">Nenhum registro encontrado.</p>';
+    gerarTabelaHTML: (dados) => {
+        if (!dados.length) return '<p style="text-align:center; padding:30px; color:#666;">Nenhum registro encontrado para este filtro.</p>';
         const tipo = App.entidadeAtual;
         
         const TB = { 
@@ -1458,29 +1563,24 @@ validarCadastroInst: async () => {
         if (tipo === 'estoque')    cabecalho = chkMaster + TB.th('Item') + TB.th('Código') + TB.th('Qtd Atual') + TB.th('Mínimo (Alerta)') + TB.th('Valor') + TB.th('Status') + TB.th('Ações', 'right');        
 
         const corpo = dados.map(item => {
-            let celulas = '';
-            
-            const chkRow = `<td style="text-align:center; padding:15px; border-bottom:1px solid #eee;"><input type="checkbox" class="chk-cadastro" value="${item.id}" style="cursor:pointer; transform:scale(1.2);"></td>`;
-            celulas += chkRow; 
+            let celulas = `<td style="text-align:center; padding:15px; border-bottom:1px solid #eee;"><input type="checkbox" class="chk-cadastro" value="${item.id}" style="cursor:pointer; transform:scale(1.2);"></td>`;
 
             if (tipo === 'aluno') { 
                 const statusAluno = item.status || 'Ativo';
-                const corStatus = statusAluno === 'Ativo' ? '#27ae60' : (statusAluno === 'Trancado' ? '#f39c12' : '#e74c3c');
-                const badgeStatus = `<span style="background:${corStatus}20; color:${corStatus}; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; border: 1px solid ${corStatus}50;">${statusAluno}</span>`;
-                
-                // Transforma o nome num link clicável que abre a Ficha
+                const corStatus = statusAluno === 'Ativo' ? '#27ae60' : (statusAluno === 'Trancado' ? '#f39c12' : (statusAluno === 'Assinante WorkSpace' ? '#2563eb' : '#e74c3c'));
+                const infoPausa = (statusAluno === 'Trancado' && item.pausaFim)
+                    ? `<div style="font-size:10px; color:#b45309; margin-top:3px;">Retorno: ${App.escapeHTML(item.pausaFim.split('-').reverse().join('/'))}</div>`
+                    : '';
+                const badgeStatus = `<span style="background:${corStatus}20; color:${corStatus}; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; border: 1px solid ${corStatus}50; display:inline-block;">${App.escapeHTML(statusAluno)}</span>${infoPausa}`;
                 const linkNome = `<a href="javascript:void(0)" onclick="App.abrirFichaAluno('${item.id}')" style="color:#2980b9; font-weight:bold; text-decoration:none; border-bottom:1px dashed #3498db; transition:color 0.2s;" onmouseover="this.style.color='#1abc9c'" onmouseout="this.style.color='#2980b9'">${App.escapeHTML(item.nome)}</a>`;
-                
                 celulas += TB.td(linkNome) + TB.td(App.escapeHTML(item.turma || '-')) + TB.td(badgeStatus) + TB.td(App.escapeHTML(item.whatsapp || '-'));
             }
-           else if (tipo === 'turma') { 
-                // Transforma o nome da turma num link clicável que abre a Ficha com a lista de alunos
-                const linkNomeTurma = `<a href="javascript:void(0)" onclick="App.abrirFichaTurma('${item.id}')" style="color:#2980b9; font-weight:bold; text-decoration:none; border-bottom:1px dashed #3498db; transition:color 0.2s;" onmouseover="this.style.color='#1abc9c'" onmouseout="this.style.color='#2980b9'">${App.escapeHTML(item.nome)}</a>`;
-                
+            else if (tipo === 'turma') { 
+                const linkNomeTurma = `<a href="javascript:void(0)" onclick="App.abrirFichaTurma('${item.id}')" style="color:#2980b9; font-weight:bold; text-decoration:none; border-bottom:1px dashed #3498db;">${App.escapeHTML(item.nome)}</a>`;
                 celulas += TB.td(linkNomeTurma) + TB.td(App.escapeHTML(item.dia || '-')) + TB.td(App.escapeHTML(item.horario || '-')) + TB.td(App.escapeHTML(item.curso || '-')); 
             }
             else if (tipo === 'curso') {
-                const linkNomeCurso = `<a href="javascript:void(0)" onclick="App.abrirFichaCurso('${item.id}')" style="color:#2980b9; font-weight:bold; text-decoration:none; border-bottom:1px dashed #3498db; transition:color 0.2s;" onmouseover="this.style.color='#1abc9c'" onmouseout="this.style.color='#2980b9'">${App.escapeHTML(item.nome)}</a>`;
+                const linkNomeCurso = `<a href="javascript:void(0)" onclick="App.abrirFichaCurso('${item.id}')" style="color:#2980b9; font-weight:bold; text-decoration:none; border-bottom:1px dashed #3498db;">${App.escapeHTML(item.nome)}</a>`;
                 const dur = parseInt(item.duracaoMeses, 10);
                 const durFmt = Number.isFinite(dur) && dur >= 1
                     ? (dur === 1 ? '1 mês (Parcela Única)' : `${dur} meses`)
@@ -1488,32 +1588,35 @@ validarCadastroInst: async () => {
                 const valFmt = item.valor !== undefined && item.valor !== '' && !isNaN(parseFloat(item.valor))
                     ? `R$ ${parseFloat(item.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
                     : '-';
-
                 celulas += TB.td(linkNomeCurso) + TB.td(`<span style="background:#eff6ff; color:#1d4ed8; padding:3px 8px; border-radius:999px; font-size:12px; font-weight:700;">${durFmt}</span>`) + TB.td(`<b>${valFmt}</b>`) + TB.td(App.escapeHTML(item.carga || '-'));
             } 
-            else if (tipo === 'financeiro') { const dataBr = item.vencimento ? item.vencimento.split('-').reverse().join('/') : '-'; const valorFmt = `R$ ${parseFloat(item.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`; const statusFmt = `<span style="color:${item.status === 'Pago' ? '#27ae60' : '#e74c3c'}; font-weight:bold; background:${item.status === 'Pago' ? '#eafaf1' : '#fdedec'}; padding:4px 8px; border-radius:4px; font-size:12px;">${App.escapeHTML(item.status)}</span>`; celulas += TB.td(App.escapeHTML(item.alunoNome || 'Sem Nome')) + TB.td(App.escapeHTML(item.descricao)) + TB.td(App.escapeHTML(dataBr)) + TB.td(App.escapeHTML(valorFmt)) + TB.td(statusFmt); }
+            else if (tipo === 'financeiro') {
+                const dataBr = item.vencimento ? item.vencimento.split('-').reverse().join('/') : '-';
+                const valorFmt = `R$ ${(parseFloat(item.valor) || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                const statusFmt = `<span style="color:${item.status === 'Pago' ? '#27ae60' : '#e74c3c'}; font-weight:bold; background:${item.status === 'Pago' ? '#eafaf1' : '#fdedec'}; padding:4px 8px; border-radius:4px; font-size:12px;">${App.escapeHTML(item.status)}</span>`;
+                celulas += TB.td(App.escapeHTML(item.alunoNome || 'Sem Nome')) + TB.td(App.escapeHTML(item.descricao)) + TB.td(App.escapeHTML(dataBr)) + TB.td(App.escapeHTML(valorFmt)) + TB.td(statusFmt);
+            }
             else if (tipo === 'estoque') { 
-                const qtd = parseInt(item.quantidade) || 0;
-                const min = parseInt(item.quantidadeMinima) || 0;
+                const qtd = parseInt(item.quantidade, 10) || 0;
+                const min = parseInt(item.quantidadeMinima, 10) || 0;
                 const statusFmt = qtd <= min 
                     ? `<span style="color:#e74c3c; font-weight:bold; background:#fdedec; padding:4px 8px; border-radius:4px; font-size:12px;">⚠️ Baixo</span>` 
                     : `<span style="color:#27ae60; font-weight:bold; background:#eafaf1; padding:4px 8px; border-radius:4px; font-size:12px;">✅ Normal</span>`;
                 const valorFmt = item.valor ? `R$ ${parseFloat(item.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}` : '-';
-                
                 celulas += TB.td(App.escapeHTML(item.nome)) + TB.td(App.escapeHTML(item.codigo || '-')) + TB.td(qtd, 'center') + TB.td(min, 'center') + TB.td(valorFmt) + TB.td(statusFmt, 'center'); 
             }            
  
             const epExcluir = tipo === 'financeiro' ? 'financeiro' : tipo + 's';
             const acaoEdit = tipo === 'financeiro' ? `App.abrirEdicaoFinanceiro('${item.id}')` : `App.abrirModalCadastro('${tipo}', '${item.id}')`;
-            const nomeSeguro = (item.nome || '').replace(/'/g, "\\'"); 
+            const nomeSeguro = (item.nome || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); 
             
             let botoes = [];
             if (tipo === 'aluno') {
                 const statusAluno = item.status || 'Ativo';
-                botoes.push(TB.btn('🔄', '#8e44ad', `App.alterarStatusAluno('${item.id}', '${statusAluno}')`, 'Alterar Status (Ativo/Trancado/Cancelado)'));
+                botoes.push(TB.btn('🔄', '#8e44ad', `App.alterarStatusAluno('${item.id}', '${statusAluno}')`, 'Alterar Status / Pausa 45d / WorkSpace'));
                 botoes.push(TB.btn('⏱️', '#3498db', `App.abrirRelatorioFrequencia('${item.id}', '${App.escapeHTML(nomeSeguro)}')`, 'Ver Histórico de Horas / Frequência'));
                 
-                if (App.usuario.tipo !== 'Professor' && statusAluno === 'Ativo') {
+                if (App.usuario.tipo !== 'Professor' && (statusAluno === 'Ativo' || statusAluno === 'Assinante WorkSpace')) {
                     botoes.push(TB.btn('🛒', '#27ae60', `App.abrirModalVenda('${item.id}', '${App.escapeHTML(nomeSeguro)}')`, 'Registrar Venda / Extra'));
                 }
             }
@@ -1564,17 +1667,25 @@ validarCadastroInst: async () => {
         if(modal) modal.style.display = 'flex';
         document.getElementById('modal-titulo').innerText = "Atualizar Status de Matrícula";
 
+        const hojeObj = new Date();
+        const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const hojeIso = fmtIso(hojeObj);
+        const retorno45 = new Date(hojeObj);
+        retorno45.setDate(retorno45.getDate() + 45);
+        const retorno45Iso = fmtIso(retorno45);
+
         const estilos = {
-            Ativo: { icon: '🟢', color: '#27ae60', desc: 'Aluno matriculado e assistindo aulas.' },
-            Trancado: { icon: '🟡', color: '#f39c12', desc: 'Matrícula pausada. Histórico financeiro preservado.' },
+            Ativo: { icon: '🟢', color: '#27ae60', desc: 'Aluno matriculado e assistindo aulas ao vivo.' },
+            Trancado: { icon: '🟡', color: '#f39c12', desc: 'Pausa programada (até 45 dias). Pode deslocar parcelas e aulas automaticamente.' },
+            'Assinante WorkSpace': { icon: '💎', color: '#2563eb', desc: 'Ex-aluno mantendo assinatura mensal da plataforma digital (fora de chamada/turma).' },
             Cancelado: { icon: '🔴', color: '#e74c3c', desc: 'Vínculo encerrado com a instituição.' }
         };
 
         const htmlOptions = Object.entries(estilos).map(([key, info]) => `
-            <div class="status-option-card" data-status="${key}" onclick="App.selecionarOpcaoStatus(this)" style="border: 2px solid #eee; border-radius: 8px; padding: 15px; cursor: pointer; display: flex; align-items: center; gap: 15px; margin-bottom: 10px; transition: all 0.2s;">
-                <span style="font-size: 32px; filter: grayscale(1); transition: filter 0.2s;">${info.icon}</span>
+            <div class="status-option-card" data-status="${key}" onclick="App.selecionarOpcaoStatus(this)" style="border: 2px solid #eee; border-radius: 8px; padding: 13px; cursor: pointer; display: flex; align-items: center; gap: 14px; margin-bottom: 10px; transition: all 0.2s;">
+                <span style="font-size: 28px; filter: grayscale(1); transition: filter 0.2s;">${info.icon}</span>
                 <div style="flex: 1;">
-                    <div style="font-weight: bold; color: ${info.color}; font-size: 16px;">${key}</div>
+                    <div style="font-weight: bold; color: ${info.color}; font-size: 15px;">${key}</div>
                     <p style="margin: 0; color: #666; font-size: 12px; line-height: 1.4;">${info.desc}</p>
                 </div>
                 <div class="selection-indicator" style="width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ccc; display: flex; align-items: center; justify-content: center;"></div>
@@ -1582,17 +1693,40 @@ validarCadastroInst: async () => {
         `).join('');
 
         const html = `
-            <div style="background: #fdf2f2; border: 1px solid #f5b7b1; padding: 10px; border-radius: 6px; margin-bottom: 20px; text-align: center;">
-                <span style="font-size: 12px; color: #7f8c8d; text-transform: uppercase;">Status Atual:</span>
-                <span style="font-size: 14px; font-weight: bold; color: ${estilos[statusAtual] ? estilos[statusAtual].color : '#333'}; margin-left: 5px;">${statusAtual}</span>
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center;">
+                <span style="font-size: 12px; color: #64748b; text-transform: uppercase;">Status Atual:</span>
+                <span style="font-size: 14px; font-weight: bold; color: ${estilos[statusAtual] ? estilos[statusAtual].color : '#333'}; margin-left: 5px;">${App.escapeHTML(statusAtual)}</span>
             </div>
             
-            <h4 style="margin: 0 0 15px 0; color: #333; font-size: 14px; border-bottom: 1px solid #eee; padding-bottom:10px;">Selecione o novo status:</h4>
+            <h4 style="margin: 0 0 12px 0; color: #333; font-size: 14px; border-bottom: 1px solid #eee; padding-bottom:8px;">Selecione o novo status:</h4>
             <div id="status-options-container" data-selecionado="">
                 ${htmlOptions}
             </div>
+
+            <div id="box-pausa-modal" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:14px; margin-top:12px;">
+                <div style="font-size:13px; font-weight:800; color:#b45309; margin-bottom:10px;">⏸️ Configurar Pausa Programada (Regra de até 45 dias)</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                    <div>
+                        <label style="display:block; font-size:11.5px; font-weight:700; color:#78350f; margin-bottom:4px;">Início da Pausa</label>
+                        <input type="date" id="status-pausa-inicio" value="${hojeIso}" style="width:100%; padding:8px; border:1px solid #f59e0b; border-radius:6px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11.5px; font-weight:700; color:#78350f; margin-bottom:4px;">Retorno Previsto (+45d)</label>
+                        <input type="date" id="status-pausa-fim" value="${retorno45Iso}" style="width:100%; padding:8px; border:1px solid #f59e0b; border-radius:6px;">
+                    </div>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#334155; cursor:pointer; margin-bottom:6px;">
+                    <input type="checkbox" id="chk-pausa-deslocar-parcelas" checked style="width:16px; height:16px;">
+                    <span>💸 Deslocar automaticamente parcelas <b>pendentes</b> do carnê pelo período da pausa</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#334155; cursor:pointer;">
+                    <input type="checkbox" id="chk-pausa-deslocar-aulas" checked style="width:16px; height:16px;">
+                    <span>📋 Empurrar aulas ainda não dadas (sem OK) do <b>Planejamento Ativo</b></span>
+                </label>
+            </div>
+
             <input type="hidden" id="status-student-id" value="${id}">
-            <input type="hidden" id="status-student-orig" value="${statusAtual}">
+            <input type="hidden" id="status-student-orig" value="${App.escapeHTML(statusAtual)}">
         `;
 
         document.getElementById('modal-form-content').innerHTML = html;
@@ -1603,16 +1737,22 @@ validarCadastroInst: async () => {
         }
 
         const btnConfirm = document.querySelector('.btn-confirm');
-        btnConfirm.setAttribute('onclick', 'App.confirmarAlteracaoStatus()');
-        btnConfirm.innerText = "💾 Salvar Novo Status";
-        btnConfirm.style.display = 'inline-flex';
+        if (btnConfirm) {
+            btnConfirm.style.background = '';
+            btnConfirm.disabled = false;
+            btnConfirm.onclick = null;
+            btnConfirm.setAttribute('onclick', 'App.confirmarAlteracaoStatus()');
+            btnConfirm.innerText = "💾 Salvar Novo Status";
+            btnConfirm.style.display = 'inline-flex';
+        }
     },
 
     selecionarOpcaoStatus: (card) => {
         document.querySelectorAll('.status-option-card').forEach(c => {
             c.style.borderColor = '#eee';
             c.style.background = 'white';
-            c.querySelector('span[style*="font-size: 32px"]').style.filter = 'grayscale(1)';
+            const emoji = c.querySelector('span[style*="font-size"]');
+            if (emoji) emoji.style.filter = 'grayscale(1)';
             c.querySelector('.selection-indicator').innerHTML = '';
             c.querySelector('.selection-indicator').style.borderColor = '#ccc';
             c.querySelector('.selection-indicator').style.background = 'white';
@@ -1623,13 +1763,16 @@ validarCadastroInst: async () => {
         const color = styleTextBold.style.color; 
 
         card.style.borderColor = color;
-        card.style.background = `${color}05`; 
-        card.querySelector('span[style*="font-size: 32px"]').style.filter = 'grayscale(0)'; 
+        card.style.background = 'rgba(59,130,246,0.04)';
+        const emoji = card.querySelector('span[style*="font-size"]');
+        if (emoji) emoji.style.filter = 'grayscale(0)';
         
         card.querySelector('.selection-indicator').innerHTML = `<div style="width: 12px; height: 12px; border-radius: 50%; background: ${color};"></div>`;
         card.querySelector('.selection-indicator').style.borderColor = color;
         
         document.getElementById('status-options-container').setAttribute('data-selecionado', status);
+        const boxPausa = document.getElementById('box-pausa-modal');
+        if (boxPausa) boxPausa.style.display = (status === 'Trancado') ? 'block' : 'none';
     },
 
     confirmarAlteracaoStatus: async () => {
@@ -1644,7 +1787,20 @@ validarCadastroInst: async () => {
         const novoStatus = containerStatus.getAttribute('data-selecionado');
 
         if (!novoStatus) return App.showToast("Selecione um status para prosseguir.", "warning");
-        if (novoStatus === statusOriginal) return App.showToast("O status selecionado é o mesmo que o atual.", "warning");
+        if (novoStatus === statusOriginal && novoStatus !== 'Trancado') {
+            return App.showToast("O status selecionado é o mesmo que o atual.", "warning");
+        }
+
+        let pausaInicio = '';
+        let pausaFim = '';
+        let diasPausa = 0;
+        if (novoStatus === 'Trancado') {
+            pausaInicio = document.getElementById('status-pausa-inicio')?.value || '';
+            pausaFim = document.getElementById('status-pausa-fim')?.value || '';
+            if (!pausaInicio || !pausaFim) return App.showToast("Informe início e retorno previsto da pausa.", "warning");
+            diasPausa = Math.round((new Date(`${pausaFim}T12:00:00`) - new Date(`${pausaInicio}T12:00:00`)) / (1000 * 60 * 60 * 24));
+            if (diasPausa < 1) return App.showToast("A data de retorno deve ser posterior ao início da pausa.", "warning");
+        }
 
         const btn = document.querySelector('.btn-confirm');
         const textOrig = btn ? btn.innerText : "Salvar";
@@ -1655,31 +1811,92 @@ validarCadastroInst: async () => {
             const aluno = await App.api(`/alunos/${id}`);
             if (!aluno || aluno.error) throw new Error("Erro ao buscar dados do aluno");
 
-            await App.api(`/alunos/${id}`, 'PUT', { ...aluno, status: novoStatus });
-            
-            App.showToast(`Sucesso! Aluno agora está como ${novoStatus}.`, "success");
+            const dadosAtualizados = {
+                ...aluno,
+                status: novoStatus,
+                pausaInicio: novoStatus === 'Trancado' ? pausaInicio : '',
+                pausaFim: novoStatus === 'Trancado' ? pausaFim : '',
+                pausaDias: novoStatus === 'Trancado' ? diasPausa : 0
+            };
+
+            await App.api(`/alunos/${id}`, 'PUT', dadosAtualizados);
+
+            let detalhesExtra = [];
+
+            // ⏸️ Deslocamento automático de parcelas pendentes e aulas futuras
+            if (novoStatus === 'Trancado' && diasPausa > 0) {
+                const deslocarParcelas = document.getElementById('chk-pausa-deslocar-parcelas')?.checked;
+                const deslocarAulas = document.getElementById('chk-pausa-deslocar-aulas')?.checked;
+
+                if (deslocarParcelas) {
+                    const finRes = await App.api('/financeiro');
+                    const listaFin = Array.isArray(finRes) ? finRes : [];
+                    const parcelasAlvo = listaFin.filter(f =>
+                        String(f.idAluno) === String(id) &&
+                        f.status === 'Pendente' &&
+                        (!f.idCarne || !String(f.idCarne).toUpperCase().includes('VENDA')) &&
+                        f.vencimento && f.vencimento >= pausaInicio
+                    );
+
+                    if (parcelasAlvo.length > 0) {
+                        await Promise.all(parcelasAlvo.map(f => {
+                            const dt = new Date(`${f.vencimento}T12:00:00`);
+                            dt.setDate(dt.getDate() + diasPausa);
+                            const novoVenc = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                            return App.api(`/financeiro/${f.id}`, 'PUT', { ...f, vencimento: novoVenc });
+                        }));
+                        detalhesExtra.push(`${parcelasAlvo.length} parcela(s) deslocada(s) +${diasPausa}d`);
+                    }
+                }
+
+                if (deslocarAulas) {
+                    const planosRes = await App.api(`/planejamentos?_t=${Date.now()}`);
+                    const listaPlanos = Array.isArray(planosRes) ? planosRes : [];
+                    const planoAtivo = listaPlanos.find(p => String(p.idAluno) === String(id) && p.status !== 'Arquivado');
+                    if (planoAtivo && Array.isArray(planoAtivo.aulas)) {
+                        let alterou = false;
+                        planoAtivo.aulas.forEach(a => {
+                            if (a.visto || !a.data) return;
+                            const pDt = a.data.includes('/') ? a.data.split('/') : a.data.split('-');
+                            if (pDt.length !== 3) return;
+                            const iso = pDt[0].length === 4 ? `${pDt[0]}-${pDt[1]}-${pDt[2]}` : `${pDt[2]}-${pDt[1].padStart(2, '0')}-${pDt[0].padStart(2, '0')}`;
+                            if (iso >= pausaInicio) {
+                                const dt = new Date(`${iso}T12:00:00`);
+                                dt.setDate(dt.getDate() + diasPausa);
+                                a.data = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+                                alterou = true;
+                            }
+                        });
+                        if (alterou) {
+                            await App.api(`/planejamentos/${planoAtivo.id}`, 'PUT', planoAtivo);
+                            detalhesExtra.push(`planejamento pausado +${diasPausa}d`);
+                        }
+                    }
+                }
+            }
+
+            if (typeof App.registrarLog === 'function') {
+                App.registrarLog('ALTERAÇÃO DE STATUS', `Aluno ${aluno.nome}: ${statusOriginal} → ${novoStatus}${detalhesExtra.length ? ` (${detalhesExtra.join(', ')})` : ''}`);
+            }
+
+            const sufixoMsg = detalhesExtra.length > 0 ? ` (${detalhesExtra.join(' • ')})` : '';
+            App.showToast(`Sucesso! Aluno agora está como ${novoStatus}${sufixoMsg}.`, "success");
             App.fecharModal();
             
             if (Array.isArray(App.cacheAlunos)) {
-                const index = App.cacheAlunos.findIndex(a => a.id === id);
-                if (index !== -1) App.cacheAlunos[index].status = novoStatus;
+                const index = App.cacheAlunos.findIndex(a => String(a.id) === String(id));
+                if (index !== -1) App.cacheAlunos[index] = dadosAtualizados;
             }
             if (Array.isArray(App.listaCache)) {
-                const index = App.listaCache.findIndex(a => a.id === id);
-                if (index !== -1) App.listaCache[index].status = novoStatus;
+                const index = App.listaCache.findIndex(a => String(a.id) === String(id));
+                if (index !== -1) App.listaCache[index] = dadosAtualizados;
             }
             
-            if(typeof App.filtrarTabelaReativa === 'function') {
-                App.filtrarTabelaReativa();
-            } else if(typeof App.renderizarLista === 'function') {
-                App.renderizarLista('aluno');
-            } else {
-                setTimeout(() => window.location.reload(), 500);
-            }
+            if(typeof App.filtrarTabelaReativa === 'function') App.filtrarTabelaReativa();
+            else if(typeof App.renderizarLista === 'function') App.renderizarLista('aluno');
 
-            App.verificarNotificacoes();
-            
-            if (document.getElementById('titulo-pagina') && document.getElementById('titulo-pagina').innerText === 'Visão Geral') {
+            if (typeof App.verificarNotificacoes === 'function') App.verificarNotificacoes(true);
+            if (document.getElementById('titulo-pagina') && document.getElementById('titulo-pagina').innerText === 'Dashboard') {
                 App.renderizarInicio();
             }
 
@@ -2680,7 +2897,8 @@ validarCadastroInst: async () => {
             const e=['escola','usuarios','alunos','turmas','cursos','financeiro','eventos','chamadas','avaliacoes','planejamentos']; 
             const d={}; for(const ep of e){const r=await App.api(`/${ep}`); d[ep]=r;} 
             const b=new Blob([JSON.stringify(d,null,2)],{type:"application/json"}); const a=document.createElement('a'); 
-            a.href=URL.createObjectURL(b); a.download=`backup_${new Date().toISOString().split('T')[0]}.json`; 
+            a.href=URL.createObjectURL(b); 
+            const dtB = new Date(); a.download=`backup_${dtB.getFullYear()}-${String(dtB.getMonth()+1).padStart(2,'0')}-${String(dtB.getDate()).padStart(2,'0')}.json`; 
             document.body.appendChild(a); a.click(); document.body.removeChild(a); 
         } catch(x){alert("Erro no backup.");} 
     },
