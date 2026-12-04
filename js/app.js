@@ -170,17 +170,17 @@ Object.assign(App, {
     // =========================================================
     // 🗺️ MOTOR DE ESTADO PROFUNDO (STATE HYDRATION PARA F5)
     // =========================================================
-    salvarEstadoNavegacao: (camada, valor) => {
+   salvarEstadoNavegacao: (camada, valor) => {
         if (!App.usuario) return;
-        let estadoAtual = JSON.parse(localStorage.getItem(App.getTenantKey('estado_navegacao'))) || {};
-        
-        if (camada === 'fundo') {
-            estadoAtual.fundo = valor; // Guarda se é uma 'tela' ou 'lista'
-        } else if (camada === 'modal') {
-            if (valor) estadoAtual.modal = valor; // Guarda o modal aberto
-            else delete estadoAtual.modal; // Apaga se for fechado
+        let estadoAtual = {};
+        try { estadoAtual = JSON.parse(localStorage.getItem(App.getTenantKey('estado_navegacao'))) || {}; } catch (e) {}
+
+        if (valor !== null && valor !== undefined) {
+            estadoAtual[camada] = valor;
+        } else {
+            delete estadoAtual[camada];
         }
-        
+
         localStorage.setItem(App.getTenantKey('estado_navegacao'), JSON.stringify(estadoAtual));
     },
 
