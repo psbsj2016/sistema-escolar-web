@@ -138,24 +138,34 @@ export const renderizarInicio = async (veioDoHistorico = false) => {
         App._dashWhatsMap = {};
 
         // =====================================================
-        // 💰 BLOCO FINANCEIRO (DATA LOCAL + RECEITA DIVIDIDA)
+        // 💰 BLOCO FINANCEIRO (RECEITAS, DESPESAS, LUCRO LÍQUIDO E ASSINANTES WORKSPACE)
         // =====================================================
         const formatarMoeda = (valor) => (parseFloat(valor) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const ehDespesaDash = (f) => String(f?.tipo || '').toLowerCase() === 'despesa';
+        const pagadoresIds = new Set(
+            todosAlunos.filter(a => !a.status || a.status === 'Ativo' || a.status === 'Assinante WorkSpace').map(a => String(a.id))
+        );
+        todosAlunos.forEach(a => { if (!mapaAlunos[String(a.id)]) mapaAlunos[String(a.id)] = a; });
 
-        const financasMes = listaFin.filter(f => normalizarDataIsoDash(f.vencimento).startsWith(`${anoAtualStr}-${mesAtualStr}`));
-        const totalRecebido = financasMes.filter(f => f.status === 'Pago').reduce((acc, cur) => acc + obterValorRecebidoDash(cur), 0);
-        const totalPendente = financasMes.filter(f => f.status !== 'Pago' && ativosIds.has(String(f.idAluno))).reduce((acc, cur) => acc + (parseFloat(cur.valor) || 0), 0);
+        const receitasMes = listaFin.filter(f => !ehDespesaDash(f) && normalizarDataIsoDash(f.vencimento).startsWith(`${anoAtualStr}-${mesAtualStr}`));
+        const despesasMes = listaFin.filter(f => ehDespesaDash(f) && normalizarDataIsoDash(f.vencimento).startsWith(`${anoAtualStr}-${mesAtualStr}`));
 
-        // ✅ Faturas que vencem HOJE não são marcadas como atrasadas (apenas estritamente < hojeLocal)
+        const totalRecebido = receitasMes.filter(f => f.status === 'Pago').reduce((acc, cur) => acc + obterValorRecebidoDash(cur), 0);
+        const totalPendente = receitasMes.filter(f => f.status !== 'Pago' && pagadoresIds.has(String(f.idAluno))).reduce((acc, cur) => acc + (parseFloat(cur.valor) || 0), 0);
+        const totalDespesasPagas = despesasMes.filter(f => f.status === 'Pago').reduce((acc, cur) => acc + obterValorRecebidoDash(cur), 0);
+        const lucroLiquidoMes = totalRecebido - totalDespesasPagas;
+
+        // ✅ Faturas que vencem HOJE não são marcadas como atrasadas (e despesas não entram aqui)
         const inadimplentesList = listaFin
-            .filter(f => f.status === 'Pendente' && normalizarDataIsoDash(f.vencimento) < hojeLocal && ativosIds.has(String(f.idAluno)))
+            .filter(f => !ehDespesaDash(f) && f.status === 'Pendente' && normalizarDataIsoDash(f.vencimento) < hojeLocal && pagadoresIds.has(String(f.idAluno)))
             .sort((a, b) => normalizarDataIsoDash(a.vencimento).localeCompare(normalizarDataIsoDash(b.vencimento)));
 
         // 📅 A vencer hoje ou nos próximos 7 dias
         const aVencerList = listaFin
             .filter(f => {
+                if (ehDespesaDash(f)) return false;
                 const iso = normalizarDataIsoDash(f.vencimento);
-                return f.status === 'Pendente' && iso >= hojeLocal && iso <= limite7Dias && ativosIds.has(String(f.idAluno));
+                return f.status === 'Pendente' && iso >= hojeLocal && iso <= limite7Dias && pagadoresIds.has(String(f.idAluno));
             })
             .sort((a, b) => normalizarDataIsoDash(a.vencimento).localeCompare(normalizarDataIsoDash(b.vencimento)));
 
@@ -366,7 +376,10 @@ export const renderizarInicio = async (veioDoHistorico = false) => {
                             <div class="stat-icon" style="font-size:24px;">💰</div>
                         </div>
                         <div style="height:140px; width:100%; display:flex; justify-content:center; align-items:center;"><canvas id="graficoFinanceiro"></canvas></div>
-                        <div style="text-align:center; font-size:11px; opacity:0.8; margin-top:10px; border-top:1px solid rgba(148,163,184,0.2); padding-top:5px;">Pendente no mês: <span style="color:#e74c3c; font-weight:bold;">R$ ${formatarMoeda(totalPendente)}</span></div>
+                        <div style="text-align:center; font-size:11px; opacity:0.85; margin-top:10px; border-top:1px solid rgba(148,163,184,0.2); padding-top:6px; line-height:1.5;">
+                            Pendente: <span style="color:#e74c3c; font-weight:bold;">R$ ${formatarMoeda(totalPendente)}</span> &nbsp;|&nbsp; Despesas: <span style="color:#dc2626; font-weight:bold;">R$ ${formatarMoeda(totalDespesasPagas)}</span><br>
+                            Lucro Líquido: <span style="color:${lucroLiquidoMes >= 0 ? '#15803d' : '#dc2626'}; font-weight:900;">R$ ${formatarMoeda(lucroLiquidoMes)}</span>
+                        </div>
                     </div>
 
                     <div class="stat-card stat-card-lista card-red" style="display:flex; flex-direction:column; align-items:stretch; padding:15px; height:100%;">

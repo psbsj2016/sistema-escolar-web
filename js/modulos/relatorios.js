@@ -60,7 +60,8 @@ const ROTULOS_FILTRO_FIN = {
     pagos: 'Somente Pagos',
     pendentes: 'Pendentes (Alunos Ativos)',
     inadimplentes: 'Inadimplentes (Vencidos • Ativos)',
-    excluidos: 'Inativos / Excluídos'
+    excluidos: 'Inativos / Excluídos',
+    despesas: 'Somente Despesas / Saídas'
 };
 
 const filtrarChamadasAtivasRel = (chamadas = [], idAluno, planejamentos = []) => {
@@ -217,6 +218,7 @@ App.renderizarSelecaoRelatorio = async () => {
             <option value="pendentes">⚠️ PENDENTES (Alunos ATIVOS com faturas em aberto)</option>
             <option value="inadimplentes">🚨 INADIMPLENTES (Alunos ATIVOS com faturas ATRASADAS)</option>
             <option value="excluidos">🗑️ INATIVOS/EXCLUÍDOS (Faturas de alunos que já não estudam)</option>
+            <option value="despesas">📉 DESPESAS (Contas a pagar e saídas da escola)</option>
         `;
 
         const formHTML = `
@@ -279,6 +281,10 @@ App.gerarRelatorioAnual = async () => {
         let dados = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(ano));
         
         dados = dados.filter(f => {
+            const ehDesp = String(f.tipo || '').toLowerCase() === 'despesa';
+            if (filtroSelecionado === 'despesas') return ehDesp;
+            if (ehDesp) return false;
+
             let statusAluno = 'desconhecido'; 
             if (f.idAluno && mapaStatusId[String(f.idAluno)]) {
                 statusAluno = mapaStatusId[String(f.idAluno)];
@@ -286,7 +292,7 @@ App.gerarRelatorioAnual = async () => {
                 statusAluno = mapaStatusNome[f.alunoNome.toLowerCase().trim()];
             }
 
-            const isAtivo = statusAluno === 'ativo';
+            const isAtivo = statusAluno === 'ativo' || statusAluno === 'assinante workspace';
             const isPago = f.status === 'Pago';
             const isoVenc = normalizarDataIsoRel(f.vencimento);
             const isAtrasado = !isPago && Boolean(isoVenc) && isoVenc < hojeLocal;
@@ -392,7 +398,11 @@ App.gerarRelatorioMensal = async () => {
         const hojeLocal = obterDataHojeLocalRel();
         let dados = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(`${ano}-${mesPad}`));
 
-        dados = dados.filter(f => {
+       dados = dados.filter(f => {
+            const ehDesp = String(f.tipo || '').toLowerCase() === 'despesa';
+            if (filtroSelecionado === 'despesas') return ehDesp;
+            if (ehDesp) return false;
+
             let statusAluno = 'desconhecido'; 
             if (f.idAluno && mapaStatusId[String(f.idAluno)]) {
                 statusAluno = mapaStatusId[String(f.idAluno)];
@@ -400,7 +410,7 @@ App.gerarRelatorioMensal = async () => {
                 statusAluno = mapaStatusNome[f.alunoNome.toLowerCase().trim()];
             }
 
-            const isAtivo = statusAluno === 'ativo';
+            const isAtivo = statusAluno === 'ativo' || statusAluno === 'assinante workspace';
             const isPago = f.status === 'Pago';
             const isoVenc = normalizarDataIsoRel(f.vencimento);
             const isAtrasado = !isPago && Boolean(isoVenc) && isoVenc < hojeLocal;
@@ -597,17 +607,26 @@ App.gerarDossie = async () => {
         };
 
         // ==========================================
-        // 💰 1. PILAR FINANCEIRO (SEPARANDO A VENCER VS INADIMPLÊNCIA REAL)
+        // 💰 1. PILAR FINANCEIRO (RECEITAS, DESPESAS, LUCRO LÍQUIDO E INADIMPLÊNCIA REAL)
         // ==========================================
-        const finAno = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(ano) && (!f.tipo || f.tipo === 'Receita'));
+        const ehDespDossie = (f) => String(f?.tipo || '').toLowerCase() === 'despesa';
+        const finAno = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(ano) && !ehDespDossie(f));
+        const despAno = financeiro.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(ano) && ehDespDossie(f));
+
         const prevAno = finAno.filter(f => !ehVendaRel(f) && isAlunoAtivo(f)).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
         const entradaAno = finAno.filter(f => f.status === 'Pago').reduce((a, c) => a + obterValorRecebidoRel(c), 0);
+        const despesasPagasAno = despAno.filter(f => f.status === 'Pago').reduce((a, c) => a + obterValorRecebidoRel(c), 0);
+        const lucroLiquidoAno = entradaAno - despesasPagasAno;
         const aVencerAno = finAno.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) >= hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
         const inadAno = finAno.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) < hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
 
         const finMes = finAno.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(`${ano}-${mesPad}`));
+        const despMes = despAno.filter(f => normalizarDataIsoRel(f.vencimento).startsWith(`${ano}-${mesPad}`));
+
         const prevMes = finMes.filter(f => !ehVendaRel(f) && isAlunoAtivo(f)).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
         const entradaMes = finMes.filter(f => f.status === 'Pago').reduce((a, c) => a + obterValorRecebidoRel(c), 0);
+        const despesasPagasMes = despMes.filter(f => f.status === 'Pago').reduce((a, c) => a + obterValorRecebidoRel(c), 0);
+        const lucroLiquidoMes = entradaMes - despesasPagasMes;
         const aVencerMes = finMes.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) >= hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
         const inadMes = finMes.filter(f => f.status !== 'Pago' && isAlunoAtivo(f) && normalizarDataIsoRel(f.vencimento) < hojeLocal).reduce((a, c) => a + (parseFloat(c.valor) || 0), 0);
 
@@ -778,6 +797,14 @@ App.gerarDossie = async () => {
                             <span style="font-size:10px; font-weight:bold; color:#475569;">Inadimplência Real (Vencidos):</span>
                             <span style="font-size:12px; font-weight:900; color:#dc2626;">${fmt(inadAno)}</span>
                         </div>
+                        <div style="display:flex; justify-content:space-between; padding:4px 0; border-top:1px dashed #cbd5e1;">
+                            <span style="font-size:10px; font-weight:bold; color:#475569;">Despesas Pagas (${ano}):</span>
+                            <span style="font-size:12px; font-weight:900; color:#dc2626;">- ${fmt(despesasPagasAno)}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; padding:5px 0 0 0; border-top:2px solid #cbd5e1;">
+                            <span style="font-size:10.5px; font-weight:900; color:#0f172a;">LUCRO LÍQUIDO REAL:</span>
+                            <span style="font-size:13px; font-weight:900; color:${lucroLiquidoAno >= 0 ? '#15803d' : '#dc2626'};">${fmt(lucroLiquidoAno)}</span>
+                        </div>
                     </div>
                     <div class="box-card" style="background:#f0fdf4; border-color:#bbf7d0;">
                         <h3 class="box-tit" style="color:#166534; border-color:#bbf7d0;">📈 Visão Mensal (${nomeMes})</h3>
@@ -796,6 +823,14 @@ App.gerarDossie = async () => {
                         <div style="display:flex; justify-content:space-between; padding:4px 0;">
                             <span style="font-size:10px; font-weight:bold; color:#166534;">Inadimplência Real (Vencidos):</span>
                             <span style="font-size:12px; font-weight:900; color:#dc2626;">${fmt(inadMes)}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; padding:4px 0; border-top:1px dashed #86efac;">
+                            <span style="font-size:10px; font-weight:bold; color:#166534;">Despesas Pagas (${nomeMes}):</span>
+                            <span style="font-size:12px; font-weight:900; color:#dc2626;">- ${fmt(despesasPagasMes)}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; padding:5px 0 0 0; border-top:2px solid #86efac;">
+                            <span style="font-size:10.5px; font-weight:900; color:#166534;">LUCRO LÍQUIDO REAL:</span>
+                            <span style="font-size:13px; font-weight:900; color:${lucroLiquidoMes >= 0 ? '#15803d' : '#dc2626'};">${fmt(lucroLiquidoMes)}</span>
                         </div>
                     </div>
                 </div>
