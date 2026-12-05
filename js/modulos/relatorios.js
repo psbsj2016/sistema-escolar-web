@@ -2434,29 +2434,83 @@ App.ativarDragAndDrop = (elemento) => {
     };
 };
 
+// 🔐 GERADOR DE CÓDIGO ÚNICO E IMAGEM QR CODE EM ALTA DEFINIÇÃO (CAPTURA 100% NO PDF)
+App.gerarCodigoCertificado = () => {
+    const ano = new Date().getFullYear();
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let rand = '';
+    for (let i = 0; i < 6; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+    return `CERT-${ano}-${rand}`;
+};
+
+App.gerarDataUrlQrCert = (texto, tamanho = 110) => {
+    try {
+        if (typeof QRCode !== 'undefined') {
+            const tmp = document.createElement('div');
+            tmp.style.cssText = 'position:fixed; left:-9999px; top:-9999px;';
+            document.body.appendChild(tmp);
+            new QRCode(tmp, {
+                text: texto,
+                width: tamanho,
+                height: tamanho,
+                colorDark: '#0f172a',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : 0
+            });
+            const canvas = tmp.querySelector('canvas');
+            const dataUrl = canvas ? canvas.toDataURL('image/png') : (tmp.querySelector('img')?.src || '');
+            tmp.remove();
+            if (dataUrl) return dataUrl;
+        }
+    } catch (e) {}
+    return '';
+};
+
 App.atualizarVisibilidadeControlesLogoCert = () => {
     const barra = document.getElementById('cert-logo-controls');
     const content = document.getElementById('cert-preview-content');
     if (!barra || !content) return;
     const temLogo = content.querySelectorAll('.cert-logo-drag').length > 0;
-    barra.style.display = temLogo ? 'flex' : 'none';
+    const temQr = content.querySelectorAll('.cert-qr-drag').length > 0;
+    barra.style.display = (temLogo || temQr) ? 'flex' : 'none';
 };
 
 App.ajustarLogoCertificado = (acao) => {
     const content = document.getElementById('cert-preview-content');
     if (!content) return;
     const logos = content.querySelectorAll('.cert-logo-drag');
+    const qrs = content.querySelectorAll('.cert-qr-drag');
+
+    if (acao === 'remover_qr') {
+        qrs.forEach(q => q.remove());
+        App.atualizarVisibilidadeControlesLogoCert();
+        App.salvarRascunhoCertificado();
+        return;
+    }
+
     const alvo = (App._logoCertSelecionada && content.contains(App._logoCertSelecionada))
         ? App._logoCertSelecionada
-        : logos[logos.length - 1];
+        : (logos[logos.length - 1] || qrs[qrs.length - 1]);
 
-    if (!alvo) return App.showToast("Insira uma logo primeiro.", "info");
+    if (!alvo) return App.showToast("Insira uma logo ou Selo QR Code primeiro.", "info");
 
     if (acao === 'remover') {
         alvo.remove();
         App._logoCertSelecionada = null;
         App.atualizarVisibilidadeControlesLogoCert();
         App.salvarRascunhoCertificado();
+        return;
+    }
+
+    if (alvo.classList.contains('cert-qr-drag')) {
+        const imgQr = alvo.querySelector('.cert-qr-img');
+        if (imgQr) {
+            const atual = parseInt(imgQr.style.width || '82', 10) || 82;
+            const novo = acao === 'maior' ? Math.min(140, atual + 10) : Math.max(52, atual - 10);
+            imgQr.style.width = `${novo}px`;
+            imgQr.style.height = `${novo}px`;
+            App.salvarRascunhoCertificado();
+        }
         return;
     }
 
@@ -2475,6 +2529,45 @@ App.ajustarLogoCertificado = (acao) => {
     App.salvarRascunhoCertificado();
 };
 
+// 🔐 INSERIR SELO QR CODE DE AUTENTICIDADE ARRASTÁVEL DENTRO DA ARTE
+App.inserirQrAutenticidadeCertificado = () => {
+    const content = document.getElementById('cert-preview-content');
+    if (!content) return;
+
+    const raizArte = content.firstElementChild || content;
+    if (getComputedStyle(raizArte).position === 'static') raizArte.style.position = 'relative';
+
+    // Remove selo anterior se já existir para não duplicar
+    raizArte.querySelectorAll('.cert-qr-drag').forEach(el => el.remove());
+
+    const codigo = App.gerarCodigoCertificado();
+    const urlValidacao = `${window.location.origin}/validar-certificado.html?codigo=${encodeURIComponent(codigo)}`;
+    const qrDataUrl = App.gerarDataUrlQrCert(urlValidacao, 140);
+
+    const seloBox = document.createElement('div');
+    seloBox.className = 'cert-qr-drag';
+    seloBox.setAttribute('data-cert-codigo', codigo);
+    seloBox.contentEditable = 'false';
+    seloBox.style.cssText = 'position:absolute; top:632px; left:958px; z-index:110; cursor:move; background:#ffffff; border:2px solid #d4af37; border-radius:8px; padding:7px 8px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.2); user-select:none; font-family:Arial, sans-serif;';
+    seloBox.title = 'Arraste para posicionar o Selo de Autenticidade em qualquer lugar do certificado.';
+
+    seloBox.innerHTML = `
+        <div style="font-size:7.5px; font-weight:900; color:#0f172a; letter-spacing:0.6px; margin-bottom:4px; text-transform:uppercase;">AUTENTICIDADE</div>
+        ${qrDataUrl
+            ? `<img class="cert-qr-img" src="${qrDataUrl}" style="width:82px; height:82px; display:block; margin:0 auto;">`
+            : `<div style="width:82px; height:82px; display:flex; align-items:center; justify-content:center; background:#f8fafc; border:1px dashed #94a3b8; font-size:9px; color:#475569; margin:0 auto;">QR CODE</div>`}
+        <div class="cert-live-codigo" style="font-size:8.5px; font-weight:800; color:#1d4ed8; font-family:monospace; margin-top:4px; letter-spacing:0.4px;">${codigo}</div>
+        <div style="font-size:6.5px; color:#64748b; margin-top:1px;">Verifique pelo QR Code</div>
+    `;
+
+    raizArte.appendChild(seloBox);
+    App._logoCertSelecionada = seloBox;
+    App.ativarDragAndDrop(seloBox);
+    App.atualizarVisibilidadeControlesLogoCert();
+    App.salvarRascunhoCertificado();
+    App.showToast(`🔐 Selo QR Code inserido (${codigo})! Arraste para ajustar a posição.`, "success");
+};
+
 // 5. Inserção de Logo DENTRO da arte do certificado (garante captura 100% no PDF)
 App.inserirLogoCertificado = async () => {
     try {
@@ -2484,11 +2577,8 @@ App.inserirLogoCertificado = async () => {
         const content = document.getElementById('cert-preview-content');
         if (!content) return;
 
-        // ✅ Insere dentro do elemento raiz da arte para que o html2canvas sempre capture no PDF
         const raizArte = content.firstElementChild || content;
-        if (getComputedStyle(raizArte).position === 'static') {
-            raizArte.style.position = 'relative';
-        }
+        if (getComputedStyle(raizArte).position === 'static') raizArte.style.position = 'relative';
 
         const imgNode = document.createElement('img');
         imgNode.src = escola.foto;
@@ -2527,7 +2617,7 @@ App.toggleEdicaoCertificado = () => {
         btn.innerHTML = "✅ FINALIZAR EDIÇÃO";
         btn.style.background = "#27ae60";
         content.querySelectorAll('.cert-logo-drag').forEach(l => l.style.borderColor = 'rgba(46, 204, 113, 0.5)');
-        App.showToast("Modo Edição! Altere o texto ou arraste a logo.", "info");
+        App.showToast("Modo Edição! Altere o texto ou arraste a logo/QR Code.", "info");
     }
 };
 
@@ -2602,7 +2692,7 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
         modal.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.9); z-index:9999; display:flex; flex-direction:column; align-items:center; padding:15px; box-sizing:border-box; backdrop-filter:blur(8px); opacity:0; transition: opacity 0.3s; overflow:hidden;';
 
         const btnArrowStyle = "background: rgba(0,0,0,0.65); color: #ffffff; border: 2px solid rgba(255,255,255,0.9); border-radius: 50%; width: 50px; height: 50px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; outline:none; flex-shrink:0; z-index:1000; box-shadow: 0 4px 15px rgba(0,0,0,0.6); backdrop-filter: blur(4px);";
-        const btnToolbarStyle = "flex: 1; min-width:130px; padding: 11px; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; border: none; font-size: 12px; text-align:center; transition: 0.3s;";
+        const btnToolbarStyle = "flex: 1; min-width:120px; padding: 11px 8px; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; border: none; font-size: 11.5px; text-align:center; transition: 0.3s;";
 
         modal.innerHTML = `
             <style>
@@ -2632,18 +2722,19 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
             </div>
 
             <div id="cert-logo-controls" style="display:none; flex-shrink:0; background:#f8fafc; padding:8px 14px; border-radius:8px; width:100%; max-width:1200px; box-sizing:border-box; margin-top:10px; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; border:1px solid #cbd5e1;">
-                <span style="font-size:12px; font-weight:700; color:#334155;">🖼️ Controles da Logo:</span>
+                <span style="font-size:12px; font-weight:700; color:#334155;">🎛️ Ajustar Item Selecionado (Logo / QR):</span>
                 <button type="button" onclick="App.ajustarLogoCertificado('menor')" style="padding:5px 12px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">➖ Diminuir</button>
                 <button type="button" onclick="App.ajustarLogoCertificado('maior')" style="padding:5px 12px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">➕ Aumentar</button>
-                <button type="button" onclick="App.ajustarLogoCertificado('fundo')" style="padding:5px 12px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🎨 Transparência</button>
-                <button type="button" onclick="App.ajustarLogoCertificado('remover')" style="padding:5px 12px; border:none; background:#dc2626; color:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🗑️ Remover Logo</button>
+                <button type="button" onclick="App.ajustarLogoCertificado('fundo')" style="padding:5px 12px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🎨 Transparência Logo</button>
+                <button type="button" onclick="App.ajustarLogoCertificado('remover')" style="padding:5px 12px; border:none; background:#dc2626; color:#fff; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🗑️ Remover Selecionado</button>
             </div>
 
-            <div class="cert-toolbar-mobile" style="flex-shrink: 0; background: white; padding: 12px 15px; border-radius: 8px; width: 100%; max-width: 1200px; display: flex; gap: 10px; box-sizing: border-box; margin-top: 10px;">
-                <button onclick="App.restaurarRascunhoCertificado()" style="${btnToolbarStyle} background: #8e44ad; box-shadow: 0 4px 10px rgba(142, 68, 173, 0.3);" title="Recupera o último certificado editado">💾 RESTAURAR</button>
-                <button onclick="App.inserirLogoCertificado()" style="${btnToolbarStyle} background: #3498db; box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);">🖼️ INSERIR LOGO</button>
-                <button id="btn-edit-cert" onclick="App.toggleEdicaoCertificado()" style="${btnToolbarStyle} background: #f39c12; box-shadow: 0 4px 10px rgba(243, 156, 18, 0.3);">✏️ EDITAR TEXTO</button>
-                <button onclick="App.gerarPdfAltaResolucao()" style="${btnToolbarStyle} background: #27ae60; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.3);">📥 BAIXAR PDF</button>
+            <div class="cert-toolbar-mobile" style="flex-shrink: 0; background: white; padding: 12px 15px; border-radius: 8px; width: 100%; max-width: 1200px; display: flex; gap: 8px; box-sizing: border-box; margin-top: 10px;">
+                <button onclick="App.restaurarRascunhoCertificado()" style="${btnToolbarStyle} background: #8e44ad;" title="Recupera o último certificado editado">💾 RESTAURAR</button>
+                <button onclick="App.inserirLogoCertificado()" style="${btnToolbarStyle} background: #3498db;">🖼️ INSERIR LOGO</button>
+                <button onclick="App.inserirQrAutenticidadeCertificado()" style="${btnToolbarStyle} background: #0f766e;" title="Adiciona Selo QR Code verificável de autenticidade">🔐 SELO QR CODE</button>
+                <button id="btn-edit-cert" onclick="App.toggleEdicaoCertificado()" style="${btnToolbarStyle} background: #f39c12;">✏️ EDITAR TEXTO</button>
+                <button onclick="App.gerarPdfAltaResolucao()" style="${btnToolbarStyle} background: #27ae60;">📥 BAIXAR PDF</button>
             </div>
         `;
 
@@ -2657,7 +2748,7 @@ App.abrirPreviewCertificado = async (isUpdate = false) => {
 };
 
 // -------------------------------------------------------------------------
-// 🖨️ MOTOR INVISÍVEL: GERAÇÃO DE PDF COM TEXTO EDITADO E LOGOS PRESERVADAS
+// 🖨️ MOTOR INVISÍVEL: GERAÇÃO DE PDF + REGISTRO DO CÓDIGO QR DE AUTENTICIDADE
 // -------------------------------------------------------------------------
 App.gerarPdfAltaResolucao = async () => {
     const content = document.getElementById('cert-preview-content');
@@ -2665,6 +2756,10 @@ App.gerarPdfAltaResolucao = async () => {
 
     const idAluno = document.getElementById('cert-aluno').value;
     const nomeTurmaLote = document.getElementById('cert-turma').value;
+    const modelo = document.getElementById('cert-modelo')?.value || 'padrao';
+    const cargaHoraria = document.getElementById('cert-carga')?.value || '40';
+    const dataInicio = document.getElementById('cert-data-inicio')?.value || '';
+    const dataFim = document.getElementById('cert-data-fim')?.value || obterDataHojeLocalRel();
 
     App.showToast("A processar Motor Gráfico. Por favor, aguarde... ⏳", "info");
     document.body.style.cursor = 'wait';
@@ -2672,8 +2767,12 @@ App.gerarPdfAltaResolucao = async () => {
     try {
         if (!window.jspdf || !window.html2canvas) throw new Error("Bibliotecas essenciais em falta.");
 
-        const alunosRes = await App.api('/alunos');
+        const [alunosRes, escolaRes] = await Promise.all([
+            App.api('/alunos'),
+            App.api('/escola').catch(() => ({}))
+        ]);
         const alunosLista = Array.isArray(alunosRes) ? alunosRes : [];
+        const escola = (escolaRes && !escolaRes.error) ? escolaRes : {};
 
         let alunosParaEmitir = [];
         if (nomeTurmaLote) {
@@ -2689,7 +2788,6 @@ App.gerarPdfAltaResolucao = async () => {
         }
 
         const templateBaseEditado = content.innerHTML;
-
         let studio = document.getElementById('pdf-photo-studio');
         if (!studio) {
             studio = document.createElement('div');
@@ -2700,12 +2798,12 @@ App.gerarPdfAltaResolucao = async () => {
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const certificadosGerados = [];
 
         for (let i = 0; i < alunosParaEmitir.length; i++) {
             const aluno = alunosParaEmitir[i];
             studio.innerHTML = templateBaseEditado;
 
-            // Remove bordas tracejadas de edição das logos antes da foto final
             studio.querySelectorAll('.cert-logo-drag').forEach(l => {
                 l.style.borderColor = 'transparent';
                 l.style.outline = 'none';
@@ -2717,6 +2815,41 @@ App.gerarPdfAltaResolucao = async () => {
             if (elNome) elNome.innerHTML = App.escapeHTML(aluno.nome);
             if (elCpf) elCpf.innerHTML = App.escapeHTML(aluno.cpf || '___________');
             if (elCursoSub) elCursoSub.innerHTML = `DO CURSO DE ${App.escapeHTML((aluno.curso || 'FORMAÇÃO').toUpperCase())}`;
+
+            // 🔐 Se houver Selo QR Code, garante código único para cada aluno (inclusive em Lote)
+            const seloQr = studio.querySelector('.cert-qr-drag');
+            let codigoFinal = '';
+            if (seloQr) {
+                codigoFinal = (i === 0 && alunosParaEmitir.length === 1 && seloQr.getAttribute('data-cert-codigo'))
+                    ? seloQr.getAttribute('data-cert-codigo')
+                    : App.gerarCodigoCertificado();
+                seloQr.setAttribute('data-cert-codigo', codigoFinal);
+
+                const elCod = seloQr.querySelector('.cert-live-codigo');
+                if (elCod) elCod.innerText = codigoFinal;
+
+                const imgQr = seloQr.querySelector('.cert-qr-img');
+                if (imgQr && (i > 0 || alunosParaEmitir.length > 1)) {
+                    const urlVal = `${window.location.origin}/validar-certificado.html?codigo=${encodeURIComponent(codigoFinal)}`;
+                    const novaDataUrl = App.gerarDataUrlQrCert(urlVal, 140);
+                    if (novaDataUrl) imgQr.src = novaDataUrl;
+                }
+
+                certificadosGerados.push({
+                    codigo: codigoFinal,
+                    idAluno: aluno.id,
+                    nomeAluno: aluno.nome,
+                    cpfAluno: aluno.cpf || '',
+                    curso: aluno.curso || 'Formação',
+                    cargaHoraria: String(cargaHoraria),
+                    dataInicio: dataInicio ? formatarDataBrRel(dataInicio) : '-',
+                    dataFim: dataFim ? formatarDataBrRel(dataFim) : new Date().toLocaleDateString('pt-BR'),
+                    modelo,
+                    escolaNome: escola.nome || '',
+                    escolaCnpj: escola.cnpj || '',
+                    dataEmissao: new Date().toISOString()
+                });
+            }
 
             await new Promise(resolve => setTimeout(resolve, 450));
 
@@ -2730,12 +2863,22 @@ App.gerarPdfAltaResolucao = async () => {
             if (alunosParaEmitir.length > 5) App.showToast(`Processando Arte ${i+1}/${alunosParaEmitir.length}...`, "info");
         }
 
+        // 💾 Registra silenciosamente os certificados emitidos para validação pública (Etapa 4 no backend)
+        if (certificadosGerados.length > 0) {
+            try {
+                const chaveHist = App.getTenantKey ? App.getTenantKey('certificados_emitidos_local') : 'certificados_emitidos_local';
+                const hist = JSON.parse(localStorage.getItem(chaveHist)) || [];
+                localStorage.setItem(chaveHist, JSON.stringify([...certificadosGerados, ...hist].slice(0, 100)));
+                await Promise.all(certificadosGerados.map(cert => App.api('/certificados', 'POST', cert, true).catch(() => null)));
+            } catch (e) {}
+        }
+
         const nomeArquivo = alunosParaEmitir.length > 1
             ? `Certificados_Lote_${nomeTurmaLote.replace(/\s+/g, '_')}.pdf`
             : `Certificado_${(alunosParaEmitir[0].nome || 'Aluno').replace(/\s+/g, '_')}.pdf`;
         doc.save(nomeArquivo);
         
-        App.showToast("✅ Ficheiro PDF gerado com Sucesso Máximo!", "success");
+        App.showToast(`✅ PDF gerado com sucesso${certificadosGerados.length > 0 ? ` (${certificadosGerados.length} selo(s) QR emitido(s))` : ''}!`, "success");
 
         const modal = document.getElementById('modal-preview-cert');
         if(modal) { modal.style.opacity = '0'; setTimeout(() => modal.style.display = 'none', 300); }

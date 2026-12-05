@@ -81,6 +81,51 @@ const obterRegrasAvaliacao = (escolaObj = null) => {
     return { media, max, regime };
 };
 
+// 📅 EXTRAI CONJUNTO DE FERIADOS (ISO YYYY-MM-DD) DO CALENDÁRIO
+const extrairFeriadosIso = (eventos = []) => {
+    const set = new Set();
+    (Array.isArray(eventos) ? eventos : []).forEach(ev => {
+        if (ev && String(ev.tipo || '').toLowerCase() === 'feriado') {
+            const iso = normalizarDataParaISO(ev.data);
+            if (iso) set.add(iso);
+        }
+    });
+    return set;
+};
+
+const formatarDateParaIsoLocal = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+
+// ⏭️ AVANÇA PARA O PRÓXIMO DIA DE AULA PULANDO AUTOMATICAMENTE FERIADOS
+const avancarParaProximoDiaLetivo = (dataObj, diasPermitidos, feriadosSet = new Set()) => {
+    const diasValidos = (Array.isArray(diasPermitidos) && diasPermitidos.length > 0) ? diasPermitidos : [1, 2, 3, 4, 5];
+    let puladosFeriado = 0;
+    let guarda = 0;
+    while (guarda < 400) {
+        guarda++;
+        const iso = formatarDateParaIsoLocal(dataObj);
+        const ehDiaAula = diasValidos.includes(dataObj.getDay());
+        if (ehDiaAula && feriadosSet.has(iso)) {
+            puladosFeriado++;
+            dataObj.setDate(dataObj.getDate() + 1);
+            continue;
+        }
+        if (ehDiaAula) break;
+        dataObj.setDate(dataObj.getDate() + 1);
+    }
+    return puladosFeriado;
+};
+
+// 💬 FORMATA TELEFONE RESPEITANDO NÚMEROS INTERNACIONAIS (+DDI)
+const formatarFoneWhatsPed = (telefone) => {
+    const bruto = String(telefone || '').trim();
+    let num = bruto.replace(/\D/g, '');
+    if (num.length < 8) return '';
+    if (!bruto.startsWith('+') && (num.length === 10 || num.length === 11)) {
+        num = '55' + num;
+    }
+    return num;
+};
+
 // 🔎 FILTRA TODAS AS CHAMADAS DO PLANO ATIVO (Inclui histórico antigo/ano passado e exclui apenas planos arquivados)
 const filtrarChamadasDoPlanoAtual = (chamadas = [], idAluno, planosArquivados = []) => {
     const todasDoAluno = (Array.isArray(chamadas) ? chamadas : [])
@@ -103,23 +148,26 @@ const filtrarChamadasDoPlanoAtual = (chamadas = [], idAluno, planosArquivados = 
     });
 };
 
-// 🔄 SINCRONIZA PLANEJAMENTOS ATIVOS COM AS CHAMADAS REAIS DO BANCO
+// 🔄 SINCRONIZA PLANEJAMENTOS ATIVOS COM CHAMADAS REAIS + FERIADOS DO CALENDÁRIO
 const sincronizarPlanosComChamadasReais = async (idsAlunos = []) => {
     const listaIds = [...new Set((idsAlunos || []).map(String).filter(Boolean))];
     if (listaIds.length === 0) return;
     try {
-        const [chamadasAtuais, planosAtuais] = await Promise.all([
+        const [chamadasAtuais, planosAtuais, eventosAtuais] = await Promise.all([
             App.api(`/chamadas?_t=${Date.now()}`),
-            App.api(`/planejamentos?_t=${Date.now()}`)
+            App.api(`/planejamentos?_t=${Date.now()}`),
+            App.api(`/eventos?_t=${Date.now()}`).catch(() => [])
         ]);
         const listaChamadas = Array.isArray(chamadasAtuais) ? chamadasAtuais : [];
         const listaPlanos = Array.isArray(planosAtuais) ? planosAtuais : [];
+        const listaEventos = Array.isArray(eventosAtuais) ? eventosAtuais : [];
+        App._eventosFeriadosCache = listaEventos;
         const promessas = [];
 
         listaIds.forEach(idAluno => {
             let plano = listaPlanos.find(p => String(p.idAluno) === idAluno && p.status !== 'Arquivado');
             if (plano && typeof App.processarAutoAjustePlano === 'function') {
-                plano = App.processarAutoAjustePlano(plano, listaChamadas, listaPlanos);
+                plano = App.processarAutoAjustePlano(plano, listaChamadas, listaPlanos, listaEventos);
                 promessas.push(App.api(`/planejamentos/${plano.id}`, 'PUT', plano));
             }
         });
@@ -256,18 +304,23 @@ App.renderizarPlanejamentoPro = () => {
 App.renderizarNovoPlanejamento = async () => {
     const div = document.getElementById('app-content'); div.innerHTML = 'Carregando...';
     try {
-        const [alunos, turmas, cursos] = await Promise.all([
+        const [alunos, turmas, cursos, eventos] = await Promise.all([
             App.api('/alunos'),
             App.api('/turmas'),
-            App.api('/cursos')
+            App.api('/cursos'),
+            App.api('/eventos').catch(() => [])
         ]);
         const alunosAtivos = (Array.isArray(alunos) ? alunos : []).filter(a => !a.status || a.status === 'Ativo');
+        const listaEventos = Array.isArray(eventos) ? eventos : [];
+        App._eventosFeriadosCache = listaEventos;
         App._planCache = {
             alunos: alunosAtivos,
             turmas: Array.isArray(turmas) ? turmas : [],
-            cursos: Array.isArray(cursos) ? cursos : []
+            cursos: Array.isArray(cursos) ? cursos : [],
+            eventos: listaEventos
         };
 
+        const qtdFeriadosAgenda = extrairFeriadosIso(listaEventos).size;
         const opAlunos = `<option value="">-- Selecione --</option>` + alunosAtivos.map(a => `<option value="${a.id}" data-curso="${App.escapeHTML(a.curso || 'Geral')}">${App.escapeHTML(a.nome)}</option>`).join('');
         const hojeLocal = obterDataHojeLocal();
         
@@ -288,8 +341,18 @@ App.renderizarNovoPlanejamento = async () => {
                     ${col('Duração:', 'plan-duracao', 'time', '01:00')}
                 </div>
                 <label style="font-size:12px; font-weight:bold; color:#666; display:block; margin-bottom:8px;">Dias da Semana:</label>
-                <div style="display:flex; gap:10px; flex-wrap:wrap; background:white; padding:10px; border:1px solid #ddd; border-radius:5px;">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; background:white; padding:10px; border:1px solid #ddd; border-radius:5px; margin-bottom:14px;">
                     ${['Seg','Ter','Qua','Qui','Sex','Sáb'].map((dia, i) => `<label style="cursor:pointer;"><input type="checkbox" class="plan-dia" value="${i+1}"> ${dia}</label>`).join('')}
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px; padding:12px; font-size:12.5px; color:#334155;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="checkbox" id="plan-pular-feriados" checked style="width:16px; height:16px;">
+                        <span>📅 <b>Pular Feriados do Calendário automaticamente</b> <span style="color:#64748b;">(${qtdFeriadosAgenda} feriado(s) cadastrado(s) na agenda)</span></span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="checkbox" id="plan-usar-ementa" checked style="width:16px; height:16px;">
+                        <span>📚 <b>Preencher automaticamente com a Ementa Padrão do Curso</b> <span id="plan-ementa-status" style="color:#64748b;">(se cadastrada no curso)</span></span>
+                    </label>
                 </div>
             </div>
             <button onclick="App.gerarGridEditavel()" style="width:100%; margin-top:20px; padding:15px; background:#3498db; color:white; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">CRIAR TABELA</button>
@@ -300,8 +363,10 @@ App.renderizarNovoPlanejamento = async () => {
 
 App.preencherSugestaoPlanejamento = (idAluno) => {
     const infoBox = document.getElementById('plan-sugestao-info');
+    const ementaStatus = document.getElementById('plan-ementa-status');
     if (!idAluno || !App._planCache) {
         if (infoBox) infoBox.style.display = 'none';
+        if (ementaStatus) ementaStatus.innerText = '(se cadastrada no curso)';
         return;
     }
 
@@ -317,7 +382,6 @@ App.preencherSugestaoPlanejamento = (idAluno) => {
 
     const detalhes = [];
 
-    // 1. Marca automaticamente os dias da semana pela Turma
     let qtdDiasMarcados = 0;
     if (turma && turma.dia) {
         const diaNorm = norm(turma.dia);
@@ -338,7 +402,6 @@ App.preencherSugestaoPlanejamento = (idAluno) => {
         if (qtdDiasMarcados > 0) detalhes.push(`📅 Dias da turma <b>${App.escapeHTML(turma.nome)}</b> marcados`);
     }
 
-    // 2. Extrai o horário inicial da Turma (ex: "14:00 às 15:00" -> "14:00")
     if (turma && turma.horario) {
         const matchHora = String(turma.horario).match(/(\d{1,2}):(\d{2})/);
         if (matchHora) {
@@ -349,7 +412,6 @@ App.preencherSugestaoPlanejamento = (idAluno) => {
         }
     }
 
-    // 3. Sugere a quantidade de aulas pela Carga Horária ou Duração (meses) do Curso
     const elDur = document.getElementById('plan-duracao');
     let duracaoAulaHoras = 1;
     if (elDur && elDur.value && elDur.value.includes(':')) {
@@ -358,6 +420,10 @@ App.preencherSugestaoPlanejamento = (idAluno) => {
         if (calc > 0) duracaoAulaHoras = calc;
     }
 
+    const ementaCurso = Array.isArray(curso?.ementaAulas)
+        ? curso.ementaAulas.filter(Boolean)
+        : (curso?.ementa ? String(curso.ementa).split(/\r?\n/).map(s => s.trim()).filter(Boolean) : []);
+
     const cargaHoras = parseFloat(curso?.carga);
     const duracaoMeses = parseInt(aluno.duracaoMeses || curso?.duracaoMeses, 10);
     let aulasSugeridas = null;
@@ -365,6 +431,9 @@ App.preencherSugestaoPlanejamento = (idAluno) => {
     if (Number.isFinite(cargaHoras) && cargaHoras > 0) {
         aulasSugeridas = Math.max(1, Math.min(200, Math.round(cargaHoras / duracaoAulaHoras)));
         detalhes.push(`📚 <b>${aulasSugeridas} aula(s)</b> sugerida(s) pela carga horária (${cargaHoras}h)`);
+    } else if (ementaCurso.length > 0) {
+        aulasSugeridas = Math.max(1, Math.min(200, ementaCurso.length));
+        detalhes.push(`📖 <b>${aulasSugeridas} aula(s)</b> sugerida(s) pela ementa do curso`);
     } else if (Number.isFinite(duracaoMeses) && duracaoMeses >= 1) {
         const freqSemanal = qtdDiasMarcados > 0 ? qtdDiasMarcados : 1;
         aulasSugeridas = Math.max(1, Math.min(200, duracaoMeses * 4 * freqSemanal));
@@ -374,6 +443,15 @@ App.preencherSugestaoPlanejamento = (idAluno) => {
     if (aulasSugeridas !== null) {
         const elQtd = document.getElementById('plan-qtd');
         if (elQtd) elQtd.value = aulasSugeridas;
+    }
+
+    if (ementaStatus) {
+        if (ementaCurso.length > 0) {
+            ementaStatus.innerHTML = `<b style="color:#15803d;">(${ementaCurso.length} tema(s) prontos no curso ${App.escapeHTML(curso.nome)})</b>`;
+            detalhes.push(`📖 Ementa padrão encontrada (<b>${ementaCurso.length} aulas</b>)`);
+        } else {
+            ementaStatus.innerText = '(nenhuma ementa cadastrada neste curso ainda)';
+        }
     }
 
     if (infoBox) {
@@ -492,12 +570,15 @@ App.sincronizarTodosPlanejamentosAtivos = async () => {
     document.body.style.cursor = 'wait';
 
     try {
-        const [planosFetch, chamadasFetch] = await Promise.all([
+        const [planosFetch, chamadasFetch, eventosFetch] = await Promise.all([
             App.api(`/planejamentos?_t=${Date.now()}`),
-            App.api(`/chamadas?_t=${Date.now()}`)
+            App.api(`/chamadas?_t=${Date.now()}`),
+            App.api(`/eventos?_t=${Date.now()}`).catch(() => [])
         ]);
         const todosPlanos = Array.isArray(planosFetch) ? planosFetch : [];
         const chamadas = Array.isArray(chamadasFetch) ? chamadasFetch : [];
+        const eventos = Array.isArray(eventosFetch) ? eventosFetch : [];
+        App._eventosFeriadosCache = eventos;
         const ativos = todosPlanos.filter(p => p.status !== 'Arquivado');
 
         if (ativos.length === 0) {
@@ -506,12 +587,12 @@ App.sincronizarTodosPlanejamentosAtivos = async () => {
         }
 
         const promessas = ativos.map(p => {
-            const ajustado = App.processarAutoAjustePlano({ ...p, aulas: (p.aulas || []).map(a => ({ ...a })) }, chamadas, todosPlanos);
+            const ajustado = App.processarAutoAjustePlano({ ...p, aulas: (p.aulas || []).map(a => ({ ...a })) }, chamadas, todosPlanos, eventos);
             return App.api(`/planejamentos/${ajustado.id}`, 'PUT', ajustado);
         });
         await Promise.all(promessas);
 
-        App.showToast(`✅ ${ativos.length} planejamento(s) alinhado(s) e salvo(s) com o histórico completo da Frequência!`, 'success');
+        App.showToast(`✅ ${ativos.length} planejamento(s) alinhado(s) com chamadas e feriados!`, 'success');
         await App.renderizarPlanejamentosSalvos();
     } catch (e) {
         App.showToast('Erro ao sincronizar planejamentos em lote.', 'error');
@@ -520,18 +601,61 @@ App.sincronizarTodosPlanejamentosAtivos = async () => {
     }
 };
 
+// 💬 ENVIA RESUMO DE PROGRESSO PEDAGÓGICO NO WHATSAPP EM 1 CLIQUE
+App.enviarProgressoWhatsApp = () => {
+    const info = App._progressoWhatsAtual;
+    if (!info) return;
+    if (typeof App.verificarPermissao === 'function' && !App.verificarPermissao('whatsapp')) return;
+
+    const fone = formatarFoneWhatsPed(info.whatsapp);
+    if (!fone) return App.showToast("Este aluno não tem WhatsApp cadastrado no sistema.", "warning");
+
+    const primeiroNome = (info.nomeAluno || 'Aluno').split(' ')[0];
+    const escola = JSON.parse(localStorage.getItem(App.getTenantKey ? App.getTenantKey('escola_perfil') : 'escola_perfil')) || {};
+    const nomeEscola = escola.nome || 'Nossa Instituição';
+
+    const linhas = [
+        `📊 *RESUMO DE PROGRESSO — ${nomeEscola.toUpperCase()}*`,
+        `Olá, *${primeiroNome}*! Tudo bem? 😊`,
+        ``,
+        `Segue o acompanhamento atualizado do seu curso de *${info.curso}*:`,
+        `✅ *Aulas concluídas:* ${info.aulasConcluidas} de ${info.totalAulas} (${info.percentual}%)`,
+        `⏳ *Aulas restantes:* ${info.aulasPendentes}`
+    ];
+
+    if (info.qtdRepor > 0) linhas.push(`🔄 *Aulas justificadas para repor:* ${info.qtdRepor}`);
+    if (info.qtdFaltas > 0) linhas.push(`🔴 *Faltas registradas:* ${info.qtdFaltas}`);
+
+    if (info.proximaAula) {
+        linhas.push(``);
+        linhas.push(`⏭️ *Próxima Aula (Nº ${info.proximaAula.num}):*`);
+        linhas.push(`📅 ${info.proximaAula.data} às ${info.proximaAula.hora}`);
+        if (info.proximaAula.conteudo) linhas.push(`📖 Tema: _${info.proximaAula.conteudo}_`);
+    } else if (info.totalAulas > 0 && info.aulasPendentes === 0) {
+        linhas.push(``);
+        linhas.push(`🏆 *Parabéns! Você concluiu 100% das aulas previstas neste planejamento!*`);
+    }
+
+    linhas.push(``);
+    linhas.push(`Qualquer dúvida, estamos à disposição! 🚀`);
+
+    window.open(`https://wa.me/${fone}?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank');
+};
+
 // -------------------------------------------------------------------------
 // 👁️ DASHBOARD VISUAL DE PROGRESSO PEDAGÓGICO
 // -------------------------------------------------------------------------
 App.abrirDashboardProgresso = async (id) => {
     try {
-        const [plano, todosPlanos, todasChamadas] = await Promise.all([
+        const [plano, todosPlanos, todasChamadas, alunosRes] = await Promise.all([
             App.api(`/planejamentos/${id}?_t=${Date.now()}`),
             App.api(`/planejamentos?_t=${Date.now()}`),
-            App.api(`/chamadas?_t=${Date.now()}`)
+            App.api(`/chamadas?_t=${Date.now()}`),
+            App.api('/alunos').catch(() => [])
         ]);
         if (!plano) return App.showToast("Planejamento não encontrado.", "error");
 
+        const alunoObj = (Array.isArray(alunosRes) ? alunosRes : []).find(a => String(a.id) === String(plano.idAluno)) || {};
         const planosArq = (Array.isArray(todosPlanos) ? todosPlanos : []).filter(p => p.status === 'Arquivado');
         const chamadasAtivas = filtrarChamadasDoPlanoAtual(todasChamadas, plano.idAluno, planosArq);
         const qtdFaltas = chamadasAtivas.filter(c => c.status === 'Falta').length;
@@ -541,8 +665,20 @@ App.abrirDashboardProgresso = async (id) => {
         const aulasConcluidas = plano.aulas ? plano.aulas.filter(a => a.visto).length : 0;
         const aulasPendentes = totalAulas - aulasConcluidas;
         const percentual = totalAulas > 0 ? Math.round((aulasConcluidas / totalAulas) * 100) : 0;
-        
         const proximaAula = plano.aulas ? plano.aulas.find(a => !a.visto) : null;
+
+        App._progressoWhatsAtual = {
+            nomeAluno: plano.nomeAluno || alunoObj.nome || 'Aluno',
+            whatsapp: alunoObj.whatsapp || '',
+            curso: plano.curso || alunoObj.curso || 'Geral',
+            totalAulas,
+            aulasConcluidas,
+            aulasPendentes,
+            percentual,
+            qtdFaltas,
+            qtdRepor,
+            proximaAula
+        };
 
         const modalId = 'modal-progresso-' + Date.now();
         const overlay = document.createElement('div');
@@ -586,10 +722,10 @@ App.abrirDashboardProgresso = async (id) => {
         ` : '';
 
         const card = document.createElement('div');
-        card.style.cssText = 'background:#fff; width:100%; max-width:700px; border-radius:15px; padding:30px; box-shadow:0 15px 40px rgba(0,0,0,0.3); transform:scale(0.95); transition:transform 0.3s; position:relative; max-height: 90vh; overflow-y: auto;';
+        card.style.cssText = 'background:#fff; width:100%; max-width:720px; border-radius:15px; padding:30px; box-shadow:0 15px 40px rgba(0,0,0,0.3); transform:scale(0.95); transition:transform 0.3s; position:relative; max-height: 90vh; overflow-y: auto;';
 
         card.innerHTML = `
-            <button id="fechar-${modalId}" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 24px; color: #95a5a6; cursor: pointer; transition: 0.2s; outline:none;" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='#95a5a6'">✖</button>
+            <button id="fechar-${modalId}" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 24px; color: #95a5a6; cursor: pointer; outline:none;">✖</button>
             
             <div style="display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #eee; padding-bottom: 20px; margin-bottom: 25px;">
                 <div style="background: #f4f6f7; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px;">🎓</div>
@@ -604,21 +740,21 @@ App.abrirDashboardProgresso = async (id) => {
                     <span style="font-weight: bold; color: #2c3e50; font-size: 14px;">Evolução do Curso (Presenças e Reposições)</span>
                     <span style="font-weight: bold; color: ${percentual === 100 ? '#27ae60' : '#3498db'}; font-size: 14px;">${percentual}%</span>
                 </div>
-                <div style="width: 100%; height: 12px; background: #ecf0f1; border-radius: 10px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);">
+                <div style="width: 100%; height: 12px; background: #ecf0f1; border-radius: 10px; overflow: hidden;">
                     <div style="width: ${percentual}%; height: 100%; background: ${percentual === 100 ? '#27ae60' : 'linear-gradient(90deg, #3498db, #2980b9)'}; transition: width 1s ease-in-out;"></div>
                 </div>
             </div>
 
             <div style="display: flex; gap: 15px; flex-wrap: wrap; text-align: center;">
-                <div style="flex: 1; min-width: 120px; background: #fdfbf7; border: 1px solid #f1c40f; padding: 15px; border-radius: 8px; box-shadow:0 2px 5px rgba(241, 196, 15, 0.1);">
+                <div style="flex: 1; min-width: 120px; background: #fdfbf7; border: 1px solid #f1c40f; padding: 15px; border-radius: 8px;">
                     <div style="font-size: 11px; color: #d35400; font-weight: bold; text-transform: uppercase;">Total de Aulas</div>
                     <div style="font-size: 28px; font-weight: 900; color: #2c3e50; margin-top: 5px;">${totalAulas}</div>
                 </div>
-                <div style="flex: 1; min-width: 120px; background: #eafaf1; border: 1px solid #2ecc71; padding: 15px; border-radius: 8px; box-shadow:0 2px 5px rgba(46, 204, 113, 0.1);">
+                <div style="flex: 1; min-width: 120px; background: #eafaf1; border: 1px solid #2ecc71; padding: 15px; border-radius: 8px;">
                     <div style="font-size: 11px; color: #27ae60; font-weight: bold; text-transform: uppercase;">Concluídas (OK)</div>
                     <div style="font-size: 28px; font-weight: 900; color: #27ae60; margin-top: 5px;">${aulasConcluidas}</div>
                 </div>
-                <div style="flex: 1; min-width: 120px; background: #fdf2f2; border: 1px solid #e74c3c; padding: 15px; border-radius: 8px; box-shadow:0 2px 5px rgba(231, 76, 60, 0.1);">
+                <div style="flex: 1; min-width: 120px; background: #fdf2f2; border: 1px solid #e74c3c; padding: 15px; border-radius: 8px;">
                     <div style="font-size: 11px; color: #c0392b; font-weight: bold; text-transform: uppercase;">Pendentes</div>
                     <div style="font-size: 28px; font-weight: 900; color: #c0392b; margin-top: 5px;">${aulasPendentes}</div>
                 </div>
@@ -627,9 +763,10 @@ App.abrirDashboardProgresso = async (id) => {
             ${faixaOcorrenciasHtml}
             ${proximaAulaHtml}
 
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
-                <button id="btn-fechar-${modalId}" style="padding: 12px 25px; border: 1px solid #bdc3c7; background: #fff; color: #7f8c8d; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#f4f6f7'" onmouseout="this.style.background='#fff'">FECHAR</button>
-                <button id="btn-editar-${modalId}" style="padding: 12px 25px; border: none; background: #f39c12; color: white; border-radius: 5px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(243, 156, 18, 0.3); transition: 0.2s;" onmouseover="this.style.background='#e67e22'" onmouseout="this.style.background='#f39c12'">✏️ EDITAR GRELHA COMPLETA</button>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px; flex-wrap:wrap;">
+                <button id="btn-fechar-${modalId}" style="padding: 11px 20px; border: 1px solid #bdc3c7; background: #fff; color: #7f8c8d; border-radius: 6px; font-weight: bold; cursor: pointer;">FECHAR</button>
+                <button type="button" onclick="App.enviarProgressoWhatsApp()" style="padding: 11px 20px; border: none; background: #25D366; color: white; border-radius: 6px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);">💬 ENVIAR WHATSAPP</button>
+                <button id="btn-editar-${modalId}" style="padding: 11px 20px; border: none; background: #f39c12; color: white; border-radius: 6px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(243, 156, 18, 0.3);">✏️ EDITAR GRELHA</button>
             </div>
         `;
 
@@ -640,17 +777,15 @@ App.abrirDashboardProgresso = async (id) => {
 
         const fecharModal = () => {
             overlay.style.opacity = '0'; card.style.transform = 'scale(0.95)';
-            setTimeout(() => document.body.removeChild(overlay), 300);
+            setTimeout(() => overlay.remove(), 300);
         };
 
         document.getElementById(`fechar-${modalId}`).onclick = fecharModal;
         document.getElementById(`btn-fechar-${modalId}`).onclick = fecharModal;
-        
         document.getElementById(`btn-editar-${modalId}`).onclick = () => {
             fecharModal();
             App.abrirPlanejamentoEditavel(id);
         };
-
     } catch (e) {
         App.showToast("Erro ao abrir relatório de progresso.", "error");
     }
@@ -718,24 +853,59 @@ App.gerarGridEditavel = () => {
     const horario = document.getElementById('plan-hora').value || '08:00';
     const duracao = document.getElementById('plan-duracao').value || '01:00';
     const dias = Array.from(document.querySelectorAll('.plan-dia:checked')).map(cb => parseInt(cb.value, 10));
+    const pularFeriados = document.getElementById('plan-pular-feriados')?.checked !== false;
+    const usarEmenta = document.getElementById('plan-usar-ementa')?.checked !== false;
     
     if(!dataInicio || dias.length === 0 || !Number.isFinite(qtdAulas) || qtdAulas < 1 || qtdAulas > 200) {
         return App.showToast("Preencha data de início, quantidade de aulas (1 a 200) e pelo menos 1 dia da semana.", "warning");
     }
-    
-    const listaAulas = []; let dataAtual = new Date(dataInicio + 'T12:00:00'); let contador = 0;
-    while(contador < qtdAulas) { 
-        if(dias.includes(dataAtual.getDay())) { 
-            contador++; 
-            const d = String(dataAtual.getDate()).padStart(2, '0');
-            const m = String(dataAtual.getMonth() + 1).padStart(2, '0');
-            const y = dataAtual.getFullYear();
-            
-            listaAulas.push({ num: contador, data: `${d}/${m}/${y}`, hora: horario, duracao: duracao, conteudo: '', visto: false }); 
-        } 
-        dataAtual.setDate(dataAtual.getDate() + 1); 
+
+    const feriadosSet = pularFeriados ? extrairFeriadosIso(App._planCache?.eventos || App._eventosFeriadosCache || []) : new Set();
+
+    // 📚 Busca a ementa padrão do curso do aluno
+    let ementaTemas = [];
+    if (usarEmenta && App._planCache) {
+        const norm = (s) => String(s || '').split(/\s*[—–-]\s*R\$/i)[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        const alunoObj = (App._planCache.alunos || []).find(a => String(a.id) === String(idAluno));
+        const cursoObj = (App._planCache.cursos || []).find(c =>
+            (alunoObj?.cursoId && String(c.id) === String(alunoObj.cursoId)) ||
+            (norm(c.nome) && norm(c.nome) === norm(alunoObj?.planoCurso || cursoAluno))
+        );
+        if (cursoObj) {
+            ementaTemas = Array.isArray(cursoObj.ementaAulas)
+                ? cursoObj.ementaAulas.filter(Boolean)
+                : (cursoObj.ementa ? String(cursoObj.ementa).split(/\r?\n/).map(s => s.trim()).filter(Boolean) : []);
+        }
     }
+    
+    const listaAulas = [];
+    let dataAtual = new Date(dataInicio + 'T12:00:00');
+    let contador = 0;
+    let totalFeriadosPulados = 0;
+
+    while(contador < qtdAulas) {
+        totalFeriadosPulados += avancarParaProximoDiaLetivo(dataAtual, dias, feriadosSet);
+        contador++;
+        const d = String(dataAtual.getDate()).padStart(2, '0');
+        const m = String(dataAtual.getMonth() + 1).padStart(2, '0');
+        const y = dataAtual.getFullYear();
+        listaAulas.push({
+            num: contador,
+            data: `${d}/${m}/${y}`,
+            hora: horario,
+            duracao: duracao,
+            conteudo: ementaTemas[contador - 1] || '',
+            visto: false
+        });
+        dataAtual.setDate(dataAtual.getDate() + 1);
+    }
+
     App.renderizarTelaEdicao({ id: null, idAluno, nomeAluno, curso: cursoAluno, status: 'Ativo', diasSemana: dias, aulas: listaAulas, ocorrencias: [] });
+
+    const avisos = [];
+    if (totalFeriadosPulados > 0) avisos.push(`📅 ${totalFeriadosPulados} feriado(s) pulado(s)`);
+    if (ementaTemas.length > 0) avisos.push(`📚 ${Math.min(ementaTemas.length, qtdAulas)} tema(s) importado(s) da ementa`);
+    if (avisos.length > 0) App.showToast(`Cronograma montado: ${avisos.join(' • ')}!`, 'success');
 };
 
 App.abrirPlanejamentoEditavel = async (id) => {
@@ -845,6 +1015,7 @@ App.renderizarTelaEdicao = (plano, isReadOnly = false) => {
             ${!isReadOnly ? `
             <button onclick="App.salvarPlanejamentoBanco()" style="background:#27ae60; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">💾 SALVAR</button>
             <button onclick="App.adicionarAulaPlanejamento()" style="background:#2563eb; color:white; padding:10px 18px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">➕ ADICIONAR AULA</button>
+            <button onclick="App.abrirModalImportarEmenta()" style="background:#0d9488; color:white; padding:10px 18px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;" title="Importar ementa de um curso ou copiar conteúdos de outro planejamento">📚 IMPORTAR EMENTA</button>
             <button id="btn-sync-plan" onclick="App.sincronizarPlanejamentoComChamadasUI()" style="background:#8e44ad; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer; box-shadow: 0 4px 10px rgba(142,68,173,0.3);" title="Alinha todo o histórico de chamadas (inclusive do ano passado) e já salva automaticamente!">🤖 AUTO-AJUSTAR</button>
             ` : ''}
             <button onclick="window.print()" style="background:#3498db; color:white; padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">🖨️ IMPRIMIR</button>
@@ -915,26 +1086,31 @@ App.atualizarAula = (i, c, v, inputEl = null) => {
     }
 };
 
-App.adicionarAulaPlanejamento = () => {
+App.adicionarAulaPlanejamento = async () => {
     if (!App.planoAtual) return;
     if (!Array.isArray(App.planoAtual.aulas)) App.planoAtual.aulas = [];
 
+    if (!Array.isArray(App._eventosFeriadosCache)) {
+        try { App._eventosFeriadosCache = await App.api('/eventos'); } catch (e) { App._eventosFeriadosCache = []; }
+    }
+    const feriadosSet = extrairFeriadosIso(App._eventosFeriadosCache);
+
     const aulas = App.planoAtual.aulas;
-    const diasUsados = [...new Set(aulas.map(a => {
-        const iso = normalizarDataParaISO(a.data);
-        if (!iso) return -1;
-        const dt = new Date(`${iso}T12:00:00`);
-        return isNaN(dt.getTime()) ? -1 : dt.getDay();
-    }).filter(d => d !== -1))];
-    const padraoDias = diasUsados.length > 0 ? diasUsados : [1, 2, 3, 4, 5];
+    const diasSalvos = Array.isArray(App.planoAtual.diasSemana) && App.planoAtual.diasSemana.length > 0
+        ? App.planoAtual.diasSemana.map(Number)
+        : [...new Set(aulas.map(a => {
+            const iso = normalizarDataParaISO(a.data);
+            if (!iso) return -1;
+            const dt = new Date(`${iso}T12:00:00`);
+            return isNaN(dt.getTime()) ? -1 : dt.getDay();
+        }).filter(d => d !== -1))];
+    const padraoDias = diasSalvos.length > 0 ? diasSalvos : [1, 2, 3, 4, 5];
 
     const ultima = aulas.length > 0 ? aulas[aulas.length - 1] : null;
     const isoUltima = ultima ? normalizarDataParaISO(ultima.data) : '';
     const proxData = isoUltima ? new Date(`${isoUltima}T12:00:00`) : new Date(`${obterDataHojeLocal()}T12:00:00`);
     proxData.setDate(proxData.getDate() + 1);
-    while (!padraoDias.includes(proxData.getDay())) {
-        proxData.setDate(proxData.getDate() + 1);
-    }
+    const pulados = avancarParaProximoDiaLetivo(proxData, padraoDias, feriadosSet);
 
     const d = String(proxData.getDate()).padStart(2, '0');
     const m = String(proxData.getMonth() + 1).padStart(2, '0');
@@ -950,7 +1126,113 @@ App.adicionarAulaPlanejamento = () => {
     });
     aulas.forEach((a, idx) => { a.num = idx + 1; });
     App.renderizarTelaEdicao(App.planoAtual);
-    App.showToast(`➕ Aula nº ${aulas.length} adicionada (${d}/${m}/${y})! Clique em 💾 SALVAR para gravar.`, 'info');
+    App.showToast(`➕ Aula nº ${aulas.length} adicionada (${d}/${m}/${y})${pulados > 0 ? ` — ${pulados} feriado(s) pulado(s)` : ''}! Clique em 💾 SALVAR.`, 'info');
+};
+
+// 📚 IMPORTAR EMENTA DE UM CURSO OU COPIAR CONTEÚDOS DE OUTRO PLANEJAMENTO
+App.abrirModalImportarEmenta = async () => {
+    if (!App.planoAtual) return;
+    try {
+        const [cursosRes, planosRes] = await Promise.all([
+            App.api('/cursos').catch(() => []),
+            App.api('/planejamentos').catch(() => [])
+        ]);
+        const cursos = (Array.isArray(cursosRes) ? cursosRes : []).filter(c => {
+            const lista = Array.isArray(c.ementaAulas) ? c.ementaAulas : (c.ementa ? String(c.ementa).split(/\r?\n/).filter(Boolean) : []);
+            return lista.length > 0;
+        });
+        const outrosPlanos = (Array.isArray(planosRes) ? planosRes : []).filter(p =>
+            String(p.id) !== String(App.planoAtual.id) &&
+            Array.isArray(p.aulas) &&
+            p.aulas.some(a => a.conteudo && a.conteudo.trim() !== '')
+        );
+
+        App._importEmentaCache = { cursos, outrosPlanos };
+
+        const opCursos = cursos.length > 0
+            ? '<option value="">-- Selecione a Ementa de um Curso --</option>' + cursos.map(c => {
+                const qtd = Array.isArray(c.ementaAulas) ? c.ementaAulas.length : String(c.ementa || '').split(/\r?\n/).filter(Boolean).length;
+                return `<option value="${c.id}">📚 ${App.escapeHTML(c.nome)} (${qtd} temas)</option>`;
+            }).join('')
+            : '<option value="">Nenhum curso com ementa cadastrada ainda</option>';
+
+        const opPlanos = outrosPlanos.length > 0
+            ? '<option value="">-- Ou copie os temas de outro Planejamento --</option>' + outrosPlanos.map(p => `<option value="${p.id}">📋 ${App.escapeHTML(p.nomeAluno)} — ${App.escapeHTML(p.curso || 'Geral')} (${p.aulas.length} aulas)</option>`).join('')
+            : '<option value="">Nenhum outro planejamento com conteúdos preenchidos</option>';
+
+        const modalId = 'modal-import-ementa';
+        document.getElementById(modalId)?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = modalId;
+        overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.7); display:flex; align-items:center; justify-content:center; z-index:99999; padding:16px; backdrop-filter:blur(4px);';
+        overlay.innerHTML = `
+            <div style="background:#fff; width:100%; max-width:500px; border-radius:14px; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.3); color:#1e293b;">
+                <h3 style="margin:0 0 8px 0; color:#0f172a; border:none;">📚 Importar Conteúdo Programático</h3>
+                <p style="font-size:12.5px; color:#64748b; margin:0 0 18px 0;">Preencha a coluna <b>CONTEÚDO / OBS</b> de uma só vez a partir da ementa de um curso ou copiando de outro aluno.</p>
+
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">1. Ementa Padrão de Curso:</label>
+                    <select id="imp-curso-sel" onchange="if(this.value) document.getElementById('imp-plano-sel').value='';" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px;">${opCursos}</select>
+                </div>
+
+                <div style="margin-bottom:16px;">
+                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">2. Ou Copiar de Outro Planejamento:</label>
+                    <select id="imp-plano-sel" onchange="if(this.value) document.getElementById('imp-curso-sel').value='';" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px;">${opPlanos}</select>
+                </div>
+
+                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; cursor:pointer; margin-bottom:20px;">
+                    <input type="checkbox" id="imp-sobrescrever" style="width:16px; height:16px;">
+                    <span>Substituir também aulas que já possuem texto (desmarcado = preenche só as vazias)</span>
+                </label>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end;">
+                    <button type="button" onclick="document.getElementById('${modalId}').remove()" style="padding:10px 18px; border:1px solid #cbd5e1; background:#f8fafc; color:#475569; border-radius:8px; font-weight:700; cursor:pointer;">Cancelar</button>
+                    <button type="button" onclick="App.aplicarEmentaNoPlano()" style="padding:10px 18px; border:none; background:#0d9488; color:#fff; border-radius:8px; font-weight:700; cursor:pointer;">✅ Aplicar no Plano</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+    } catch (e) {
+        App.showToast("Erro ao carregar ementas.", "error");
+    }
+};
+
+App.aplicarEmentaNoPlano = () => {
+    const idCurso = document.getElementById('imp-curso-sel')?.value || '';
+    const idPlano = document.getElementById('imp-plano-sel')?.value || '';
+    const sobrescrever = document.getElementById('imp-sobrescrever')?.checked;
+
+    if (!idCurso && !idPlano) return App.showToast("Selecione um curso ou um planejamento de origem.", "warning");
+
+    let temas = [];
+    if (idCurso) {
+        const c = (App._importEmentaCache?.cursos || []).find(x => String(x.id) === String(idCurso));
+        if (c) {
+            temas = Array.isArray(c.ementaAulas)
+                ? c.ementaAulas.filter(Boolean)
+                : String(c.ementa || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        }
+    } else if (idPlano) {
+        const p = (App._importEmentaCache?.outrosPlanos || []).find(x => String(x.id) === String(idPlano));
+        if (p && Array.isArray(p.aulas)) {
+            temas = p.aulas.map(a => String(a.conteudo || '').trim());
+        }
+    }
+
+    if (temas.length === 0) return App.showToast("Nenhum conteúdo encontrado na origem selecionada.", "warning");
+
+    let preenchidas = 0;
+    (App.planoAtual.aulas || []).forEach((aula, idx) => {
+        if (!temas[idx]) return;
+        if (sobrescrever || !aula.conteudo || aula.conteudo.trim() === '') {
+            aula.conteudo = temas[idx];
+            preenchidas++;
+        }
+    });
+
+    document.getElementById('modal-import-ementa')?.remove();
+    App.renderizarTelaEdicao(App.planoAtual);
+    App.showToast(`📚 ${preenchidas} aula(s) preenchida(s)! Clique em 💾 SALVAR para gravar.`, "success");
 };
 
 App.removerAulaPlanejamento = (index) => {
@@ -1122,19 +1404,16 @@ App.excluirPlanejamentoArquivado = (id) => {
     });
 };
 
-App.processarAutoAjustePlano = (plano, chamadas, todosPlanos = []) => {
+App.processarAutoAjustePlano = (plano, chamadas, todosPlanos = [], eventos = []) => {
     if (!plano || !plano.aulas || plano.aulas.length === 0) return plano;
 
+    const feriadosSet = extrairFeriadosIso(eventos.length > 0 ? eventos : (App._eventosFeriadosCache || []));
     const planosArquivados = (Array.isArray(todosPlanos) ? todosPlanos : [])
         .filter(p => String(p.id) !== String(plano.id) && String(p.idAluno) === String(plano.idAluno) && p.status === 'Arquivado');
 
-    // 🧠 Puxa 100% do histórico do aluno (inclusive do ano passado), excluindo apenas planejamentos arquivados
     const historico = filtrarChamadasDoPlanoAtual(chamadas, plano.idAluno, planosArquivados);
-
-    // ✅ Apenas Presença e Reposição consomem aula do plano e marcam OK
     const presencas = historico.filter(c => c.status === 'Presença' || c.status === 'Reposição');
 
-    // 🔴 Falta e 🔄 Falta Justificada ficam salvas para identificação visual SEM descontar aulas
     plano.ocorrencias = historico
         .filter(c => c.status === 'Falta' || c.status === 'Falta Justificada' || c.status === 'Justificada')
         .map(c => ({
@@ -1145,7 +1424,6 @@ App.processarAutoAjustePlano = (plano, chamadas, todosPlanos = []) => {
             motivo: c.motivo || ''
         }));
 
-    // 📅 Padrão de dias da semana para projetar as aulas pendentes (preserva os dias fixos do plano)
     let diasDaSemanaAulas = Array.isArray(plano.diasSemana)
         ? plano.diasSemana.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6)
         : [];
@@ -1170,13 +1448,13 @@ App.processarAutoAjustePlano = (plano, chamadas, todosPlanos = []) => {
         diasDaSemanaAulas = diasExtraidos.length > 0 ? diasExtraidos : [1, 2, 3, 4, 5];
     }
 
-    let presencasUsadas = 0; 
+    let presencasUsadas = 0;
     let ultimoHorarioBase = plano.aulas.length > 0 ? (plano.aulas[0].hora || '08:00') : '08:00';
     const dataInicioOriginal = normalizarDataParaISO(plano.aulas[0]?.data) || obterDataHojeLocal();
 
     let ultimaDataBase = new Date(`${dataInicioOriginal}T12:00:00`);
-    ultimaDataBase.setDate(ultimaDataBase.getDate() - 1); 
-    
+    ultimaDataBase.setDate(ultimaDataBase.getDate() - 1);
+
     if (historico.length > 0) {
         const ultimaIso = normalizarDataParaISO(historico[historico.length - 1].data);
         if (ultimaIso) ultimaDataBase = new Date(`${ultimaIso}T12:00:00`);
@@ -1198,18 +1476,16 @@ App.processarAutoAjustePlano = (plano, chamadas, todosPlanos = []) => {
             aula.visto = false;
             delete aula.statusChamada;
             ultimaDataBase.setDate(ultimaDataBase.getDate() + 1);
-            while (!diasDaSemanaAulas.includes(ultimaDataBase.getDay())) { 
-                ultimaDataBase.setDate(ultimaDataBase.getDate() + 1); 
-            }
-            const d = String(ultimaDataBase.getDate()).padStart(2, '0'); 
-            const m = String(ultimaDataBase.getMonth() + 1).padStart(2, '0'); 
+            avancarParaProximoDiaLetivo(ultimaDataBase, diasDaSemanaAulas, feriadosSet);
+            const d = String(ultimaDataBase.getDate()).padStart(2, '0');
+            const m = String(ultimaDataBase.getMonth() + 1).padStart(2, '0');
             const y = ultimaDataBase.getFullYear();
             aula.data = `${d}/${m}/${y}`;
         }
     }
 
     while (presencasUsadas < presencas.length) {
-        const presencaDia = presencas[presencasUsadas]; 
+        const presencaDia = presencas[presencasUsadas];
         plano.aulas.push({
             num: plano.aulas.length + 1,
             data: normalizarDataParaBR(presencaDia.data),
@@ -1234,13 +1510,14 @@ App.sincronizarPlanejamentoComChamadasUI = async () => {
     document.body.style.cursor = 'wait';
 
     try {
-        const [chamadas, todosPlanos] = await Promise.all([
+        const [chamadas, todosPlanos, eventos] = await Promise.all([
             App.api(`/chamadas?_t=${Date.now()}`),
-            App.api(`/planejamentos?_t=${Date.now()}`)
+            App.api(`/planejamentos?_t=${Date.now()}`),
+            App.api(`/eventos?_t=${Date.now()}`).catch(() => [])
         ]);
-        App.planoAtual = App.processarAutoAjustePlano(App.planoAtual, chamadas, todosPlanos);
+        App._eventosFeriadosCache = Array.isArray(eventos) ? eventos : [];
+        App.planoAtual = App.processarAutoAjustePlano(App.planoAtual, chamadas, todosPlanos, App._eventosFeriadosCache);
 
-        // 💾 Se o planejamento já existe no banco, já salva automaticamente para não perder ao fechar
         if (App.planoAtual.id) {
             await App.api(`/planejamentos/${App.planoAtual.id}`, 'PUT', App.planoAtual);
         }
@@ -1253,7 +1530,8 @@ App.sincronizarPlanejamentoComChamadasUI = async () => {
         const extraMsg = [
             `${okCount} OK`,
             fCount > 0 ? `🔴 ${fCount} falta(s)` : '',
-            rCount > 0 ? `🔄 ${rCount} p/ repor` : ''
+            rCount > 0 ? `🔄 ${rCount} p/ repor` : '',
+            extrairFeriadosIso(App._eventosFeriadosCache).size > 0 ? '📅 feriados respeitados' : ''
         ].filter(Boolean).join(' • ');
 
         App.showToast(`🤖 Auto-Ajuste concluído${App.planoAtual.id ? ' e salvo' : ''}: ${extraMsg}!`, "success");
@@ -1378,11 +1656,36 @@ App.gerarBoletimTela = async () => {
             });
         }
 
+        // Guarda o resumo do boletim para envio rápido via WhatsApp
+        const resumoDisciplinasWhats = Object.keys(disciplinasMap).map(chave => {
+            const d = disciplinasMap[chave];
+            const qtdP = d.periodosLancados.size > 0 ? d.periodosLancados.size : 1;
+            const statusTxt = d.total >= (mediaConfig * qtdP) ? '✅ No padrão' : '⚠️ Recuperação';
+            return `• *${d.nome}:* ${d.total.toFixed(1)} pts (${statusTxt})`;
+        });
+
+        App._boletimWhatsAtual = {
+            nomeAluno: aluno.nome || 'Aluno',
+            whatsapp: aluno.whatsapp || '',
+            escolaNome: escola.nome || 'Nossa Instituição',
+            curso: aluno.curso || (planoAluno ? planoAluno.curso : 'Geral'),
+            turma: aluno.turma || '-',
+            cargaCumprida: textoCargaCumprida,
+            presencas: presencas.length,
+            faltas: faltas.length,
+            justificadas: justificadas.length,
+            taxaFreq: textoFreqPct,
+            disciplinas: resumoDisciplinasWhats
+        };
+
         const logo = escola.foto ? `<img src="${escola.foto}" style="height:60px; object-fit:contain;">` : '';
         const dataHoje = new Date().toLocaleDateString('pt-BR');
 
         divArea.innerHTML = `
-            <div class="no-print" style="text-align:center; margin-bottom:20px;"><button onclick="window.print()" class="btn-primary">🖨️ IMPRIMIR BOLETIM</button></div>
+            <div class="no-print" style="text-align:center; margin-bottom:20px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                <button onclick="window.print()" class="btn-primary">🖨️ IMPRIMIR BOLETIM</button>
+                <button type="button" onclick="App.enviarBoletimWhatsApp()" class="btn-primary" style="background:#25D366; border:none;">💬 ENVIAR NO WHATSAPP</button>
+            </div>
             <div class="print-sheet" style="background: white; max-width: 210mm; margin: 0 auto; padding: 40px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 8px;">
                 <div class="doc-header" style="display:flex; justify-content:space-between; border-bottom:2px solid #333; padding-bottom:15px; margin-bottom:20px;">
                     <div style="display:flex; align-items:center; gap:20px;">${logo}<div><h2 style="margin:0; text-transform:uppercase;">${App.escapeHTML(escola.nome || 'INSTITUIÇÃO')}</h2><div style="font-size:12px;">CNPJ: ${App.escapeHTML(escola.cnpj || '')}</div></div></div>
@@ -1412,6 +1715,36 @@ App.gerarBoletimTela = async () => {
                 <div style="padding:40px 30px 10px 30px; text-align:center;"><div style="width:300px; margin:0 auto; border-top:1px solid #333; padding-top:5px; font-size:12px;">Coordenação Pedagógica</div></div>
             </div>`;
     } catch(e) { App.showToast("Erro ao gerar boletim.", "error"); }
+};
+
+App.enviarBoletimWhatsApp = () => {
+    const b = App._boletimWhatsAtual;
+    if (!b) return;
+    if (typeof App.verificarPermissao === 'function' && !App.verificarPermissao('whatsapp')) return;
+
+    const fone = formatarFoneWhatsPed(b.whatsapp);
+    if (!fone) return App.showToast("Este aluno não tem WhatsApp cadastrado no sistema.", "warning");
+
+    const primeiroNome = (b.nomeAluno || 'Aluno').split(' ')[0];
+    const linhas = [
+        `📄 *BOLETIM ESCOLAR — ${b.escolaNome.toUpperCase()}*`,
+        `Olá, *${primeiroNome}*! Segue o seu resumo acadêmico atualizado:`,
+        ``,
+        `🎓 *Curso:* ${b.curso} (${b.turma})`,
+        `⏱️ *Carga Horária Cumprida:* ${b.cargaCumprida}`,
+        `📊 *Frequência:* ${b.taxaFreq} (${b.presencas} presenças | ${b.faltas} faltas | ${b.justificadas} justificadas)`
+    ];
+
+    if (b.disciplinas.length > 0) {
+        linhas.push(``);
+        linhas.push(`📝 *Desempenho nas Avaliações:*`);
+        b.disciplinas.forEach(d => linhas.push(d));
+    }
+
+    linhas.push(``);
+    linhas.push(`Parabéns pela dedicação! Conte sempre conosco. 🌟`);
+
+    window.open(`https://wa.me/${fone}?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank');
 };
 
 // ---------------------------------------------------------
