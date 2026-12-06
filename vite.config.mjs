@@ -1,8 +1,11 @@
-// vite.config.js
+// vite.config.mjs
 import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import { VitePWA } from 'vite-plugin-pwa';
 import fs from 'fs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // 🚀 Carimbo único gerado a cada "npm run build"
 const BUILD_VERSION = String(Date.now());
