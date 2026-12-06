@@ -140,7 +140,8 @@ export default defineConfig({
         workspace: resolve(__dirname, 'workspace.html'),
         lousa: resolve(__dirname, 'workspace-lousa.html'),
         videoAulas: resolve(__dirname, 'workspace-aulas-video.html'),
-        validarContrato: resolve(__dirname, 'validar-contrato.html')
+        validarContrato: resolve(__dirname, 'validar-contrato.html'),
+        validarCertificado: resolve(__dirname, 'validar-certificado.html')
       }
     }
   }

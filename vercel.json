@@ -12,7 +12,7 @@
       "continue": true
     },
     {
-      "src": "^/(|version\\.json|sw\\.js|workbox-.*\\.js|registerSW\\.js|workspace-manifest\\.json|index\\.html|hub-matriculas(\\.html)?|matricula(\\.html)?|matricula-online(\\.html)?|workspace(\\.html)?|workspace-lousa(\\.html)?|workspace-aulas-video(\\.html)?|validar-contrato(\\.html)?)$",
+      "src": "^/(|version\\.json|sw\\.js|workbox-.*\\.js|registerSW\\.js|workspace-manifest\\.json|index\\.html|hub-matriculas(\\.html)?|matricula(\\.html)?|matricula-online(\\.html)?|workspace(\\.html)?|workspace-lousa(\\.html)?|workspace-aulas-video(\\.html)?|validar-contrato(\\.html)?|validar-certificado(\\.html)?)$",
       "headers": {
         "Cache-Control": "no-cache, no-store, must-revalidate"
       },
@@ -56,6 +56,10 @@
     {
       "src": "^/validar-contrato/?$",
       "dest": "/validar-contrato.html"
+    },
+    {
+      "src": "^/validar-certificado/?$",
+      "dest": "/validar-certificado.html"
     }
   ]
 }

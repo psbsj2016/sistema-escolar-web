@@ -1,8 +1,8 @@
 {
   "id": "/workspace.html",
-  "name": "WorkSpace - Área do Aluno",
+  "name": "WorkSpace",
   "short_name": "WorkSpace",
-  "description": "Ambiente virtual de aprendizagem interativo da escola.",
+  "description": "Ambiente virtual de aprendizagem interativo da instituição.",
   "start_url": "/workspace.html",
   "scope": "/",
   "display": "standalone",

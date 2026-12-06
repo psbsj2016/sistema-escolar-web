@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validar Certificado Digital — Autenticidade Oficial</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 640px;
+            border-radius: 18px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+        }
+        .topo {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 24px 28px;
+            text-align: center;
+        }
+        .topo h1 { margin: 0 0 6px 0; font-size: 20px; letter-spacing: 0.5px; }
+        .topo p { margin: 0; font-size: 13px; color: #94a3b8; }
+        .corpo { padding: 26px 28px; }
+        .busca-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+        .busca-box input {
+            flex: 1;
+            min-width: 200px;
+            padding: 13px 14px;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            outline: none;
+        }
+        .busca-box input:focus { border-color: #2563eb; }
+        .busca-box button {
+            padding: 13px 22px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .busca-box button:hover { background: #1d4ed8; }
+        .selo {
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .selo-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #166534; }
+        .selo-erro { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+        .selo-aviso { background: #fffbeb; border: 1.5px solid #f59e0b; color: #92400e; }
+        .grid-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .campo {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+        .campo span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .campo strong { font-size: 14px; color: #0f172a; word-break: break-word; }
+        .hash-box {
+            background: #f1f5f9;
+            border: 1px dashed #94a3b8;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 11px;
+            color: #334155;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+        .acoes {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-print {
+            background: #0f172a;
+            color: #fff;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .card { box-shadow: none; max-width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="topo">
+            <h1>🎓 Verificação Pública de Certificado</h1>
+            <p>Confirme a autenticidade e integridade de certificados emitidos pela instituição</p>
+        </div>
+        <div class="corpo">
+            <div class="busca-box no-print">
+                <input type="text" id="input-codigo" placeholder="EX: CERT-2026-AB12CD">
+                <button type="button" onclick="consultarCertificado()">🔍 Verificar</button>
+            </div>
+            <div id="resultado-area">
+                <p style="text-align:center; color:#64748b; font-size:13.5px;">Digite o código impresso no certificado ou escaneie o QR Code para validar.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+
+        async function consultarCertificado(codigoParam = null) {
+            const inp = document.getElementById('input-codigo');
+            const codigo = String(codigoParam || inp.value || '').trim().toUpperCase();
+            const area = document.getElementById('resultado-area');
+
+            if (!codigo) {
+                area.innerHTML = '<div class="selo selo-aviso"><span style="font-size:28px;">⚠️</span><div><b>Informe um código</b><br>Digite o código no formato CERT-AAAA-XXXXXX.</div></div>';
+                return;
+            }
+
+            inp.value = codigo;
+            area.innerHTML = '<p style="text-align:center; padding:24px; color:#475569;">⏳ Consultando registro oficial...</p>';
+
+            try {
+                const resp = await fetch(`${API_BASE}/public/validar-certificado/${encodeURIComponent(codigo)}`);
+                const dados = await resp.json();
+
+                if (!resp.ok || !dados.valid) {
+                    const tituloErr = dados.statusIntegridade === 'ADULTERADO'
+                        ? 'Alerta: Registro com Integridade Comprometida'
+                        : 'Certificado Não Localizado';
+                    area.innerHTML = `
+                        <div class="selo selo-erro">
+                            <span style="font-size:32px;">❌</span>
+                            <div>
+                                <div style="font-weight:800; font-size:15px;">${tituloErr}</div>
+                                <div style="font-size:13px; margin-top:3px;">${esc(dados.error || 'O código informado não consta na base oficial.')}</div>
+                            </div>
+                        </div>`;
+                    return;
+                }
+
+                const logoHtml = dados.instituicao?.logo
+                    ? `<img src="${esc(dados.instituicao.logo)}" style="max-height:46px; object-fit:contain; margin-bottom:10px; display:block; margin-left:auto; margin-right:auto;">`
+                    : '';
+
+                area.innerHTML = `
+                    <div class="selo selo-ok">
+                        <span style="font-size:34px;">✅</span>
+                        <div>
+                            <div style="font-weight:900; font-size:16px;">CERTIFICADO AUTÊNTICO E VERIFICADO</div>
+                            <div style="font-size:12.5px; margin-top:2px;">Código oficial <b>${esc(dados.codigo)}</b> confirmado no registro institucional.</div>
+                        </div>
+                    </div>
+
+                    ${logoHtml}
+
+                    <div class="grid-info">
+                        <div class="campo"><span>Titular (Aluno)</span><strong>${esc(dados.aluno?.nome)}</strong></div>
+                        <div class="campo"><span>Documento (CPF)</span><strong>${esc(dados.aluno?.cpfMascarado)}</strong></div>
+                        <div class="campo"><span>Curso Concluído</span><strong style="color:#1d4ed8;">${esc(dados.curso)}</strong></div>
+                        <div class="campo"><span>Carga Horária</span><strong>${esc(dados.cargaHoraria)} horas</strong></div>
+                        <div class="campo"><span>Período Realizado</span><strong>${esc(dados.periodo?.inicio)} até ${esc(dados.periodo?.fim)}</strong></div>
+                        <div class="campo"><span>Data de Emissão</span><strong>${esc(dados.dataEmissao)}</strong></div>
+                        <div class="campo"><span>Instituição Emissora</span><strong>${esc(dados.instituicao?.nome)}</strong></div>
+                        <div class="campo"><span>CNPJ</span><strong>${esc(dados.instituicao?.cnpj)}</strong></div>
+                    </div>
+
+                    <div class="hash-box">
+                        <b>🔐 Prova Criptográfica (SHA-256):</b><br>
+                        <span style="font-family:monospace;">${esc(dados.auditoria?.hashSha256 || 'Registro histórico')}</span>
+                    </div>
+
+                    <div class="acoes no-print">
+                        <button type="button" class="btn-print" onclick="window.print()">🖨️ Imprimir Comprovante de Verificação</button>
+                    </div>
+                `;
+            } catch (e) {
+                area.innerHTML = '<div class="selo selo-erro"><span style="font-size:28px;">⚠️</span><div><b>Erro de conexão</b><br>Não foi possível contactar o servidor de validação. Tente novamente em instantes.</div></div>';
+            }
+        }
+
+        document.getElementById('input-codigo').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') consultarCertificado();
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const codUrl = params.get('codigo') || params.get('id');
+        if (codUrl) consultarCertificado(codUrl);
+    </script>
+</body>
+</html>
