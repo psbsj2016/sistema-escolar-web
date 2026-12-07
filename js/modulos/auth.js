@@ -75,7 +75,7 @@ Object.assign(App, {
 
         telaLogin.style.setProperty('display', telaLogin.classList.contains('login-wrapper') ? 'flex' : 'block', 'important');
 
-        const loginForms = telaLogin.querySelectorAll('.login-box, .box-login');
+        const loginForms = telaLogin.querySelectorAll('.login-box, .box-login, .premium-split-container');
         loginForms.forEach(form => {
             if (form.id !== 'box-bloqueio-conta') form.style.display = 'none';
         });
@@ -84,7 +84,8 @@ Object.assign(App, {
         if (!blockBox) {
             blockBox = document.createElement('div');
             blockBox.id = 'box-bloqueio-conta';
-            blockBox.className = loginForms.length > 0 ? loginForms[0].className : 'login-box';
+            blockBox.className = 'login-box';
+            blockBox.style.width = '100%';
             blockBox.style.maxWidth = '420px';
             blockBox.style.margin = '0 auto';
             blockBox.style.background = '#fff';
@@ -262,10 +263,12 @@ Object.assign(App, {
     },
 
     fazerLogin: async () => {
+        if (App._loginEmAndamento) return;
         const login = document.getElementById('login-user')?.value.trim() || '';
         const pass = document.getElementById('login-pass')?.value.trim() || '';
         if (!login || !pass) return App.showToast("Preencha utilizador e senha.", "warning");
 
+        App._loginEmAndamento = true;
         const btn = document.querySelector('#tela-login button[type="submit"]');
         const txt = btn ? btn.innerText : 'Entrar';
         if (btn) { btn.innerText = "Acessando... ⏳"; btn.disabled = true; }
@@ -320,6 +323,7 @@ Object.assign(App, {
         } catch (e) {
             App.showToast("Erro ao conectar no servidor.", "error");
         } finally {
+            App._loginEmAndamento = false;
             if (btn) { btn.innerText = txt; btn.disabled = false; }
         }
     },

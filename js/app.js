@@ -264,18 +264,28 @@ Object.assign(App, {
     aplicarPermissoesDeUsuario: () => {
         if (!App.usuario) return;
         const tipo = App.usuario.tipo || 'Gestor';
-        
+
         const menuItems = document.querySelectorAll('.sidebar button, .sidebar .menu-item');
         menuItems.forEach(btn => {
-            const acao = btn.getAttribute('onclick') || '';
+            const acao = (btn.getAttribute('onclick') || '').toLowerCase();
             let visivel = true;
-            
+
             if (tipo === 'Professor') {
-                if (acao.includes('mensalidade') || acao.includes('financeiro') || acao.includes('inadimplencia') || acao.includes('relatorio') || acao.includes('configuracoes') || acao.includes('aparencia') || acao.includes('backup') || acao.includes('plano') || acao.includes('conta')) visivel = false;
+                if (
+                    acao.includes('mensalidade') || acao.includes('financeiro') || acao.includes('inadimplencia') ||
+                    acao.includes('relatorio') || acao.includes('sub-config') || acao.includes('renderizarconfig') ||
+                    acao.includes('configuracoes') || acao.includes('aparencia') || acao.includes('backup') ||
+                    acao.includes('auditoria') || acao.includes('plano') || acao.includes('conta') ||
+                    acao.includes('hubcontratos') || acao.includes('workspaceadmin')
+                ) visivel = false;
             } else if (tipo === 'Secretaria') {
-                if (acao.includes('configuracoes') || acao.includes('aparencia') || acao.includes('backup') || acao.includes('plano') || acao.includes('dossie') || acao.includes('conta')) visivel = false;
+                if (
+                    acao.includes('sub-config') || acao.includes('renderizarconfig') || acao.includes('configuracoes') ||
+                    acao.includes('aparencia') || acao.includes('backup') || acao.includes('auditoria') ||
+                    acao.includes('plano') || acao.includes('dossie') || acao.includes('conta')
+                ) visivel = false;
             }
-            
+
             btn.style.display = visivel ? '' : 'none';
         });
     },
@@ -355,14 +365,15 @@ Object.assign(App, {
     },
 
     // =========================================================
-    // 🌐 MOTOR DE COMUNICAÇÃO (API) COM GUARDA-COSTAS SILENCIOSO
+    // 🌐 MOTOR DE COMUNICAÇÃO (API) COM DEDUPLICAÇÃO, MICRO-CACHE E THROTTLE
     // =========================================================
     api: async (endpoint, method = 'GET', body = null, silencioso = false) => {
+        const metodoUpper = String(method || 'GET').toUpperCase();
         const headers = { 'Content-Type': 'application/json' };
-        const options = { method, headers, credentials: 'include', cache: 'no-store' }; 
+        const options = { method: metodoUpper, headers, credentials: 'include', cache: 'no-store' };
 
         if (body) options.body = JSON.stringify(body);
-        
+
         const endpointLimpo = endpoint.replace(/^\/api/, '');
         const caminhoFinal = endpointLimpo.startsWith('/') ? endpointLimpo : `/${endpointLimpo}`;
         let urlFinal = `/api${caminhoFinal}`;
@@ -372,12 +383,10 @@ Object.assign(App, {
                 urlFinal = `http://localhost:3000${caminhoFinal}`;
             }
         }
-        
-        // =========================================================
-        // 🛡️ ESCUDO OFFLINE GLOBAL (Interceta todas as falhas de rede)
-        // =========================================================
+
+        // 🛡️ ESCUDO OFFLINE GLOBAL
         if (!navigator.onLine) {
-            if (['POST', 'PUT', 'DELETE'].includes(method.toUpperCase())) {
+            if (['POST', 'PUT', 'DELETE'].includes(metodoUpper)) {
                 let tipoAcao = "Ação de Sistema";
                 if (endpoint.includes('chamada')) tipoAcao = "Registo de Presença";
                 else if (endpoint.includes('avaliacoes') || endpoint.includes('notas')) tipoAcao = "Lançamento de Notas";
@@ -385,53 +394,104 @@ Object.assign(App, {
                 else if (endpoint.includes('mensalidades') || endpoint.includes('financeiro')) tipoAcao = "Registo Financeiro";
 
                 if (typeof App.adicionarFilaOffline === 'function') {
-                    App.adicionarFilaOffline(endpoint, method, body, tipoAcao);
+                    App.adicionarFilaOffline(endpoint, metodoUpper, body, tipoAcao);
                 }
-
                 return { success: true, offline: true, message: "Salvo no telemóvel aguardando internet." };
             } else {
                 if (!silencioso) App.showToast("Sem conexão para carregar dados novos.", "warning");
                 return { error: "Sem internet.", offline: true };
             }
         }
-        // =========================================================
 
-        try {
-            const response = await fetch(urlFinal, options);
-            
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                const mensagemErro = errorData.error || `Erro no servidor (${response.status})`;
-                
-                if (!silencioso && document.visibilityState === 'visible') {
-                    App.showToast(mensagemErro, "error");
-                }
-                return { error: mensagemErro };
-            }
-            
-            const data = await response.json();
-            
-            if (method !== 'GET' && App.usuario) {
-                if (typeof App.verificarNotificacoes === 'function') setTimeout(App.verificarNotificacoes, 800);
-                if (typeof App.sincronizarPerfilUsuarioHeader === 'function') App.sincronizarPerfilUsuarioHeader();
-            }
-            
-            return data;
+        if (!App._apiInFlight) App._apiInFlight = new Map();
+        if (!App._apiMicroCache) App._apiMicroCache = new Map();
 
-        } catch (error) { 
-            console.error(`❌ Falha na API [${method} ${urlFinal}]:`, error.message);
-            
-            if (document.visibilityState === 'hidden' || silencioso) {
-                return method === 'GET' ? [] : { error: 'Rejeitado silenciosamente em background' };
-            }
-            
-            const msgNet = error.message === "Failed to fetch" || error.message.includes("NetworkError") 
-                         ? "Sem ligação ao servidor Backend (Porta 3000 desligada?)" 
-                         : error.message;
-            
-            App.showToast(msgNet, "error");
-            return method === 'GET' ? [] : { error: msgNet }; 
+        const clonarLeve = (val) => {
+            if (Array.isArray(val)) return val.map(item => (item && typeof item === 'object' ? { ...item } : item));
+            if (val && typeof val === 'object') return { ...val };
+            return val;
+        };
+
+        // 🔄 Qualquer alteração (POST/PUT/DELETE) invalida imediatamente os caches de leitura
+        if (metodoUpper !== 'GET') {
+            App._apiMicroCache.clear();
+            App._omniboxCache = null;
         }
+
+        // ⚡ Deduplicação + micro-cache de 4s para GETs simultâneos (Dashboard + Notificações)
+        const chaveGet = caminhoFinal.replace(/([?&])_t=\d+&?/, '$1').replace(/[?&]$/, '');
+        const forcouBypass = caminhoFinal.includes('_t=');
+
+        if (metodoUpper === 'GET') {
+            if (!forcouBypass) {
+                const hit = App._apiMicroCache.get(chaveGet);
+                if (hit && (Date.now() - hit.ts) < 4000) {
+                    return clonarLeve(hit.data);
+                }
+            }
+            if (App._apiInFlight.has(chaveGet)) {
+                const resCompartilhado = await App._apiInFlight.get(chaveGet);
+                return clonarLeve(resCompartilhado);
+            }
+        }
+
+        const executarFetch = async () => {
+            try {
+                const response = await fetch(urlFinal, options);
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    const mensagemErro = errorData.error || `Erro no servidor (${response.status})`;
+
+                    if (!silencioso && document.visibilityState === 'visible') {
+                        App.showToast(mensagemErro, "error");
+                    }
+                    return { error: mensagemErro };
+                }
+
+                const data = await response.json();
+
+                if (metodoUpper === 'GET' && data && !data.error) {
+                    App._apiMicroCache.set(chaveGet, { data, ts: Date.now() });
+                }
+
+                // 🚦 Debounce pós-mutação: evita 12x chamadas extras ao gerar carnê ou salvar matriz
+                if (metodoUpper !== 'GET' && App.usuario && !caminhoFinal.startsWith('/auditoria')) {
+                    clearTimeout(App._posMutacaoTimer);
+                    App._posMutacaoTimer = setTimeout(() => {
+                        if (typeof App.verificarNotificacoes === 'function') App.verificarNotificacoes();
+                        const alterouPerfil = caminhoFinal.startsWith('/usuarios') || caminhoFinal.startsWith('/escola');
+                        if (alterouPerfil && typeof App.sincronizarPerfilUsuarioHeader === 'function') {
+                            App.sincronizarPerfilUsuarioHeader();
+                        }
+                    }, 1500);
+                }
+
+                return data;
+            } catch (error) {
+                console.error(`❌ Falha na API [${metodoUpper} ${urlFinal}]:`, error.message);
+
+                if (document.visibilityState === 'hidden' || silencioso) {
+                    return metodoUpper === 'GET' ? [] : { error: 'Rejeitado silenciosamente em background' };
+                }
+
+                const msgNet = error.message === "Failed to fetch" || error.message.includes("NetworkError")
+                    ? "Sem ligação ao servidor Backend (Porta 3000 desligada?)"
+                    : error.message;
+
+                App.showToast(msgNet, "error");
+                return metodoUpper === 'GET' ? [] : { error: msgNet };
+            }
+        };
+
+        if (metodoUpper === 'GET') {
+            const promessa = executarFetch().finally(() => App._apiInFlight.delete(chaveGet));
+            App._apiInFlight.set(chaveGet, promessa);
+            const resultado = await promessa;
+            return clonarLeve(resultado);
+        }
+
+        return executarFetch();
     },
 
     setTitulo: (texto) => { const el = document.getElementById('titulo-pagina'); if(el) el.innerText = texto; },
@@ -2130,17 +2190,21 @@ validarCadastroInst: async () => {
             }
         });
 
-        // Ouve a digitação em tempo real
-        input.addEventListener('input', async (e) => {
+        // Ouve a digitação em tempo real com debounce de 250ms
+        let omniboxTimer = null;
+        input.addEventListener('input', (e) => {
             const termoOriginal = e.target.value.trim();
             const termo = normalizar(termoOriginal);
-            
+
             if (clearBtn) clearBtn.style.display = termoOriginal.length > 0 ? 'flex' : 'none';
 
+            clearTimeout(omniboxTimer);
             if (termo.length < 2) {
                 resultsBox.classList.remove('active');
                 return;
             }
+
+            omniboxTimer = setTimeout(async () => {
 
             const cargoAtual = (App.usuario && App.usuario.tipo) ? App.usuario.tipo : 'Gestor';
             let htmlResultados = '';
@@ -2403,8 +2467,9 @@ validarCadastroInst: async () => {
                     </div>`;
             }
 
-            resultsBox.innerHTML = htmlResultados;
+           resultsBox.innerHTML = htmlResultados;
             resultsBox.classList.add('active');
+            }, 250);
         });
     },
 
@@ -3384,12 +3449,15 @@ window.addEventListener('hashchange', () => {
 });
 
 document.addEventListener('keydown', function(event) { if (event.key === "Escape") { App.fecharModal(); if(typeof App.fecharModalInst === 'function') App.fecharModalInst(); } });
-window.addEventListener('focus', () => { 
-    const telaSistema = document.getElementById('tela-sistema'); 
-    if (App.usuario && telaSistema && telaSistema.style.display !== 'none') { 
-        if (typeof App.verificarNotificacoes === 'function') App.verificarNotificacoes(); 
+window.addEventListener('focus', () => {
+    const telaSistema = document.getElementById('tela-sistema');
+    if (App.usuario && telaSistema && telaSistema.style.display !== 'none') {
+        const agora = Date.now();
+        if (App._ultimoFocusSync && (agora - App._ultimoFocusSync) < 30000) return;
+        App._ultimoFocusSync = agora;
+        if (typeof App.verificarNotificacoes === 'function') App.verificarNotificacoes();
         if (typeof App.sincronizarPerfilUsuarioHeader === 'function') App.sincronizarPerfilUsuarioHeader();
-    } 
+    }
 });
 
 // Escuta alterações feitas no perfil em outra aba do navegador em tempo real

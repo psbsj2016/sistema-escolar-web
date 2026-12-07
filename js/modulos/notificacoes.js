@@ -430,6 +430,11 @@ Object.assign(App, {
 
             const alunos = Array.isArray(alunosRaw) ? alunosRaw.filter(a => !a.status || a.status === 'Ativo') : [];
             const ativosIds = new Set(alunos.map(a => String(a.id)));
+            const pagadoresIds = new Set(
+                (Array.isArray(alunosRaw) ? alunosRaw : [])
+                    .filter(a => !a.status || a.status === 'Ativo' || a.status === 'Assinante WorkSpace')
+                    .map(a => String(a.id))
+            );
 
             // Atualização automática da tabela se chegar matrícula nova enquanto vê a lista de alunos
             if (App.entidadeAtual === 'aluno' && Array.isArray(alunosRaw) && Array.isArray(App.listaCache)) {
@@ -564,12 +569,13 @@ Object.assign(App, {
                 }
             });
 
-            // 4. Mensalidades que Vencem Hoje (APENAS alunos ativos)
+            // 4. Mensalidades que Vencem Hoje (Alunos Ativos + Assinantes WorkSpace, sem Despesas)
             if (tipoUtilizador !== 'Professor' && Array.isArray(financeiro)) {
                 const vencemHoje = financeiro.filter(f =>
+                    String(f.tipo || '').toLowerCase() !== 'despesa' &&
                     normalizarDataIsoNoti(f.vencimento) === hojeStr &&
                     f.status === 'Pendente' &&
-                    ativosIds.has(String(f.idAluno))
+                    pagadoresIds.has(String(f.idAluno))
                 );
                 if (vencemHoje.length > 0) {
                     const nomesVencemHoje = vencemHoje.map(f => App.escapeHTML(f.alunoNome || 'Aluno')).slice(0, 3).join(', ');
@@ -1062,8 +1068,10 @@ Object.assign(App, {
         if (App.radarAtivo) clearInterval(App.radarAtivo);
         if (App.radarCompletoAtivo) clearInterval(App.radarCompletoAtivo);
 
-        // 1. Varredura completa ao entrar
-        App.verificarNotificacoes(true);
+        // 1. Varredura completa ao entrar (aguarda 350ms para reaproveitar GETs do Dashboard)
+        setTimeout(() => {
+            if (App.usuario) App.verificarNotificacoes(true);
+        }, 350);
 
         // 2. Checagem leve a cada 25s (apenas 1 rota: notificações oficiais/matrículas)
         App.radarAtivo = setInterval(() => {
