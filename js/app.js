@@ -2851,82 +2851,350 @@ validarCadastroInst: async () => {
         input.type = input.type === 'password' ? 'text' : 'password'; 
     },
 
-    renderizarBackup: () => { 
-        App.setTitulo("Backup de Dados"); 
+    renderizarBackup: async () => {
+        App.setTitulo("Backup e Segurança");
         const div = document.getElementById('app-content');
         div.innerHTML = `
+            <div class="card" style="margin-bottom:25px; border-left: 5px solid #2563eb; padding:25px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+                    <div>
+                        <h3 style="color:#1d4ed8; border:none; margin:0;">☁️ Backups Automáticos na Nuvem (Armazenamento Leve R2)</h3>
+                        <p style="margin:4px 0 0 0; font-size:12.5px; color:#64748b;">
+                            Criptografados (AES-256) fora do banco de dados. Rotina semanal ativa todos os <b>domingos às 03h</b> (mantém os últimos 4 snapshots).
+                        </p>
+                    </div>
+                    <button id="btn-gerar-bkp-nuvem" class="btn-primary" style="width:auto; background:#2563eb; margin:0;" onclick="App.gerarBackupNuvemAgora()">⚡ Gerar Backup Agora</button>
+                </div>
+                <div id="lista-backups-nuvem" style="text-align:center; padding:18px; color:#64748b; font-size:13px;">⏳ Carregando histórico da nuvem...</div>
+            </div>
+
+            <div class="card" style="margin-bottom:25px; border-left: 5px solid #0ea5e9; padding:25px;">
+                <h3 style="color:#0369a1; border:none; margin-top:0; margin-bottom:6px;">🚀 Envio e Atualização Automática na Sua Conta</h3>
+                <p style="font-size:12.5px; color:#64748b; margin-top:0; margin-bottom:18px;">
+                    Configure para receber ou sincronizar automaticamente uma cópia do backup sempre que a rotina semanal ou manual rodar.
+                </p>
+                <div id="painel-destinos-backup" style="text-align:center; padding:14px; color:#64748b; font-size:13px;">⏳ Carregando integrações...</div>
+            </div>
+
             <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:30px;">
-                <div class="card" style="flex:1; border-left: 5px solid #27ae60; padding:25px;">
-                    <h3 style="color:#27ae60; border:none; margin-top:0;">📥 Fazer Backup</h3>
-                    <p style="opacity:0.7; margin-bottom:20px; font-size:13px;">Baixe uma cópia completa de todos os dados do sistema.</p>
+                <div class="card" style="flex:1; min-width:260px; border-left: 5px solid #27ae60; padding:25px;">
+                    <h3 style="color:#27ae60; border:none; margin-top:0;">📥 Download Local Imediato</h3>
+                    <p style="opacity:0.75; margin-bottom:20px; font-size:13px;">Gera e baixa agora no seu computador/celular uma cópia completa (.JSON).</p>
                     <button class="btn-primary" style="width:100%; background:#27ae60; justify-content:center;" onclick="App.realizarDownloadBackup()">⬇️ BAIXAR DADOS (.JSON)</button>
                 </div>
-                <div class="card" style="flex:1; border-left: 5px solid #f39c12; padding:25px;">
-                    <h3 style="color:#f39c12; border:none; margin-top:0;">📤 Restaurar</h3>
-                    <p style="opacity:0.7; margin-bottom:15px; font-size:13px;">Carregue um arquivo de backup para recuperar dados.</p>
-                    <input type="file" id="input-backup-file" accept=".json" style="width:100%; margin-bottom:15px; border:1px solid #ddd; padding:10px; border-radius:5px;">
+                <div class="card" style="flex:1; min-width:260px; border-left: 5px solid #f39c12; padding:25px;">
+                    <h3 style="color:#f39c12; border:none; margin-top:0;">📤 Restaurar Backup</h3>
+                    <p style="opacity:0.75; margin-bottom:15px; font-size:13px;">Carregue qualquer arquivo .JSON (da nuvem, e-mail, Drive, OneDrive ou local).</p>
+                    <input type="file" id="input-backup-file" accept=".json" style="width:100%; margin-bottom:15px; border:1px solid #ddd; padding:10px; border-radius:5px; box-sizing:border-box;">
                     <button class="btn-primary" style="width:100%; background:#f39c12; justify-content:center;" onclick="App.processarRestauracao()">⬆️ RESTAURAR DADOS</button>
                 </div>
             </div>
+
             <div class="card" style="border:2px solid #e74c3c; background:#fff5f5; padding:30px; text-align:center;">
                 <h3 style="color:#c0392b; border:none; font-size:22px; margin-top:0;">⚠️ ZONA DE PERIGO</h3>
                 <p style="color:#c0392b; margin-bottom:20px;">Esta ação apagará <strong>TODOS</strong> os dados operacionais e resetará o <strong>PERFIL DA ESCOLA</strong>.<br>O seu usuário será mantido para login.</p>
                 <button class="btn-primary" style="background:#c0392b; width:100%; max-width:250px; margin: 0 auto; padding:15px; font-weight:bold; border:2px solid #c0392b; justify-content:center;" onclick="App.resetarSistema()">🗑️ RESETAR TUDO</button>
             </div>
-        `; 
+        `;
+
+        if (!App._oauthBackupListenerAtivo) {
+            App._oauthBackupListenerAtivo = true;
+            window.addEventListener('message', (ev) => {
+                if (ev.data && ev.data.type === 'BACKUP_OAUTH_RESULT') {
+                    if (ev.data.success) App.showToast('✅ Conta de nuvem conectada com sucesso!', 'success');
+                    else App.showToast('Não foi possível concluir a conexão.', 'warning');
+                    App.carregarPainelBackupsNuvem();
+                }
+            });
+        }
+
+        await App.carregarPainelBackupsNuvem();
+    },
+
+    carregarPainelBackupsNuvem: async () => {
+        const boxLista = document.getElementById('lista-backups-nuvem');
+        const boxDestinos = document.getElementById('painel-destinos-backup');
+        if (!boxLista || !boxDestinos) return;
+
+        try {
+            const resp = await App.api('/sistema/backups', 'GET', null, true);
+            if (!resp || resp.error) {
+                boxLista.innerHTML = `<p style="color:#e74c3c;">${App.escapeHTML(resp?.error || 'Não foi possível carregar os backups.')}</p>`;
+                boxDestinos.innerHTML = '';
+                return;
+            }
+
+            const backups = Array.isArray(resp.backups) ? resp.backups : [];
+            const cfg = resp.config || {};
+            const prov = cfg.provedoresDisponiveis || {};
+
+            const fmtBytes = (b) => {
+                const n = Number(b) || 0;
+                if (n <= 0) return '-';
+                return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+            };
+
+            if (backups.length === 0) {
+                boxLista.innerHTML = `<div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; padding:20px; color:#64748b;">Nenhum snapshot na nuvem ainda. Clique em <b>"⚡ Gerar Backup Agora"</b> para criar o primeiro.</div>`;
+            } else {
+                boxLista.innerHTML = `
+                    <div class="table-responsive-wrapper">
+                        <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+                            <thead>
+                                <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; color:#475569;">
+                                    <th style="padding:10px 12px;">Data / Hora</th>
+                                    <th style="padding:10px 12px;">Origem</th>
+                                    <th style="padding:10px 12px;">Registros</th>
+                                    <th style="padding:10px 12px;">Tamanho</th>
+                                    <th style="padding:10px 12px;">Envios Externos</th>
+                                    <th style="padding:10px 12px; text-align:right;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${backups.map(b => {
+                                    const dt = b.dataCriacao ? new Date(b.dataCriacao).toLocaleString('pt-BR') : '-';
+                                    const tagOrig = b.origem === 'automatico'
+                                        ? `<span style="background:#dcfce7; color:#15803d; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">🤖 Automático</span>`
+                                        : `<span style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">👤 Manual</span>`;
+                                    const env = b.enviosExternos || {};
+                                    const badgesEnv = [
+                                        env.email ? (env.email === 'ok' ? '📧✅' : '📧❌') : '',
+                                        env.googleDrive ? (env.googleDrive === 'ok' ? 'Drive✅' : 'Drive❌') : '',
+                                        env.oneDrive ? (env.oneDrive === 'ok' ? 'OneDrive✅' : 'OneDrive❌') : ''
+                                    ].filter(Boolean).join(' • ') || '<span style="color:#94a3b8;">Somente Nuvem R2</span>';
+                                    return `
+                                        <tr style="border-bottom:1px solid #f1f5f9;">
+                                            <td style="padding:10px 12px; font-weight:600; color:#1e293b;">${App.escapeHTML(dt)}</td>
+                                            <td style="padding:10px 12px;">${tagOrig}</td>
+                                            <td style="padding:10px 12px;">${Number(b.totalRegistros || 0)}</td>
+                                            <td style="padding:10px 12px; color:#64748b;">${fmtBytes(b.tamanhoBytes)}</td>
+                                            <td style="padding:10px 12px; font-size:12px;">${badgesEnv}</td>
+                                            <td style="padding:10px 12px; text-align:right; white-space:nowrap;">
+                                                <button class="btn-edit" style="background:#2563eb; border:none; color:#fff; padding:6px 10px; border-radius:6px; cursor:pointer; font-size:12px; margin-right:5px;" onclick="App.baixarBackupNuvem('${App.escapeHTML(b.id)}')">⬇️ Baixar</button>
+                                                <button class="btn-edit" style="background:#ef4444; border:none; color:#fff; padding:6px 9px; border-radius:6px; cursor:pointer; font-size:12px;" onclick="App.excluirBackupNuvem('${App.escapeHTML(b.id)}')" title="Excluir snapshot">🗑️</button>
+                                            </td>
+                                        </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
+            }
+
+            const gd = cfg.googleDrive || {};
+            const od = cfg.oneDrive || {};
+
+            boxDestinos.innerHTML = `
+                <div style="text-align:left;">
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; margin-bottom:16px;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px;">🔄 Modo de Atualização no Google Drive / OneDrive</label>
+                        <select id="bkp-modo-atualizacao" style="width:100%; max-width:440px; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+                            <option value="rotativo" ${cfg.modoAtualizacao !== 'espelho' ? 'selected' : ''}>📂 Histórico Rotativo — Mantém os últimos 4 arquivos com data (Recomendado)</option>
+                            <option value="espelho" ${cfg.modoAtualizacao === 'espelho' ? 'selected' : ''}>🔁 Arquivo Espelho — Atualiza sempre o mesmo arquivo (backup_sistema_ptt_atual.json)</option>
+                        </select>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:14px; margin-bottom:16px;">
+                        <!-- 📧 E-mail Automático -->
+                        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:16px;">
+                            <div style="font-weight:700; color:#1e293b; margin-bottom:8px;">📧 E-mail Automático</div>
+                            <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:10px; cursor:pointer;">
+                                <input type="checkbox" id="bkp-email-ativo" ${cfg.emailAtivo ? 'checked' : ''} style="width:16px; height:16px;">
+                                <span>Enviar backup anexado por e-mail</span>
+                            </label>
+                            <input type="email" id="bkp-email-destino" value="${App.escapeHTML(cfg.emailDestino || '')}" placeholder="email-seguro@escola.com" style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; box-sizing:border-box;">
+                            ${cfg.ultimoEnvioEmail ? `<div style="font-size:11px; color:#15803d; margin-top:8px;">✅ Último envio: ${new Date(cfg.ultimoEnvioEmail).toLocaleString('pt-BR')}</div>` : ''}
+                            ${cfg.ultimoErroEmail ? `<div style="font-size:11px; color:#dc2626; margin-top:6px;">⚠️ ${App.escapeHTML(cfg.ultimoErroEmail)}</div>` : ''}
+                        </div>
+
+                        <!-- 🟦 Google Drive -->
+                        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:16px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <span style="font-weight:700; color:#1e293b;">🟦 Google Drive</span>
+                                <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:${gd.conectado ? '#dcfce7; color:#15803d' : '#f1f5f9; color:#64748b'};">${gd.conectado ? 'Conectado' : 'Desconectado'}</span>
+                            </div>
+                            ${gd.conectado ? `
+                                <div style="font-size:12px; color:#475569; margin-bottom:8px;">Conta: <b>${App.escapeHTML(gd.email || 'Google Drive')}</b></div>
+                                <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:10px; cursor:pointer;">
+                                    <input type="checkbox" id="bkp-gd-ativo" ${gd.ativo ? 'checked' : ''} style="width:16px; height:16px;">
+                                    <span>Atualizar automaticamente no Drive</span>
+                                </label>
+                                <button class="btn-del" style="width:100%; padding:8px; font-size:12px; justify-content:center;" onclick="App.desconectarNuvemBackup('google')">🔌 Desconectar Google Drive</button>
+                                ${gd.ultimoEnvio ? `<div style="font-size:11px; color:#15803d; margin-top:8px;">✅ Última sincronização: ${new Date(gd.ultimoEnvio).toLocaleString('pt-BR')}</div>` : ''}
+                                ${gd.ultimoErro ? `<div style="font-size:11px; color:#dc2626; margin-top:6px;">⚠️ ${App.escapeHTML(gd.ultimoErro)}</div>` : ''}
+                            ` : `
+                                <p style="font-size:12px; color:#64748b; margin:0 0 12px 0;">Salva automaticamente na pasta <b>"Backups Sistema PTT"</b> do seu Google Drive.</p>
+                                <button class="btn-primary" style="width:100%; padding:9px; font-size:12.5px; background:${prov.googleDrive ? '#1a73e8' : '#94a3b8'}; justify-content:center;" onclick="App.conectarNuvemBackup('google')">🔗 Conectar Google Drive</button>
+                            `}
+                        </div>
+
+                        <!-- ☁️ Microsoft OneDrive -->
+                        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:16px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <span style="font-weight:700; color:#1e293b;">☁️ Microsoft OneDrive</span>
+                                <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:${od.conectado ? '#dcfce7; color:#15803d' : '#f1f5f9; color:#64748b'};">${od.conectado ? 'Conectado' : 'Desconectado'}</span>
+                            </div>
+                            ${od.conectado ? `
+                                <div style="font-size:12px; color:#475569; margin-bottom:8px;">Conta: <b>${App.escapeHTML(od.email || 'OneDrive')}</b></div>
+                                <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:10px; cursor:pointer;">
+                                    <input type="checkbox" id="bkp-od-ativo" ${od.ativo ? 'checked' : ''} style="width:16px; height:16px;">
+                                    <span>Atualizar automaticamente no OneDrive</span>
+                                </label>
+                                <button class="btn-del" style="width:100%; padding:8px; font-size:12px; justify-content:center;" onclick="App.desconectarNuvemBackup('onedrive')">🔌 Desconectar OneDrive</button>
+                                ${od.ultimoEnvio ? `<div style="font-size:11px; color:#15803d; margin-top:8px;">✅ Última sincronização: ${new Date(od.ultimoEnvio).toLocaleString('pt-BR')}</div>` : ''}
+                                ${od.ultimoErro ? `<div style="font-size:11px; color:#dc2626; margin-top:6px;">⚠️ ${App.escapeHTML(od.ultimoErro)}</div>` : ''}
+                            ` : `
+                                <p style="font-size:12px; color:#64748b; margin:0 0 12px 0;">Salva automaticamente na pasta de aplicativo do seu Microsoft OneDrive.</p>
+                                <button class="btn-primary" style="width:100%; padding:9px; font-size:12.5px; background:${prov.oneDrive ? '#0078d4' : '#94a3b8'}; justify-content:center;" onclick="App.conectarNuvemBackup('onedrive')">🔗 Conectar OneDrive</button>
+                            `}
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" style="width:auto; background:#0284c7;" onclick="App.salvarConfigBackupNuvem()">💾 Salvar Preferências de Envio Automático</button>
+                </div>
+            `;
+        } catch (e) {
+            boxLista.innerHTML = `<p style="color:#e74c3c;">Erro ao carregar painel de backups.</p>`;
+        }
+    },
+
+    gerarBackupNuvemAgora: async () => {
+        const btn = document.getElementById('btn-gerar-bkp-nuvem');
+        const txtOrig = btn ? btn.innerText : '⚡ Gerar Backup Agora';
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Gerando e sincronizando...'; }
+        try {
+            const res = await App.api('/sistema/backups/gerar', 'POST');
+            if (res && res.success) {
+                App.showToast(`✅ Backup gerado na nuvem (${res.backup?.totalRegistros || 0} registros)!`, 'success');
+                await App.carregarPainelBackupsNuvem();
+            }
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = txtOrig; }
+        }
+    },
+
+    baixarBackupNuvem: async (id) => {
+        try {
+            App.showToast('⏳ Preparando download descriptografado...', 'info');
+            const url = (window.location.hostname === 'localhost' && window.location.port !== '5173')
+                ? `http://localhost:3000/sistema/backups/${encodeURIComponent(id)}/download`
+                : `/api/sistema/backups/${encodeURIComponent(id)}/download`;
+            const resp = await fetch(url, { credentials: 'include' });
+            if (!resp.ok) throw new Error('Falha ao baixar backup.');
+            const blob = await resp.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `backup_nuvem_${id.slice(0, 12)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(a.href);
+        } catch (e) {
+            App.showToast('Erro ao baixar o backup da nuvem.', 'error');
+        }
+    },
+
+    excluirBackupNuvem: async (id) => {
+        if (!confirm('Deseja excluir este snapshot da nuvem?')) return;
+        const res = await App.api(`/sistema/backups/${encodeURIComponent(id)}`, 'DELETE');
+        if (res && res.success) {
+            App.showToast('🗑️ Snapshot removido da nuvem.', 'success');
+            await App.carregarPainelBackupsNuvem();
+        }
+    },
+
+    salvarConfigBackupNuvem: async () => {
+        const payload = {
+            modoAtualizacao: document.getElementById('bkp-modo-atualizacao')?.value || 'rotativo',
+            emailAtivo: Boolean(document.getElementById('bkp-email-ativo')?.checked),
+            emailDestino: document.getElementById('bkp-email-destino')?.value.trim() || ''
+        };
+        const gdChk = document.getElementById('bkp-gd-ativo');
+        const odChk = document.getElementById('bkp-od-ativo');
+        if (gdChk) payload.googleDriveAtivo = gdChk.checked;
+        if (odChk) payload.oneDriveAtivo = odChk.checked;
+
+        if (payload.emailAtivo && (!payload.emailDestino || !payload.emailDestino.includes('@'))) {
+            return App.showToast('Informe um e-mail válido para ativar o envio automático.', 'warning');
+        }
+
+        const res = await App.api('/sistema/backups/config', 'PUT', payload);
+        if (res && res.success) {
+            App.showToast('💾 Preferências de backup automático salvas!', 'success');
+            await App.carregarPainelBackupsNuvem();
+        }
+    },
+
+    conectarNuvemBackup: async (provider) => {
+        const res = await App.api(`/sistema/backups/oauth/${provider}/iniciar`, 'GET');
+        if (res && res.success && res.url) {
+            const w = 540, h = 650;
+            const left = Math.max(0, (window.screen.width - w) / 2);
+            const top = Math.max(0, (window.screen.height - h) / 2);
+            window.open(res.url, 'conectar_backup_nuvem', `width=${w},height=${h},left=${left},top=${top}`);
+        }
+    },
+
+    desconectarNuvemBackup: async (provider) => {
+        if (!confirm('Deseja desconectar esta conta de nuvem do backup automático?')) return;
+        const res = await App.api(`/sistema/backups/oauth/${provider}/desconectar`, 'POST');
+        if (res && res.success) {
+            App.showToast('Conta desconectada com sucesso.', 'info');
+            await App.carregarPainelBackupsNuvem();
+        }
     },
 
     resetarSistema: async () => {
-        if(!confirm("⚠️ ATENÇÃO EXTREMA: ISSO APAGARÁ TODOS OS DADOS DA ESCOLA. Deseja continuar?")) return;
+        if (!confirm("⚠️ ATENÇÃO EXTREMA: ISSO APAGARÁ TODOS OS DADOS DA ESCOLA. Deseja continuar?")) return;
         const confirmacao = prompt("Para confirmar a exclusão TOTAL, digite: APAGAR TUDO");
-        if(confirmacao !== "APAGAR TUDO") return App.showToast("Ação cancelada. Código incorreto.", "error");
+        if (confirmacao !== "APAGAR TUDO") return App.showToast("Ação cancelada. Código incorreto.", "error");
 
         const btn = document.querySelector('button[onclick="App.resetarSistema()"]');
-        if(btn) { btn.disabled = true; btn.innerText = "⏳ APAGANDO..."; } document.body.style.cursor = 'wait';
-        
+        if (btn) { btn.disabled = true; btn.innerText = "⏳ APAGANDO..."; } document.body.style.cursor = 'wait';
+
         try {
             const entidades = ['alunos', 'turmas', 'cursos', 'financeiro', 'eventos', 'chamadas', 'avaliacoes', 'planejamentos'];
             for (const ent of entidades) { const dados = await App.api(`/${ent}`); if (Array.isArray(dados) && dados.length > 0) { await Promise.all(dados.map(item => App.api(`/${ent}/${item.id}`, 'DELETE'))); } }
             await App.api('/escola', 'PUT', { nome: 'Escola', cnpj: '', foto: '', qrCodeImagem: '', banco: '', chavePix: '' });
             localStorage.removeItem(App.getTenantKey('escola_perfil')); alert("✅ Sistema resetado com sucesso!"); location.reload();
-        } catch (e) { alert("Erro ao limpar dados."); if(btn) { btn.disabled = false; btn.innerText = "🗑️ RESETAR TUDO"; } } finally { document.body.style.cursor = 'default'; }
+        } catch (e) { alert("Erro ao limpar dados."); if (btn) { btn.disabled = false; btn.innerText = "🗑️ RESETAR TUDO"; } } finally { document.body.style.cursor = 'default'; }
     },
 
-    realizarDownloadBackup: async () => { 
-        try { 
-            const e=['escola','usuarios','alunos','turmas','cursos','financeiro','eventos','chamadas','avaliacoes','planejamentos']; 
-            const d={}; for(const ep of e){const r=await App.api(`/${ep}`); d[ep]=r;} 
-            const b=new Blob([JSON.stringify(d,null,2)],{type:"application/json"}); const a=document.createElement('a'); 
-            a.href=URL.createObjectURL(b); 
-            const dtB = new Date(); a.download=`backup_${dtB.getFullYear()}-${String(dtB.getMonth()+1).padStart(2,'0')}-${String(dtB.getDate()).padStart(2,'0')}.json`; 
-            document.body.appendChild(a); a.click(); document.body.removeChild(a); 
-        } catch(x){alert("Erro no backup.");} 
+    realizarDownloadBackup: async () => {
+        try {
+            const e = ['escola', 'usuarios', 'alunos', 'turmas', 'cursos', 'financeiro', 'eventos', 'chamadas', 'avaliacoes', 'planejamentos', 'estoques', 'contratos', 'certificados'];
+            const d = {};
+            for (const ep of e) { const r = await App.api(`/${ep}`); d[ep] = r; }
+            const b = new Blob([JSON.stringify(d, null, 2)], { type: "application/json" });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b);
+            const dtB = new Date();
+            a.download = `backup_${dtB.getFullYear()}-${String(dtB.getMonth() + 1).padStart(2, '0')}-${String(dtB.getDate()).padStart(2, '0')}.json`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        } catch (x) { App.showToast("Erro ao baixar backup local.", "error"); }
     },
-    
-    processarRestauracao: async () => { 
-        const f = document.getElementById('input-backup-file'); 
-        if (!f.files.length) return App.showToast("Por favor, selecione o ficheiro de backup.", "warning"); 
-        
-        if (!confirm("Tem a certeza absoluta que deseja substituir os dados atuais? Esta ação não pode ser desfeita.")) return; 
-        
+
+    processarRestauracao: async () => {
+        const f = document.getElementById('input-backup-file');
+        if (!f.files.length) return App.showToast("Por favor, selecione o ficheiro de backup.", "warning");
+        if (!confirm("Tem a certeza absoluta que deseja substituir os dados atuais? Esta ação não pode ser desfeita.")) return;
+
         const btn = document.querySelector('button[onclick="App.processarRestauracao()"]');
         if (btn) { btn.disabled = true; btn.innerText = "A Ler ficheiro... ⏳"; }
         document.body.style.cursor = 'wait';
 
-        const r = new FileReader(); 
+        const r = new FileReader();
         r.onload = async (e) => {
             try {
-                const d = JSON.parse(e.target.result); 
-                const t = ['alunos','turmas','cursos','financeiro','eventos','chamadas','avaliacoes','planejamentos','usuarios','escola']; 
-                
+                const bruto = JSON.parse(e.target.result);
+                // ✅ Aceita tanto o formato da Nuvem ({ dados: {...} }) quanto o download manual direto
+                const d = (bruto && bruto.dados && typeof bruto.dados === 'object') ? bruto.dados : bruto;
+                const colecoes = ['alunos', 'turmas', 'cursos', 'financeiro', 'eventos', 'chamadas', 'avaliacoes', 'planejamentos', 'estoques', 'contratos', 'certificados', 'escola'];
+
                 let totalRegistos = 0;
                 let processados = 0;
-                
-                for (const k of t) {
-                    if (d[k]) {
-                        if (Array.isArray(d[k])) totalRegistos += d[k].length;
-                        else totalRegistos += 1; 
-                    }
+
+                for (const k of colecoes) {
+                    if (d[k]) totalRegistos += Array.isArray(d[k]) ? d[k].length : 1;
                 }
 
                 if (totalRegistos === 0) {
@@ -2936,33 +3204,32 @@ validarCadastroInst: async () => {
                     return;
                 }
 
-                for (const k of t) {
-                    if (d[k]) {
-                        if (Array.isArray(d[k])) {
-                            for (const i of d[k]) {
-                                await App.api(`/${k}`, 'POST', i);
-                                processados++;
-                                if (btn) btn.innerText = `A Restaurar: ${processados} de ${totalRegistos} ⏳`;
-                            }
-                        } else {
-                            await App.api('/escola', 'PUT', d[k]);
+                for (const k of colecoes) {
+                    if (!d[k]) continue;
+                    if (k === 'escola') {
+                        const perfilEsc = Array.isArray(d.escola) ? d.escola[0] : d.escola;
+                        if (perfilEsc) await App.api('/escola', 'PUT', perfilEsc);
+                        processados++;
+                        if (btn) btn.innerText = `A Restaurar: ${processados} de ${totalRegistos} ⏳`;
+                    } else if (Array.isArray(d[k])) {
+                        for (const item of d[k]) {
+                            await App.api(`/${k}`, 'POST', item);
                             processados++;
                             if (btn) btn.innerText = `A Restaurar: ${processados} de ${totalRegistos} ⏳`;
                         }
                     }
-                } 
-                
-                App.showToast("Dados restaurados com sucesso! A reiniciar...", "success"); 
-                setTimeout(() => location.reload(), 1500);
+                }
 
+                App.showToast("Dados restaurados com sucesso! A reiniciar...", "success");
+                setTimeout(() => location.reload(), 1500);
             } catch (x) {
                 console.error("Erro na restauração:", x);
                 App.showToast("Ficheiro inválido ou erro de comunicação.", "error");
                 if (btn) { btn.disabled = false; btn.innerText = "⬆️ RESTAURAR DADOS"; }
                 document.body.style.cursor = 'default';
             }
-        }; 
-        r.readAsText(f.files[0]); 
+        };
+        r.readAsText(f.files[0]);
     },
 
     abrirModalConfirmacao: (titulo, subtitulo, acaoConfirmar) => {
