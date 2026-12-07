@@ -193,8 +193,7 @@ App.renderizarFinanceiroPro = async () => {
     div.innerHTML = '<p style="text-align:center; color:#666; padding:20px;">Carregando dados financeiros... ⏳</p>';
 
     try {
-        const [turmasRes, financeiroRes, alunosRes, cursosRes] = await Promise.all([
-            App.api('/turmas'),
+        const [financeiroRes, alunosRes, cursosRes] = await Promise.all([
             App.api('/financeiro'),
             App.api('/alunos'),
             App.api('/cursos')

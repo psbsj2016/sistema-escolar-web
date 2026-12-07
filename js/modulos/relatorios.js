@@ -522,10 +522,12 @@ App.baixarExcelRelatorio = (tipo) => {
     csv += ['', '', 'TOTAL GERAL', '', '', '', fmtCsvNum(somaRecebido + somaPendente)].map(escapeCsvRel).join(';') + "\n";
 
     const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const urlBlob = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
+    link.href = urlBlob;
     link.download = `Relatorio_Financeiro_${String(tipo || 'Geral').replace(/\s+/g, '_')}_${obterDataHojeLocalRel()}.csv`;
     link.click();
+    setTimeout(() => URL.revokeObjectURL(urlBlob), 1000);
     App.showToast("Download do Excel (CSV) iniciado!", "success");
 };
 

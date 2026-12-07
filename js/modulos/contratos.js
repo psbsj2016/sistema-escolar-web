@@ -103,50 +103,52 @@ Object.assign(App, {
                     <h4 style="background: #f0f3f4; padding: 8px; border-left: 4px solid #3498db; margin-bottom: 10px; font-size: 14px; color:#2c3e50; text-transform: uppercase;">📋 Dados do Aluno</h4>
                     <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; line-height: 1.6;">
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 40%;"><b>Nome:</b> ${nomeAluno}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 60%;"><b>Data de Nascimento:</b> ${dataNascimento}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 40%;"><b>Nome:</b> ${App.escapeHTML(nomeAluno)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 60%;"><b>Data de Nascimento:</b> ${App.escapeHTML(dataNascimento)}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>CPF:</b> ${cpf}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>RG:</b> ${rg}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>CPF:</b> ${App.escapeHTML(cpf)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>RG:</b> ${App.escapeHTML(rg)}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Sexo:</b> ${sexo}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Profissão:</b> ${profissao}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Sexo:</b> ${App.escapeHTML(sexo)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Profissão:</b> ${App.escapeHTML(profissao)}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>WhatsApp:</b> ${telefone}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>E-mail:</b> ${email}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>WhatsApp:</b> ${App.escapeHTML(telefone)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>E-mail:</b> ${App.escapeHTML(email)}</td>
                         </tr>
                         <tr>
-                            <td colspan="2" style="padding: 6px; border-bottom: 1px solid #eee;"><b>Endereço Completo:</b> ${endereco}</td>
+                            <td colspan="2" style="padding: 6px; border-bottom: 1px solid #eee;"><b>Endereço Completo:</b> ${App.escapeHTML(endereco)}</td>
                         </tr>
                     </table>
 
                     <h4 style="background: #f0f3f4; padding: 8px; border-left: 4px solid #9b59b6; margin-bottom: 10px; font-size: 14px; color:#2c3e50; text-transform: uppercase;">👨‍👩‍👧 Dados do Responsável</h4>
                     <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; line-height: 1.6;">
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 40%;"><b>Nome:</b> ${responsavel}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 60%;"><b>Parentesco:</b> ${respParentesco}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 40%;"><b>Nome:</b> ${App.escapeHTML(responsavel)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 60%;"><b>Parentesco:</b> ${App.escapeHTML(respParentesco)}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>CPF:</b> ${respCpf}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>WhatsApp:</b> ${respZap}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>CPF:</b> ${App.escapeHTML(respCpf)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>WhatsApp:</b> ${App.escapeHTML(respZap)}</td>
                         </tr>
                     </table>
 
                     <h4 style="background: #f0f3f4; padding: 8px; border-left: 4px solid #2ecc71; margin-bottom: 10px; font-size: 14px; color:#2c3e50; text-transform: uppercase;">🎓 Dados Acadêmicos e Financeiros</h4>
                     <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 25px; line-height: 1.6;">
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 40%;"><b>Curso:</b> ${curso}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 60%;"><b>Turma:</b> ${turma}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 40%;"><b>Curso:</b> ${App.escapeHTML(curso)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee; width: 60%;"><b>Turma:</b> ${App.escapeHTML(turma)}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Curso Adquirido:</b> ${planoCurso}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Dia de Vencimento:</b> ${vencimento}</td>
-                            <td style="padding: 6px; border-bottom: 1px solid #eee; color: #27ae60;"><b>Horário de Preferência:</b> ${horario}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Curso Adquirido:</b> ${App.escapeHTML(planoCurso)}</td>
+                            <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>Dia de Vencimento:</b> ${App.escapeHTML(vencimento)}</td>
                         </tr>
-                            <tr>
+                        <tr>
+                            <td colspan="2" style="padding: 6px; border-bottom: 1px solid #eee; color: #27ae60;"><b>Horário de Preferência:</b> ${App.escapeHTML(horario)}</td>
+                        </tr>
+                        <tr>
                             <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>📜 Aceite do Contrato:</b> ${aceitoContratoTxt}</td>
                             <td style="padding: 6px; border-bottom: 1px solid #eee;"><b>📸 Uso de Imagem e Voz:</b> ${autorizoImagemTxt}</td>
                         </tr>
@@ -1458,8 +1460,8 @@ Object.assign(App, {
 
                         ${temImagemHeader ? `
                             <div id="preview-header-img"
-                                 onmousedown="App.iniciarArraste(event)"
-                                 ontouchstart="App.iniciarArraste(event)"
+                                 onmousedown="App.iniciarArrasteContratoHeader(event)"
+                                 ontouchstart="App.iniciarArrasteContratoHeader(event)"
                                  style="width:100%; height:${alturaHeader}; background:#eee url('${config.imagemHeader}') no-repeat; background-size:cover; background-position:${config.imagemPosicao || '50% 50%'}; border-radius:12px 12px 0 0; margin-bottom:20px; cursor:grab; position:relative; overflow:hidden; user-select:none;">
                                 <div style="position:absolute; bottom:8px; right:8px; background:rgba(15,23,42,0.72); color:#fff; font-size:10.5px; font-weight:600; padding:4px 10px; border-radius:999px; pointer-events:none; backdrop-filter:blur(2px); border:1px solid rgba(255,255,255,0.22);">
                                     🖐️ Arraste para reposicionar
@@ -2196,7 +2198,7 @@ Object.assign(App, {
         return App.sanitizeHTML(html);
     },
 
-    iniciarArraste: (e) => {
+    iniciarArrasteContratoHeader: (e) => {
         const img = document.getElementById('preview-header-img');
         if (!img) return;
 

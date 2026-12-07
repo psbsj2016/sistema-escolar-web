@@ -2645,7 +2645,7 @@ App.carregarListaChamada = async () => {
             App.datasLancamentoChamada.forEach(item => {
                 const data = item.data;
                 const duracaoDaColuna = item.duracao;
-                const regExistente = chamadas.find(c => String(c.idAluno) === String(a.id) && c.data === data);
+                const regExistente = chamadas.find(c => String(c.idAluno) === String(a.id) && normalizarDataParaISO(c.data) === data);
                 
                 const status = regExistente ? regExistente.status : 'Presença';
                 const motivo = regExistente && regExistente.motivo ? regExistente.motivo : '';
@@ -2751,7 +2751,7 @@ App.salvarChamadaLote = async () => {
                 if (idEdicao) { 
                     regExistente = chamadasExistentes.find(c => String(c.id) === String(idEdicao)); 
                 } else { 
-                    regExistente = chamadasExistentes.find(c => String(c.idAluno) === String(idAluno) && c.data === dataCelula); 
+                    regExistente = chamadasExistentes.find(c => String(c.idAluno) === String(idAluno) && normalizarDataParaISO(c.data) === dataCelula); 
                 }
 
                 const payload = { idAluno, nomeAluno, data: dataCelula, status, duracao: duracaoCelula, motivo: textoMotivo };

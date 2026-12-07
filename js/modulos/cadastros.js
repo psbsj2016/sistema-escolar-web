@@ -409,8 +409,15 @@ App.abrirModalCadastroModulo = async (tipo, id) => {
 App.salvarCadastro = async () => {
     const t = App.entidadeAtual;
     const ep = t === 'financeiro' ? 'financeiro' : t + 's';
-    // 🛡️ Preserva campos internos existentes (ex: dataMatricula, assinatura, planoCurso) ao editar
+    // 🛡️ Preserva campos leves existentes ao editar, sem reenviar HTML/assinaturas gigantes na rede
     let p = (App.idEdicao && App._registroEdicaoOriginal) ? { ...App._registroEdicaoOriginal } : {};
+    if (t === 'aluno') {
+        delete p._id;
+        delete p.conteudoHTML;
+        delete p.assinaturaAluno;
+        delete p.assinaturaInstituicao;
+        delete p.codigoOtp;
+    }
 
     const btn = document.querySelector('.btn-confirm');
     const txtOriginal = btn ? btn.innerText : 'Salvar';

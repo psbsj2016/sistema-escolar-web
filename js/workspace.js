@@ -333,34 +333,40 @@ Object.assign(Workspace, {
     // ============================================================================
     Sessao: {
         ultimoAcesso: Date.now(),
-        limiteMinutos: 30, // ⏱️ Fecha o sistema após 30 minutos inativo
+        limiteMinutos: 30,
+        _iniciado: false,
+        _timer: null,
 
         init: () => {
-            // Reinicia o relógio sempre que o aluno interage com o ecrã
-            const resetar = () => { Workspace.Sessao.ultimoAcesso = Date.now(); };
-            window.addEventListener('mousemove', resetar);
-            window.addEventListener('keypress', resetar);
-            window.addEventListener('touchstart', resetar);
-            window.addEventListener('scroll', resetar);
+            if (Workspace.Sessao._iniciado) return;
+            Workspace.Sessao._iniciado = true;
 
-            // Verifica periodicamente se o tempo estourou (a cada 10 segundos)
-            setInterval(() => {
+            const resetar = () => { Workspace.Sessao.ultimoAcesso = Date.now(); };
+            window.addEventListener('mousemove', resetar, { passive: true });
+            window.addEventListener('keypress', resetar, { passive: true });
+            window.addEventListener('touchstart', resetar, { passive: true });
+            window.addEventListener('scroll', resetar, { passive: true });
+
+            if (Workspace.Sessao._timer) clearInterval(Workspace.Sessao._timer);
+            Workspace.Sessao._timer = setInterval(() => {
                 if (!Workspace.usuario) return;
                 const inativoMs = Date.now() - Workspace.Sessao.ultimoAcesso;
                 if (inativoMs >= Workspace.Sessao.limiteMinutos * 60000) {
                     Workspace.Sessao.encerrarSessao();
                 }
-            }, 10000);
+            }, 15000);
 
-            // Proteção Máxima: Se ele minimizar o site e voltar no dia seguinte
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible' && Workspace.usuario) {
                     const inativoMs = Date.now() - Workspace.Sessao.ultimoAcesso;
                     if (inativoMs >= Workspace.Sessao.limiteMinutos * 60000) {
                         Workspace.Sessao.encerrarSessao();
-                    } else {
-                        // Se voltou a tempo, força a atualização imediata das bolinhas verdes!
-                        if(Workspace.iniciarRadarOnline) Workspace.iniciarRadarOnline(true);
+                    } else if (Workspace.iniciarRadarOnline) {
+                        const agora = Date.now();
+                        if (!Workspace._ultimoRadarFocus || (agora - Workspace._ultimoRadarFocus) >= 30000) {
+                            Workspace._ultimoRadarFocus = agora;
+                            Workspace.iniciarRadarOnline(true);
+                        }
                     }
                 }
             });
@@ -589,6 +595,9 @@ Object.assign(Workspace, {
         if (!Workspace._syncMultiDeviceConfigurado) {
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible' && Workspace.usuario) {
+                    const agora = Date.now();
+                    if (Workspace._ultimoSyncVisibilidade && (agora - Workspace._ultimoSyncVisibilidade) < 30000) return;
+                    Workspace._ultimoSyncVisibilidade = agora;
                     Workspace.sincronizarMeuPerfilDaNuvem();
                     Workspace.atualizarCacheAvatares();
                 }
@@ -1804,9 +1813,9 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
         if (!senhaAtual || !novaSenha || !confirmaSenha) {
             return Workspace.mostrarAviso("Preencha todos os campos para continuar.", "warning");
         }
-        if (novaSenha.length < 4) {
-            return Workspace.mostrarAviso("A nova senha deve ter pelo menos 4 caracteres.", "warning");
-        }
+        if (novaSenha.length < 6) {
+                               return Workspace.mostrarAviso("A nova senha deve ter pelo menos 6 caracteres.", "warning");
+                     }
         if (novaSenha !== confirmaSenha) {
             return Workspace.mostrarAviso("A nova senha e a confirmação não coincidem.", "warning");
         }
@@ -1853,31 +1862,39 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
     // 🚪 SISTEMA DE LOGOUT E "AMNÉSIA" DE NAVEGAÇÃO SEGURA
     // ============================================================================
        logout: async (forcado = false) => {
+        if (Workspace.radarOnlineTimer) { clearInterval(Workspace.radarOnlineTimer); Workspace.radarOnlineTimer = null; }
+        if (Workspace.Bau?.radarDeAlarmes) { clearInterval(Workspace.Bau.radarDeAlarmes); Workspace.Bau.radarDeAlarmes = null; }
+        if (Workspace.Sessao?._timer) { clearInterval(Workspace.Sessao._timer); Workspace.Sessao._timer = null; }
+
         if (Workspace.Alertas && typeof Workspace.Alertas.resetarEstado === 'function') {
             Workspace.Alertas.resetarEstado();
         }
-        
+
+        // Encerra o cookie HttpOnly no backend
+        try {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+        } catch (e) {}
+
         localStorage.removeItem('ws_usuario_logado');
         sessionStorage.removeItem('ws_rascunho_global');
-        
-        // 🚀 Apaga TODAS as chaves de navegação e modais (incluindo ws_estado_profundo!)
+
         const chavesDeNavegacao = [
-            'ws_ultima_tela_global', 
+            'ws_ultima_tela_global',
             'ws_avaliacoes_prof_subtela',
             'ws_bau_aba_ativa',
             'ws_aba_encontros_arquivo',
-           'ws_estado_profundo',
+            'ws_estado_profundo',
             'ws_tarefas_prof_subtela',
             'ws_english_spaces_estado',
             'ws_english_spaces_3d_estado'
         ];
         chavesDeNavegacao.forEach(chave => localStorage.removeItem(chave));
-        
+
         if (forcado) {
             document.getElementById('ws-login-screen').style.display = 'flex';
             document.getElementById('ws-navbar').style.display = 'none';
             document.getElementById('ws-main-container').style.display = 'none';
-            
+
             const modais = ['ws-senha-modal', 'ws-perfil-modal', 'ws-chat-modal', 'ws-tarefa-modal', 'ws-modal-alarme'];
             modais.forEach(id => {
                 const modal = document.getElementById(id);
@@ -1886,7 +1903,7 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
 
             Workspace.usuario = null;
         } else {
-            window.location.reload(); 
+            window.location.reload();
         }
     }, // <--- 🚀 Fim da função logout
 
@@ -1964,12 +1981,11 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
                 Workspace.Bau.renderizarCalendario();
                 Workspace.Bau.atualizarCalendarioVisual();
 
-                if(Workspace.Bau.radarDeAlarmes) clearInterval(Workspace.Bau.radarDeAlarmes);
-                Workspace.Bau.radarDeAlarmes = setInterval(Workspace.Bau.verificarAlarme, 1000);
+                if (Workspace.Bau.radarDeAlarmes) clearInterval(Workspace.Bau.radarDeAlarmes);
+                                          Workspace.Bau.radarDeAlarmes = setInterval(Workspace.Bau.verificarAlarme, 10000);
             } catch(e) { console.error("Erro ao carregar dados do Baú", e); }
         },
 
-        // ======================= SISTEMA DE NOTAS (BLINDADO) =======================
       // ======================= SISTEMA DE NOTAS (BLINDADO) =======================
         renderizarListaNotas: () => {
             const container = document.getElementById('ws-bau-lista-notas');
@@ -2029,7 +2045,9 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
             if(!nota) return;
             Workspace.Bau.notaAbertaId = id;
             document.getElementById('ws-bau-leitura-titulo').innerText = nota.titulo;
-            document.getElementById('ws-bau-leitura-texto').innerHTML = nota.texto;
+                               document.getElementById('ws-bau-leitura-texto').innerHTML = typeof DOMPurify !== 'undefined'
+                              ? DOMPurify.sanitize(nota.texto || '')
+                              : Workspace.escapeHTML(nota.texto || '');
 
             document.getElementById('ws-bau-tela-lista').style.display = 'none';
             document.getElementById('ws-bau-tela-edicao').style.display = 'none';
@@ -2041,7 +2059,9 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
             const nota = Workspace.Bau.notasCache.find(n => n.id === Workspace.Bau.notaAbertaId);
             if(!nota) return;
             document.getElementById('ws-bau-edicao-titulo').value = nota.titulo;
-            document.getElementById('ws-bau-edicao-texto').innerHTML = nota.texto;
+                               document.getElementById('ws-bau-edicao-texto').innerHTML = typeof DOMPurify !== 'undefined'
+                               ? DOMPurify.sanitize(nota.texto || '')
+                               : Workspace.escapeHTML(nota.texto || '');
             document.getElementById('ws-bau-status-salvamento').innerText = 'Sincronizado ☁️✅';
 
             document.getElementById('ws-bau-tela-leitura').style.display = 'none';
@@ -2304,7 +2324,8 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
 
         // 🚀 O CORAÇÃO DO SISTEMA DE ALARMES
         verificarAlarme: () => {
-            const agora = new Date().getTime();
+                               if (!Array.isArray(Workspace.Bau.alarmesAtivos) || Workspace.Bau.alarmesAtivos.length === 0) return;
+                             const agora = new Date().getTime();
             
             Workspace.Bau.alarmesAtivos.forEach(async (alarme) => {
                 // SE A HORA CHEGOU E AINDA NÃO DISPAROU!
