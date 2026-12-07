@@ -174,14 +174,6 @@ Workspace.Feed = {
                     }
                 }
 
-                if (dados.type === 'BAU_INGLES_UPDATE') {
-                    if (window.Workspace && Workspace.Ingles && typeof Workspace.Ingles.loadDados === 'function') {
-                        Workspace.Ingles.loadDados().then(() => {
-                            Workspace.Ingles.renderAlunoGrid();
-                        });
-                    }
-                }
-
                 if (dados.type === 'PERFIL_ATUALIZADO') {
                     const nomeAntigo = dados.nomeAntigo || dados.novoNome;
                     const novoNome = dados.novoNome || dados.nomeAntigo;
@@ -666,7 +658,10 @@ Workspace.Feed = {
         if (btnLimpar) {
             btnLimpar.style.display = Workspace.Feed.termoPesquisaFeed.length > 0 ? 'flex' : 'none';
         }
-        Workspace.Feed.filtrarFeed(Workspace.Feed.filtroAtivo || 'todos');
+        clearTimeout(Workspace.Feed._buscaFeedTimer);
+        Workspace.Feed._buscaFeedTimer = setTimeout(() => {
+            Workspace.Feed.filtrarFeed(Workspace.Feed.filtroAtivo || 'todos');
+        }, 200);
     },
 
     limparPesquisaFeed: () => {
@@ -1082,9 +1077,10 @@ Workspace.Feed = {
                 const ehOffice = nomeMinusculo.endsWith('.docx') || nomeMinusculo.endsWith('.doc') || nomeMinusculo.endsWith('.xlsx') || nomeMinusculo.endsWith('.xls') || nomeMinusculo.endsWith('.pptx') || nomeMinusculo.endsWith('.ppt');
                 let icone = anexo.tipo.includes('pdf') || nomeMinusculo.endsWith('.pdf') ? '📕' : '📝';
                 
-                const nomeSeguro = (anexo.nome || 'Documento').replace(/'/g, "\\'"); 
-                
-                htmlFinal += `<div onclick="Workspace.Feed.abrirDocumento('${urlCorrigida}', '${nomeSeguro}', ${ehOffice})" style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#f4f6f7; padding:10px 15px; border-radius:8px; color:#2c3e50; border:1px solid #ddd; flex: 1; min-width:200px; max-width:300px; transition:0.2s;" onmouseover="this.style.background='#e5e8e8'; this.style.transform='translateY(-2px)'" onmouseout="this.style.background='#f4f6f7'; this.style.transform='translateY(0)'"><span style="font-size:24px; flex-shrink: 0;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${anexo.nome}</span><span style="color:#3498db; font-size:12px; font-weight:bold; flex-shrink: 0;">Ler Documento ↗</span></div>`;
+                const nomeHtml = Workspace.Feed.limparTexto(anexo.nome || 'Documento');
+                const nomeSeguro = String(anexo.nome || 'Documento').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                htmlFinal += `<div onclick="Workspace.Feed.abrirDocumento('${urlCorrigida}', '${nomeSeguro}', ${ehOffice})" style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#f4f6f7; padding:10px 15px; border-radius:8px; color:#2c3e50; border:1px solid #ddd; flex: 1; min-width:200px; max-width:300px; transition:0.2s;" onmouseover="this.style.background='#e5e8e8'; this.style.transform='translateY(-2px)'" onmouseout="this.style.background='#f4f6f7'; this.style.transform='translateY(0)'"><span style="font-size:24px; flex-shrink: 0;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${nomeHtml}</span><span style="color:#3498db; font-size:12px; font-weight:bold; flex-shrink: 0;">Ler Documento ↗</span></div>`;
             });
             htmlFinal += '</div>';
         }
@@ -1380,9 +1376,9 @@ Workspace.Feed = {
                     </select>
                 </div>
 
-                <textarea id="edit-input-${postId}" rows="6" style="width:100%; padding:10px; border-radius:6px; border:1px solid #ccc; font-family:inherit; font-size:13px; resize:vertical; box-sizing:border-box; outline:none;" onfocus="this.style.borderColor='#3498db'" onblur="this.style.borderColor='#ccc'">${textAtual}</textarea>
+                <textarea id="edit-input-${postId}" rows="6" style="width:100%; padding:10px; border-radius:6px; border:1px solid #ccc; font-family:inherit; font-size:13px; resize:vertical; box-sizing:border-box; outline:none;" onfocus="this.style.borderColor='#3498db'" onblur="this.style.borderColor='#ccc'">${Workspace.Feed.limparTexto(textAtual)}</textarea>
                 <div style="display:flex; gap:10px; margin-top:10px;">
-                    <button class="ws-btn ws-btn-gamified" style="background:#27ae60; padding:6px 15px; font-size:12px; font-weight:bold;" onclick="Workspace.Feed.salvarEdicaoPost('${postId}')">💾 Guardar Alterações</button>
+                    <button class="ws-btn ws-btn-gamified" style="background:#27ae60; padding:6px 15px; font-size:12px; font-weight:bold;" onclick="Workspace.Feed.salvarEdicaoPost('${postId}', this)">💾 Guardar Alterações</button>
                     <button class="ws-btn ws-btn-gamified" style="background:#e74c3c; padding:6px 15px; font-size:12px; font-weight:bold;" onclick="Workspace.Feed.cancelarEdicaoPost('${postId}')">✖ Cancelar</button>
                 </div>
             </div>
@@ -1412,16 +1408,16 @@ Workspace.Feed = {
         }
     },
 
-    salvarEdicaoPost: async (postId) => {
+    salvarEdicaoPost: async (postId, btnEl = null) => {
         const input = document.getElementById(`edit-input-${postId}`);
-        const selectCat = document.getElementById(`edit-categoria-${postId}`); 
-        if(!input) return;
-        
+        const selectCat = document.getElementById(`edit-categoria-${postId}`);
+        if (!input) return;
+
         const novoTexto = input.value.trim();
         const novaCategoria = selectCat ? selectCat.value : 'normal';
-        
-        const btn = event.target;
-        btn.innerText = "⏳ A gravar..."; btn.disabled = true;
+
+        const btn = btnEl || document.querySelector(`#text-wrap-${postId} button`);
+        if (btn) { btn.innerText = "⏳ A gravar..."; btn.disabled = true; }
 
         try {
             const res = await Workspace.api(`/workspace/posts/${postId}`, 'PUT', { texto: novoTexto, categoria: novaCategoria });
@@ -1439,7 +1435,7 @@ Workspace.Feed = {
                 if(Workspace.mostrarAviso) Workspace.mostrarAviso("Publicação editada com sucesso!", "success");
             } else throw new Error();
         } catch(e) {
-            btn.innerText = "💾 Guardar Alterações"; btn.disabled = false;
+            if (btn) { btn.innerText = "💾 Guardar Alterações"; btn.disabled = false; }
         }
     },
 
@@ -1455,7 +1451,7 @@ Workspace.Feed = {
 
         containerTexto.innerHTML = `
             <div style="display:flex; flex-direction:column; gap:6px; margin-top:5px; animation: fadeIn 0.2s;" onclick="event.stopPropagation()">
-                <input type="text" id="input-edit-com-${comentarioId}" value="${c.texto}" style="padding:6px 12px; border-radius:14px; border:1px solid #3498db; font-size:13px; outline:none; background:#fff; width:100%; box-sizing:border-box;">
+                <input type="text" id="input-edit-com-${comentarioId}" value="${Workspace.Feed.limparTexto(c.texto)}" style="padding:6px 12px; border-radius:14px; border:1px solid #3498db; font-size:13px; outline:none; background:#fff; width:100%; box-sizing:border-box;">
                 <div style="display:flex; gap:6px;">
                     <span style="font-size:11px; color:#27ae60; font-weight:bold; cursor:pointer;" onclick="event.stopPropagation(); Workspace.Feed.salvarEdicaoComentario('${postId}', '${comentarioId}')">💾 Guardar</span>
                     <span style="font-size:11px; color:#95a5a6; font-weight:bold; cursor:pointer;" onclick="event.stopPropagation(); Workspace.Feed.cancelarEdicaoComentario('${postId}', '${comentarioId}')">Cancelar</span>
@@ -2841,7 +2837,8 @@ Workspace.Feed = {
 
     dispararConfetes: () => {
         const cores = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
-        for (let i = 0; i < 70; i++) {
+        const qtdConfetes = window.innerWidth <= 768 ? 22 : 35;
+        for (let i = 0; i < qtdConfetes; i++) {
             const confete = document.createElement('div');
             confete.style.position = 'fixed';
             confete.style.width = Math.random() * 8 + 6 + 'px';
@@ -2865,8 +2862,6 @@ Workspace.Feed = {
         }
     },
 
-    editarBioPerfil: () => Workspace.Feed.editarBioPerfil(), // Será interceptada pelo Helper se necessário.
-    
     // Substituídos pelos Helpers criados na refatoração:
     editarBioPerfil: () => {
         const els = Workspace.Feed._getElementosBio();

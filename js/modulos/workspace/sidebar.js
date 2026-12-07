@@ -96,6 +96,9 @@ Workspace.Sidebar = {
     },
 
     iniciarHeartbeatOnline: () => {
+        if (Workspace.Sidebar._heartbeatConfigurado) return;
+        Workspace.Sidebar._heartbeatConfigurado = true;
+
         const enviarPing = async () => {
             try {
                 if (window.Workspace && Workspace.usuario && Workspace.usuario.id && document.visibilityState === 'visible') {
@@ -108,18 +111,22 @@ Workspace.Sidebar = {
                 }
             } catch (e) {}
         };
-        enviarPing();
-        setInterval(enviarPing, 30000);
-        window.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden' && window.Workspace && Workspace.usuario && Workspace.usuario.id) {
-                navigator.sendBeacon('/api/workspace/monitoramento/offline', JSON.stringify({ usuarioId: Workspace.usuario.id }));
-            }
-        });
-        window.addEventListener('beforeunload', () => {
+
+        const enviarOfflineBeacon = () => {
             if (window.Workspace && Workspace.usuario && Workspace.usuario.id) {
-                navigator.sendBeacon('/api/workspace/monitoramento/offline', JSON.stringify({ usuarioId: Workspace.usuario.id }));
+                const payload = new Blob([JSON.stringify({ usuarioId: Workspace.usuario.id })], { type: 'application/json' });
+                navigator.sendBeacon('/api/workspace/monitoramento/offline', payload);
             }
+        };
+
+        enviarPing();
+        if (Workspace.Sidebar._heartbeatTimer) clearInterval(Workspace.Sidebar._heartbeatTimer);
+        Workspace.Sidebar._heartbeatTimer = setInterval(enviarPing, 30000);
+
+        window.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') enviarOfflineBeacon();
         });
+        window.addEventListener('beforeunload', enviarOfflineBeacon);
     },
 
     injetarCSSModais: () => {
@@ -140,7 +147,7 @@ Workspace.Sidebar = {
 
     escapeHTML: (str) => {
         if (!str) return '';
-        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     },
 
     toggleTurmas: () => {
@@ -367,7 +374,9 @@ Workspace.Sidebar = {
                 const icone = document.getElementById('ws-chat-icone-holder');
                 const avisoCompressao = document.getElementById('ws-alerta-compressao');
                 
-                imgPreview.src = URL.createObjectURL(blob);
+                if (Workspace.Sidebar._previewFotoUrl) URL.revokeObjectURL(Workspace.Sidebar._previewFotoUrl);
+                Workspace.Sidebar._previewFotoUrl = URL.createObjectURL(blob);
+                imgPreview.src = Workspace.Sidebar._previewFotoUrl;
                 imgPreview.style.display = 'block';
                 if(icone) icone.style.display = 'none';
                 if(avisoCompressao) avisoCompressao.style.display = 'block';
@@ -1002,6 +1011,9 @@ Workspace.Sidebar = {
     },
 
     initExtraChatTriggers: () => {
+        if (Workspace.Sidebar._extraChatTriggersConfigurado) return;
+        Workspace.Sidebar._extraChatTriggersConfigurado = true;
+
         document.addEventListener('click', (e) => {
             const menuDropdown = document.getElementById('ws-chat-opcoes-dropdown');
             const menuButton = document.getElementById('ws-btn-opcoes-chat');
@@ -1654,9 +1666,10 @@ Workspace.Sidebar = {
             if(res && res.success) {
                 Workspace.mostrarAviso("Exercício atualizado com sucesso!", "success");
                 
-                btn.style.background = "#27ae60"; 
+                btn.style.background = "#27ae60";
                 btn.innerText = "🚀 Publicar Exercício para a Turma";
                 btn.onclick = Workspace.Sidebar.salvarNovaTarefa;
+                btn.disabled = false;
                 
                 document.getElementById('ws-nova-tarefa-titulo').value = '';
                 document.getElementById('ws-nova-tarefa-data').value = '';

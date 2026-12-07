@@ -135,7 +135,12 @@ Workspace.Alertas = {
 
                 if (Workspace.Alertas.radarPolling) clearInterval(Workspace.Alertas.radarPolling);
                 Workspace.Alertas.radarPolling = setInterval(() => {
-                    if (document.visibilityState === 'visible' && Workspace.usuario) {
+                    if (document.visibilityState !== 'visible' || !Workspace.usuario) return;
+                    const sseAberto = Workspace.Alertas.conexaoSSE && Workspace.Alertas.conexaoSSE.readyState === EventSource.OPEN;
+                    const intervaloMin = sseAberto ? 60000 : 15000;
+                    const agora = Date.now();
+                    if (!Workspace.Alertas._ultimoPollMs || (agora - Workspace.Alertas._ultimoPollMs) >= intervaloMin) {
+                        Workspace.Alertas._ultimoPollMs = agora;
                         Workspace.Alertas.buscarNotificacoes(true);
                     }
                 }, 15000);
@@ -188,6 +193,9 @@ Workspace.Alertas = {
     // 🩺 DETETIVE DE RETORNO 100% SILENCIOSO (Sem pop-up "Atualizando ⏳" e sem piscar a tela)
     // ============================================================================
     iniciarDetetiveRetorno: () => {
+        if (Workspace.Alertas._detetiveConfigurado) return;
+        Workspace.Alertas._detetiveConfigurado = true;
+
         document.addEventListener('visibilitychange', () => {
             if (!window.Workspace || !Workspace.usuario) return;
 
@@ -221,9 +229,12 @@ Workspace.Alertas = {
             if (Workspace.Alertas.buscarNotificacoes) {
                 Workspace.Alertas.buscarNotificacoes(true);
             }
-            if (Workspace.Avaliacoes && Workspace.Avaliacoes.carregarLobbies) {
+            const avalVisivel = ['ws-lista-provas-escritas', 'ws-lista-provas-orais', 'ws-lista-provas-online']
+                .some(id => document.getElementById(id)?.offsetParent !== null);
+            if (avalVisivel && Workspace.Avaliacoes && Workspace.Avaliacoes.carregarLobbies) {
                 Workspace.Avaliacoes.carregarLobbies();
             }
+
             if (Workspace.Sidebar && Workspace.Sidebar.turmaIdAberta) {
                 const modalChatEl = document.getElementById('ws-chat-modal');
                 if (modalChatEl && modalChatEl.style.display !== 'none') {
@@ -233,23 +244,25 @@ Workspace.Alertas = {
                 }
             }
 
-            // Verifica silenciosamente se há novos posts sem zerar `todosOsPosts` para não piscar!
-            if (Workspace.Feed) {
+            // Verifica silenciosamente novos posts apenas se o Feed estiver visível
+            const feedVisivel = document.getElementById('ws-posts-area')?.offsetParent !== null;
+            if (feedVisivel && Workspace.Feed) {
                 if (typeof Workspace.Feed.verificarNovoPost === 'function') {
                     Workspace.Feed.verificarNovoPost();
                 } else if (typeof Workspace.Feed.carregarPosts === 'function' && (!Workspace.Feed.todosOsPosts || Workspace.Feed.todosOsPosts.length === 0)) {
                     Workspace.Feed.carregarPosts();
                 }
             }
-            
-            if (Workspace.Materiais && Workspace.Materiais.carregarMateriais) {
+
+            const areaAlunoMat = document.getElementById('ws-materiais-aluno-area');
+            const areaProfMat = document.getElementById('ws-materiais-prof-area');
+            const matVisivel = (areaAlunoMat && areaAlunoMat.style.display !== 'none') || (areaProfMat && areaProfMat.style.display !== 'none');
+            if (matVisivel && Workspace.Materiais && Workspace.Materiais.carregarMateriais) {
                 await Workspace.Materiais.carregarMateriais();
                 if (Workspace.usuario.tipo === 'Aluno') {
-                    const areaAluno = document.getElementById('ws-materiais-aluno-area');
-                    if (areaAluno && areaAluno.style.display !== 'none') Workspace.Materiais.renderizarAluno();
+                    if (areaAlunoMat && areaAlunoMat.style.display !== 'none') Workspace.Materiais.renderizarAluno();
                 } else {
-                    const areaProf = document.getElementById('ws-materiais-prof-area');
-                    if (areaProf && areaProf.style.display !== 'none') Workspace.Materiais.renderizarProf();
+                    if (areaProfMat && areaProfMat.style.display !== 'none') Workspace.Materiais.renderizarProf();
                 }
             }
 
@@ -585,13 +598,13 @@ Workspace.Alertas = {
             }
         };
 
-        sse.onerror = () => { 
+        sse.onerror = () => {
             if (sse.readyState === EventSource.CLOSED) {
                 setTimeout(() => {
-                    if (Workspace.Alertas && Workspace.Alertas.iniciarConexaoTempoReal) {
+                    if (Workspace.usuario && Workspace.Alertas && Workspace.Alertas.iniciarConexaoTempoReal) {
                         Workspace.Alertas.iniciarConexaoTempoReal();
                     }
-                }, 3000);
+                }, 4000);
             }
         };
     },
@@ -922,13 +935,16 @@ Workspace.Alertas = {
                         const avatarSino = window.Workspace.renderizarAvatar(nomeRemetente, 36, n.remetenteAvatar || null);
                         const msgBruta = String(n.mensagem || '');
                         const msgEspacada = msgBruta.startsWith(' ') ? msgBruta : ' ' + msgBruta;
+                        const msgSegura = typeof DOMPurify !== 'undefined'
+                            ? DOMPurify.sanitize(msgEspacada, { ALLOWED_TAGS: ['strong', 'b', 'em', 'i', 'br', 'span'] })
+                            : Workspace.escapeHTML(msgEspacada);
 
                         return `
                         <div class="ws-noti-item" id="notif-item-${n.id}">
                             <div onclick="Workspace.Alertas.lerEIr('${n.id}', '${n.origem}', '${n.origemId}', '${destino}')" style="display: flex; gap: 12px; flex: 1; align-items: flex-start;">
                                 ${avatarSino}
                                 <div style="flex: 1; min-width: 0;">
-                                    <div style="font-size:12.5px; color:#334155; line-height:1.4;"><strong data-noti-autor="${nomeSeguro}" style="color:#3498db;">${nomeSeguro}</strong>${msgEspacada}</div>
+                                    <div style="font-size:12.5px; color:#334155; line-height:1.4;"><strong data-noti-autor="${nomeSeguro}" style="color:#3498db;">${nomeSeguro}</strong>${msgSegura}</div>
                                     <div class="ws-time-ago" data-time="${n.data}" style="font-size:10.5px; color:#94a3b8; font-weight:600; margin-top:4px;">${Workspace.Alertas.tempoRelativo(n.data)}</div>
                                 </div>
                             </div>
@@ -1235,6 +1251,7 @@ Workspace.Alertas = {
                     osc.start(ctx.currentTime + i * 0.12);
                     osc.stop(ctx.currentTime + i * 0.12 + 0.25);
                 });
+                setTimeout(() => { try { ctx.close(); } catch (e) {} }, 800);
             }
         } catch (e) {}
 

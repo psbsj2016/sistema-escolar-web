@@ -9,10 +9,10 @@ Workspace.Materiais = {
         console.log("📚 Módulo de Materiais das Aulas Iniciado.");
         if (!Workspace.Materiais.limpadorAtivo && typeof Workspace.navegarPara === 'function') {
             const navegacaoOriginal = Workspace.navegarPara;
-            Workspace.navegarPara = (tela, historico) => {
+            Workspace.navegarPara = (...args) => {
                 const modalVis = document.getElementById('ws-modal-visualizador-material');
                 if (modalVis) modalVis.remove();
-                navegacaoOriginal(tela, historico);
+                return navegacaoOriginal(...args);
             };
             Workspace.Materiais.limpadorAtivo = true;
         }
@@ -75,13 +75,16 @@ Workspace.Materiais = {
                 parent.replaceChild(divAux.firstElementChild, elementoAlvo);
 
                 // 🚀 FECHO INTELIGENTE: Esconde a lista se o professor clicar fora da caixa!
-                document.addEventListener('click', (e) => {
-                    const container = document.getElementById('ws-multi-select-container');
-                    if (container && !container.contains(e.target)) {
-                        const dropdown = document.getElementById('ws-mat-dropdown-list');
-                        if (dropdown) dropdown.style.display = 'none';
-                    }
-                });
+                if (!Workspace.Materiais._clickOutsideConfigurado) {
+                    document.addEventListener('click', (e) => {
+                        const container = document.getElementById('ws-multi-select-container');
+                        if (container && !container.contains(e.target)) {
+                            const dropdown = document.getElementById('ws-mat-dropdown-list');
+                            if (dropdown) dropdown.style.display = 'none';
+                        }
+                    });
+                    Workspace.Materiais._clickOutsideConfigurado = true;
+                }
             }
         } catch(e) {}
     },
@@ -236,7 +239,10 @@ Workspace.Materiais = {
         let filtrados = Workspace.Materiais.listaMateriais;
         if (termoBusca.trim() !== '') {
             const termo = termoBusca.toLowerCase().trim();
-            filtrados = filtrados.filter(m => (m.titulo || '').toLowerCase().includes(termo) || (m.destinoNome || '').toLowerCase().includes(termo));
+            filtrados = filtrados.filter(m => {
+                const destinoTxt = Array.isArray(m.destinoNome) ? m.destinoNome.join(' ') : String(m.destinoNome || '');
+                return String(m.titulo || '').toLowerCase().includes(termo) || destinoTxt.toLowerCase().includes(termo);
+            });
         }
 
         if (filtrados.length === 0) {

@@ -66,6 +66,7 @@ Object.assign(Workspace.Avaliacoes, {
     salasNotificadas: new Set(), 
 
  init: () => {
+        Workspace.Avaliacoes._iniciado = true;
         console.log("📝 Motor de Avaliações e Frequência Inteligente Ativado.");
         Workspace.Avaliacoes.injetarCSSAvaliacoes(); // 🚀 Injeta a nova barra de rolagem
         
@@ -308,7 +309,15 @@ Object.assign(Workspace.Avaliacoes, {
   iniciarRadarAvaliacoes: () => {
         if (Workspace.Avaliacoes.radarInterval) clearInterval(Workspace.Avaliacoes.radarInterval);
         Workspace.Avaliacoes.radarInterval = setInterval(async () => {
-            if (document.visibilityState === 'hidden' && !Workspace.Avaliacoes.exameAtivo && !Workspace.Avaliacoes.estudioAtivo) return;
+            if (!Workspace.usuario) return;
+            const idEmProva = Workspace.Avaliacoes.exameAtivo || Workspace.Avaliacoes.estudioAtivo;
+            if (document.visibilityState === 'hidden' && !idEmProva) return;
+
+            const painelProfAberto = document.getElementById('ws-prof-gerir-lista-container')?.style.display !== 'none';
+            const intervaloAlvo = (idEmProva || painelProfAberto) ? 15000 : 45000;
+            const agoraTick = Date.now();
+            if (Workspace.Avaliacoes._ultimoRadarTick && (agoraTick - Workspace.Avaliacoes._ultimoRadarTick) < intervaloAlvo) return;
+            Workspace.Avaliacoes._ultimoRadarTick = agoraTick;
             try {
                 // 🚀 DESTRUIDOR DE CACHE: O timestamp ?_t= força o navegador a buscar os dados reais
                 const resAval = await Workspace.api(`/workspace/avaliacoes?escolaId=${Workspace.usuario.escolaId}&_t=${Date.now()}`, 'GET');
@@ -389,7 +398,7 @@ Object.assign(Workspace.Avaliacoes, {
                     }
                 }
             } catch(e) {}
-        }, 10000); 
+        }, 15000);
     },
 
     expulsarAluno: (mensagem) => {
@@ -677,18 +686,19 @@ Object.assign(Workspace.Avaliacoes, {
                     
                     const publicoAlvo = p.destinoNome || 'Global';
 
+                    const linkSeguroJS = String(linkSeguro).replace(/'/g, "\\'");
                     // 🚀 BOTÃO PROTEGIDO COM event.stopPropagation() E linkSeguro
-                    const btnAcao = Workspace.Avaliacoes.abaOnline === 'abertas' 
-                        ? `<button type="button" class="ws-btn" style="background: #8e44ad; padding: 8px 15px; font-size: 12px; border-radius: 20px; color: white; border: none; cursor: pointer;" onclick="event.stopPropagation(); Workspace.Avaliacoes.registrarPresencaOnline(event, '${p.id}', '${linkSeguro}')">Entrar na Sessão</button>` 
+                    const btnAcao = Workspace.Avaliacoes.abaOnline === 'abertas'
+                        ? `<button type="button" class="ws-btn" style="background: #8e44ad; padding: 8px 15px; font-size: 12px; border-radius: 20px; color: white; border: none; cursor: pointer;" onclick="event.stopPropagation(); Workspace.Avaliacoes.registrarPresencaOnline(event, '${p.id}', '${linkSeguroJS}')">Entrar na Sessão</button>`
                         : `<span style="background: #f0f2f5; color: #7f8c8d; padding: 8px 15px; font-size: 12px; border-radius: 20px; font-weight: bold;">Sessão Concluída</span>`;
-                    
+
                     return `
                     <div id="sessao-online-${p.id}" style="background: #fff; border: 1px solid #eee; border-left: 4px solid #8e44ad; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.02); transition: 0.3s;">
                         <div>
-                            <h4 style="margin: 0 0 5px 0; color: #2c3e50;">${p.titulo}</h4>
+                            <h4 style="margin: 0 0 5px 0; color: #2c3e50;">${Workspace.escapeHTML(p.titulo)}</h4>
                             <div style="display: flex; gap: 10px; align-items: center; margin-top: 5px;">
                                 <span style="font-size: 12px; color: #8e44ad; font-weight: bold;">📅 ${dataFormatada}  ${horaFormatada}</span>
-                                <span style="font-size: 10px; color: #7f8c8d; font-weight: bold; background: #f0f2f5; padding: 3px 8px; border-radius: 12px;">👥 ${publicoAlvo}</span>
+                                <span style="font-size: 10px; color: #7f8c8d; font-weight: bold; background: #f0f2f5; padding: 3px 8px; border-radius: 12px;">👥 ${Workspace.escapeHTML(publicoAlvo)}</span>
                             </div>
                         </div>
                         ${btnAcao}
@@ -802,20 +812,27 @@ Object.assign(Workspace.Avaliacoes, {
                 htmlResposta = `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">`;
                 q.opcoes.forEach((opcao) => {
                     const selecionado = respostaSalva === opcao;
-                    htmlResposta += `<label style="background: ${selecionado ? '#e8f4f8' : '#f9f9f9'}; border: 2px solid ${selecionado ? '#3498db' : '#eee'}; padding: 15px; border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px; font-size: 14px;"><input type="radio" name="questao_${q.id}" value="${opcao}" ${selecionado ? 'checked' : ''} onchange="Workspace.Avaliacoes.registarResposta('${q.id}', this.value)" style="transform: scale(1.3); margin:0;"><span style="color: #2c3e50; font-weight: 500;">${opcao}</span></label>`;
+                    const opSegura = Workspace.escapeHTML(opcao);
+                    htmlResposta += `<label style="background: ${selecionado ? '#e8f4f8' : '#f9f9f9'}; border: 2px solid ${selecionado ? '#3498db' : '#eee'}; padding: 15px; border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px; font-size: 14px;"><input type="radio" name="questao_${q.id}" value="${opSegura}" ${selecionado ? 'checked' : ''} onchange="Workspace.Avaliacoes.registarResposta('${q.id}', this.value)" style="transform: scale(1.3); margin:0;"><span style="color: #2c3e50; font-weight: 500;">${opSegura}</span></label>`;
                 });
                 htmlResposta += `</div>`;
-            } else { 
-                htmlResposta = `<div style="margin-top: 15px;"><textarea rows="6" placeholder="Digite a resposta..." style="width: 100%; padding: 15px; border-radius: 8px; border: 2px solid #eee; font-family: inherit; font-size: 14px; outline: none; box-sizing: border-box; resize: vertical;" oninput="Workspace.Avaliacoes.registarResposta('${q.id}', this.value)">${respostaSalva}</textarea></div>`; 
+            } else {
+                htmlResposta = `<div style="margin-top: 15px;"><textarea rows="6" placeholder="Digite a resposta..." style="width: 100%; padding: 15px; border-radius: 8px; border: 2px solid #eee; font-family: inherit; font-size: 14px; outline: none; box-sizing: border-box; resize: vertical;" oninput="Workspace.Avaliacoes.registarResposta('${q.id}', this.value)">${Workspace.escapeHTML(respostaSalva)}</textarea></div>`;
             }
-            html += `<div class="ws-card" style="margin-bottom: 25px; border-left: 4px solid #3498db; box-shadow: 0 5px 20px rgba(0,0,0,0.04);"><h3 style="margin: 0; color: #2c3e50; font-size: 16px; line-height: 1.5;">${q.pergunta}</h3>${htmlResposta}</div>`;
+            html += `<div class="ws-card" style="margin-bottom: 25px; border-left: 4px solid #3498db; box-shadow: 0 5px 20px rgba(0,0,0,0.04);"><h3 style="margin: 0; color: #2c3e50; font-size: 16px; line-height: 1.5;">${Workspace.escapeHTML(q.pergunta)}</h3>${htmlResposta}</div>`;
         });
         area.innerHTML = html;
     },
 
     registarResposta: (questaoId, valor) => { Workspace.Avaliacoes.respostas[questaoId] = valor; localStorage.setItem(`ws_exame_draft_${Workspace.Avaliacoes.exameAtivo}`, JSON.stringify(Workspace.Avaliacoes.respostas)); },
-    
-    guardarRascunhoManual: () => { const btn = event.target; const textoOriginal = btn.innerText; btn.innerText = "✅ Guardado!"; setTimeout(() => btn.innerText = textoOriginal, 2000); },
+
+    guardarRascunhoManual: (e) => {
+        const btn = e?.target || window.event?.target;
+        if (!btn) return;
+        const textoOriginal = btn.innerText;
+        btn.innerText = "✅ Guardado!";
+        setTimeout(() => btn.innerText = textoOriginal, 2000);
+    },
     
     iniciarCronometro: (totalSegundos) => {
         if(Workspace.Avaliacoes.cronometroInterval) clearInterval(Workspace.Avaliacoes.cronometroInterval);
@@ -2272,7 +2289,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             Workspace.Avaliacoes.abrirModalAcessos(avaliacaoId, destinoId, true);
         } catch (e) {
             Workspace.mostrarAviso("Erro ao alterar visibilidade.", "error");
-            btn.innerText = txt; btn.disabled = false;
+            if (btn) { btn.innerText = txt; btn.disabled = false; }
         }
     },
 
@@ -2622,7 +2639,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         const qId = Date.now() + Math.floor(Math.random()*1000); 
         let html = '';
 
-        let perguntaStr = questaoExistente ? questaoExistente.pergunta.replace(/^\d+\.\s*/, '') : '';
+        let perguntaStr = Workspace.escapeHTML(questaoExistente ? questaoExistente.pergunta.replace(/^\d+\.\s*/, '') : '');
         const btnGuardarBanco = `<button onclick="Workspace.Avaliacoes.salvarQuestaoNoBanco(this, '${tipo}')" style="position:absolute; right:45px; top:10px; background:#f39c12; color:white; border:none; border-radius:4px; padding:4px 8px; font-size:11px; cursor:pointer; font-weight:bold; transition:0.2s;" onmouseover="this.style.background='#e67e22'" onmouseout="this.style.background='#f39c12'" title="Guardar no Banco de Questões">⭐ Guardar</button>`;
 
         if (tipo === 'escolha') {
@@ -2635,10 +2652,10 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                 <div style="font-weight:bold; color:#3498db; font-size:12px; margin-bottom:10px; text-transform:uppercase;">Múltipla Escolha</div>
                 <input type="text" class="ws-post-input q-pergunta" placeholder="Digite a pergunta..." style="margin-bottom:15px; font-weight:bold;" value="${perguntaStr}">
                 <div style="display:flex; flex-direction:column; gap:10px; padding-left:10px; border-left:3px solid #eee;">
-                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="0" ${rC===ops[0]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção A" style="margin:0; flex:1;" value="${ops[0]}"></div>
-                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="1" ${rC===ops[1]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção B" style="margin:0; flex:1;" value="${ops[1]}"></div>
-                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="2" ${rC===ops[2]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção C" style="margin:0; flex:1;" value="${ops[2]}"></div>
-                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="3" ${rC===ops[3]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção D" style="margin:0; flex:1;" value="${ops[3]}"></div>
+                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="0" ${rC===ops[0]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção A" style="margin:0; flex:1;" value="${Workspace.escapeHTML(ops[0] || '')}"></div>
+                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="1" ${rC===ops[1]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção B" style="margin:0; flex:1;" value="${Workspace.escapeHTML(ops[1] || '')}"></div>
+                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="2" ${rC===ops[2]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção C" style="margin:0; flex:1;" value="${Workspace.escapeHTML(ops[2] || '')}"></div>
+                    <div style="display:flex; align-items:center; gap:10px;"><input type="radio" name="correta_${qId}" value="3" ${rC===ops[3]?'checked':''} style="transform:scale(1.2);"><input type="text" class="ws-post-input q-op" placeholder="Opção D" style="margin:0; flex:1;" value="${Workspace.escapeHTML(ops[3] || '')}"></div>
                 </div>
             </div>`;
         } else {
@@ -2719,7 +2736,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                     <div style="border: 1px solid #eee; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; background: #fdfdfd; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
                         <div style="flex: 1; padding-right: 15px;">
                             <div style="font-size: 11px; font-weight: bold; color: #7f8c8d; text-transform: uppercase; margin-bottom: 5px;">${icone} ${q.tipo === 'escolha' ? 'Múltipla Escolha' : 'Texto'}</div>
-                            <div style="font-weight: bold; color: #2c3e50; font-size: 14px;">${q.pergunta}</div>
+                            <div style="font-weight: bold; color: #2c3e50; font-size: 14px;">${Workspace.escapeHTML(q.pergunta)}</div>
                         </div>
                         <button class="ws-btn" style="background: #3498db; padding: 8px 15px; font-size: 12px; border-radius: 20px; white-space: nowrap;" onclick="Workspace.Avaliacoes.importarQuestaoDoBanco('${btoa(unescape(encodeURIComponent(JSON.stringify(q))))}'); document.getElementById('${modalId}').remove();">➕ Importar</button>
                     </div>`;
@@ -2773,9 +2790,9 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
 
         if(erro) return Workspace.mostrarAviso("Existem espaços em branco.", "warning");
 
-        const btn = event.target;
-        const txt = btn.innerText;
-        btn.innerText = "⏳ Gravando..."; btn.disabled = true;
+        const btn = document.getElementById('ws-btn-salvar-escrita');
+        const txt = btn ? btn.innerText : '🚀 Publicar Exame';
+        if (btn) { btn.innerText = "⏳ Gravando..."; btn.disabled = true; }
 
         try {
             const endpoint = Workspace.Avaliacoes.avaliacaoEmEdicao ? `/workspace/avaliacoes/${Workspace.Avaliacoes.avaliacaoEmEdicao}` : '/workspace/avaliacoes';
@@ -2809,8 +2826,9 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
 
         if(!titulo || !instrucoes) return Workspace.mostrarAviso("Preencha título e instruções.", "warning");
 
-        const btn = event.target;
-        const txt = btn.innerText; btn.innerText = "⏳ Publicando..."; btn.disabled = true;
+        const btn = document.getElementById('ws-btn-salvar-oral');
+        const txt = btn ? btn.innerText : '🎤 Publicar Teste Oral';
+        if (btn) { btn.innerText = "⏳ Publicando..."; btn.disabled = true; }
 
         try {
             const endpoint = Workspace.Avaliacoes.avaliacaoEmEdicao ? `/workspace/avaliacoes/${Workspace.Avaliacoes.avaliacaoEmEdicao}` : '/workspace/avaliacoes';
@@ -2844,8 +2862,9 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
 
         if(!titulo || !dataHora || !linkSala) return Workspace.mostrarAviso("Preencha o título, a data e o link da sessão.", "warning");
 
-        const btn = event.target;
-        const txt = btn.innerText; btn.innerText = "Agendando ⏳ ..."; btn.disabled = true;
+        const btn = document.getElementById('ws-btn-salvar-online');
+        const txt = btn ? btn.innerText : '🖥️ Agendar Sessão Ao Vivo';
+        if (btn) { btn.innerText = "Agendando ⏳ ..."; btn.disabled = true; }
 
         try {
             const isEdicao = Workspace.Avaliacoes.avaliacaoEmEdicao !== null;
@@ -3765,6 +3784,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
 
 document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
+        if (Workspace.Avaliacoes._iniciado) return;
         if (Workspace.usuario && Workspace.usuario.tipo !== 'Aluno') {
             // Carrega as turmas da Lousa
             if (Workspace.Avaliacoes.carregarTurmasLousaProf) Workspace.Avaliacoes.carregarTurmasLousaProf();
