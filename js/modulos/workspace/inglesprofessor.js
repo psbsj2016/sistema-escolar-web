@@ -380,14 +380,15 @@ Workspace.InglesProfessor = {
                     </div>
                 </div>`;
             }).join('');
-        } catch(e) { 
-            listEl.innerHTML = `<div style="text-align:center;padding:40px;color:#e74c3c;">Erro: ${e.message}</div>`; 
+        } catch(e) {
+            listEl.innerHTML = `<div style="text-align:center;padding:40px;color:#e74c3c;">Erro: ${Workspace.escapeHTML(e?.message || 'Falha ao carregar ranking.')}</div>`;
         }
     },
 
     renderProfessorTab: function(tabId) {
         if (tabId === 'imagens') tabId = 'biblioteca';
-        this._abaAtiva = tabId || this._abaAtiva || 'biblioteca';
+        tabId = tabId || this._abaAtiva || 'biblioteca';
+        this._abaAtiva = tabId;
 
         document.querySelectorAll('.ig-side-item').forEach(b=>b.classList.remove('active'));
         const activeBtn = document.querySelector(`.ig-side-item[data-tab="${this._abaAtiva}"]`);

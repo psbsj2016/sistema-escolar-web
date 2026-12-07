@@ -20,7 +20,6 @@ Workspace.Arena = {
     // 🚀 AS NOVAS VARIÁVEIS DE COMBO E VELOCIDADE
     tempoUltimaRececao: Date.now(),
     comboAtual: 0,
-    cenarioAtual: "",
 
     // ============================================================================
     // 🎵 MOTOR DE ÁUDIO E EFEITOS SONOROS 
@@ -984,11 +983,12 @@ Workspace.Arena = {
         log.innerHTML = `
             <div style="text-align: center; color: #cbd5e1; font-size: 14px; margin-bottom: 25px; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; border: 1px dashed #3b82f6; animation: popUp 0.5s ease;">
                 <strong style="color: #38bdf8; font-size: 16px; display: block; margin-bottom: 5px;">🎬 CENÁRIO:</strong> 
-                <span style="color:#fff; font-size: 15px;">${cenario.t}</span><br><br>
-                O teu papel: <strong style="color: #f59e0b; font-size: 18px; text-transform: uppercase;">${meuPapel}</strong><br>
+                <span style="color:#fff; font-size: 15px;">${Workspace.escapeHTML(cenario.t)}</span><br><br>
+                O teu papel: <strong style="color: #f59e0b; font-size: 18px; text-transform: uppercase;">${Workspace.escapeHTML(meuPapel)}</strong><br>
                 <div style="background: #10b981; color: white; display: inline-block; padding: 6px 15px; border-radius: 20px; font-weight: bold; margin-top: 15px; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4);">A Batalha Começou! Liguem os microfones.</div>
             </div>`;
-        
+
+        Workspace.Arena.salvarCaixaNegra();
         // AGORA SIM, o relógio arranca!
         Workspace.Arena.iniciarRelogio();
     },
@@ -1601,12 +1601,12 @@ Workspace.Arena = {
             if (res && res.success && res.sugestoes) {
                 Workspace.Arena.tocarSom('mensagem');
                 
-                let html = `<h4 style="color: #d8b4fe; margin: 0 0 15px 0; text-align: center; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">🪄 Sugestões para ${Workspace.Arena.papelAtual || 'ti'}</h4><div style="display: flex; flex-direction: column; gap: 10px;">`;
+                let html = `<h4 style="color: #d8b4fe; margin: 0 0 15px 0; text-align: center; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">🪄 Sugestões para ${Workspace.escapeHTML(Workspace.Arena.papelAtual || 'ti')}</h4><div style="display: flex; flex-direction: column; gap: 10px;">`;
 
                 res.sugestoes.forEach(sugestao => {
-                    const sugestaoSegura = window.Workspace.escapeHTML ? Workspace.escapeHTML(sugestao) : sugestao;
-                    // Se clicar numa frase, ela é imediatamente disparada no chat do duelo!
-                    html += `<div style="background: rgba(168, 85, 247, 0.15); border: 1px solid #a855f7; padding: 12px 15px; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; text-align: center;" onmouseover="this.style.background='rgba(168, 85, 247, 0.3)'" onmouseout="this.style.background='rgba(168, 85, 247, 0.15)'" onclick="Workspace.Arena.usarSugestao('${sugestaoSegura}')">"${sugestao}"</div>`;
+                    const sugestaoHtml = Workspace.escapeHTML(sugestao);
+                    const sugestaoJs = String(sugestao || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    html += `<div style="background: rgba(168, 85, 247, 0.15); border: 1px solid #a855f7; padding: 12px 15px; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; text-align: center;" onmouseover="this.style.background='rgba(168, 85, 247, 0.3)'" onmouseout="this.style.background='rgba(168, 85, 247, 0.15)'" onclick="Workspace.Arena.usarSugestao('${sugestaoJs}')">"${sugestaoHtml}"</div>`;
                 });
 
                 html += `</div><button onclick="document.getElementById('ws-arena-sugestoes-box').style.display='none'" style="width: 100%; margin-top: 15px; background: transparent; border: 1px solid #475569; color: #94a3b8; padding: 8px; border-radius: 8px; cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#334155'" onmouseout="this.style.background='transparent'">Esconder Dicas</button>`;
@@ -1656,8 +1656,10 @@ Workspace.Arena = {
             const s = Workspace.Arena.segundosRestantes.toString().padStart(2, '0');
             timerElement.innerText = `${m}:${s}`;
 
-            // 🚀 O CORAÇÃO DA CAIXA NEGRA: Guarda o tempo atualizado a cada segundo!
-            Workspace.Arena.salvarCaixaNegra();
+            // 🚀 CAIXA NEGRA LEVE: Guarda a cada 10s (evita gravar JSON no navegador todo segundo)
+            if (Workspace.Arena.segundosRestantes % 10 === 0) {
+                Workspace.Arena.salvarCaixaNegra();
+            }
         }, 1000);
     },
 
@@ -1830,7 +1832,9 @@ Workspace.Arena = {
     },
 
   exibirPainelResultadoFinal: (resultado) => {
-        Workspace.Arena.limparCaixaNegra(); // 🚀 Elimina o histórico da RAM local
+        Workspace.Arena.limparCaixaNegra();
+        clearInterval(Workspace.Arena.timerInterval);
+        Workspace.Arena.salaAtual = null; // 🛡️ Impede falso /abandonar ao fechar a tela de vitória
         const painel = document.getElementById('ws-painel-batalha');
         if (!painel) return;
 
@@ -1871,12 +1875,12 @@ Workspace.Arena = {
                         
                         <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; position: relative; z-index: 1;">
                             <div style="box-shadow: 0 4px 10px rgba(0,0,0,0.3); border-radius: 50%; display: flex;">${avatarMiniatura}</div>
-                            <h2 style="color: white; margin: 0; font-size: 22px;">${j.nome}</h2>
+                            <h2 style="color: white; margin: 0; font-size: 22px;">${Workspace.escapeHTML(j.nome)}</h2>
                         </div>
                         
                         <div class="ws-cristal-box ${classeCristal}"></div>
-                        <div style="color: #cbd5e1; font-weight: 800; font-size: 16px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 15px; position: relative; z-index: 1;">${j.titulo}</div>
-                        <div style="color: #94a3b8; font-size: 14px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border-left: 3px solid #3b82f6; position: relative; z-index: 1; text-align: left;">${j.feedback}</div>
+                        <div style="color: #cbd5e1; font-weight: 800; font-size: 16px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 15px; position: relative; z-index: 1;">${Workspace.escapeHTML(j.titulo)}</div>
+                        <div style="color: #94a3b8; font-size: 14px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border-left: 3px solid #3b82f6; position: relative; z-index: 1; text-align: left;">${Workspace.escapeHTML(j.feedback)}</div>
                     </div>
                 `;
             });
@@ -1889,8 +1893,10 @@ Workspace.Arena = {
                 <button onclick="Workspace.Arena.destruirPainelBatalha()" style="background: #3b82f6; color: white; border: none; padding: 16px 30px; border-radius: 15px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">Concluir Treino</button>
             `;
         } else {
+            const opJs = String(oponenteNomeParaFeed || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const crJs = String(meuCristalParaFeed || 'Safira').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
             botoesFinais = `
-                <button onclick="Workspace.Arena.compartilharEDesafiar('${window.Workspace.escapeHTML ? Workspace.escapeHTML(oponenteNomeParaFeed) : oponenteNomeParaFeed}', '${meuCristalParaFeed}')" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 16px 30px; border-radius: 15px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">📢 Partilhar e Desafiar</button>
+                <button onclick="Workspace.Arena.compartilharEDesafiar('${opJs}', '${crJs}')" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 16px 30px; border-radius: 15px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">📢 Partilhar e Desafiar</button>
                 <button onclick="Workspace.Arena.destruirPainelBatalha()" style="background: #3b82f6; color: white; border: none; padding: 16px 30px; border-radius: 15px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">Recolher Cristais e Voltar</button>
             `;
         }
@@ -1900,8 +1906,8 @@ Workspace.Arena = {
             ${estiloCristais}
             <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 20px; text-align: center; background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); animation: fadeIn 0.8s ease; overflow-y: auto;">
                 <h1 style="color: white; margin: 0 0 10px 0; font-size: clamp(20px, 5vw, 32px); line-height: 1.2; background: -webkit-linear-gradient(#fcd34d, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Decisão do Mestre da Guilda (IA)</h1>
-                <p style="color: #cbd5e1; font-size: 16px; margin-bottom: 30px; max-width: 600px;">"${resultado.feedbackGeral}"</p>
-                <h3 style="color: #f59e0b; margin-bottom: 20px; font-size: 22px;">Destaque do Combate: ${resultado.vencedor}</h3>
+                <p style="color: #cbd5e1; font-size: 16px; margin-bottom: 30px; max-width: 600px;">"${Workspace.escapeHTML(resultado.feedbackGeral)}"</p>
+                <h3 style="color: #f59e0b; margin-bottom: 20px; font-size: 22px;">Destaque do Combate: ${Workspace.escapeHTML(resultado.vencedor)}</h3>
                 
                 <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; max-width: 900px; width: 100%;">
                     ${htmlJogadores}
@@ -2219,11 +2225,11 @@ Workspace.Arena = {
                 caixa.innerHTML = `
                     <div style="position: absolute; top: 8px; right: 12px; cursor: pointer; color: #94a3b8; font-weight: bold; font-size: 18px; transition: 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#94a3b8'" onclick="this.parentElement.remove()">×</div>
                     <div style="color: #38bdf8; font-weight: 800; margin-bottom: 8px; font-size: 14px; border-bottom: 1px solid #334155; padding-bottom: 6px; padding-right: 20px;">🌍 Tradução Oficial</div>
-                    <div style="font-size: 16px; margin-bottom: 15px; color: #f8fafc; line-height: 1.4;">${res.traducao}</div>
+                    <div style="font-size: 16px; margin-bottom: 15px; color: #f8fafc; line-height: 1.4;">${Workspace.escapeHTML(res.traducao)}</div>
                     
                     <div style="color: #a855f7; font-weight: 800; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">🗣️ Como Pronunciar:</div>
                     <div style="font-size: 15px; color: #ddd6fe; font-style: italic; background: rgba(168, 85, 247, 0.15); padding: 10px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.3); display: flex; align-items: center; gap: 8px;">
-                        <span>🎙️</span> "${res.pronuncia}"
+                        <span>🎙️</span> "${Workspace.escapeHTML(res.pronuncia)}"
                     </div>
                 `;
             } else {

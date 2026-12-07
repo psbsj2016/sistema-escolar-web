@@ -183,29 +183,7 @@ Workspace.Ingles = {
         this.injetarCSS(); 
         this.construirHTML(); 
         this.bindEvents();
-
-        // 🚀 OUVINTE DE TEMPO REAL: Atualiza a Biblioteca do Aluno instantaneamente se o Professor gerar um pacote via IA
-        if (window.workspaceStream && !this._streamBaúConfigurado) {
-            this._streamBaúConfigurado = true;
-            window.workspaceStream.addEventListener('evento_realtime', (e) => {
-                try {
-                    const data = JSON.parse(e.data);
-                    if (data && data.type === 'BAU_INGLES_UPDATE') {
-                        const ehAluno = Workspace.usuario?.tipo === 'Aluno';
-                        if (ehAluno) {
-                            this.loadDados().then(() => {
-                                this.mostrarAvisoLocal('📚 Novos desafios foram adicionados pelo Professor!', 'success');
-                                const modal = document.getElementById('gameModal');
-                                if (modal && !modal.classList.contains('hidden')) {
-                                    this.renderDesafioAtual();
-                                }
-                            });
-                        }
-                    }
-                } catch(err) {}
-            });
-        }
-        
+      
         if(typeof Workspace.navegarPara==='function' && !this.navConfigurada){
             const orig=Workspace.navegarPara;
             Workspace.navegarPara=(tela, hist, isInitialLoad)=>{
@@ -538,16 +516,23 @@ Workspace.Ingles = {
         return disponiveis[0];
     },
 
-    tocarSom(tipo){
+   tocarSom(tipo){
         try{
-            const ctx = new (window.AudioContext||window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain); gain.connect(ctx.destination);
-            if(tipo==='coin'){ 
-                osc.frequency.value=800; gain.gain.setValueAtTime(0.3, ctx.currentTime); 
-                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+0.3); 
-                osc.start(); osc.stop(ctx.currentTime+0.3); 
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!this._audioCtx || this._audioCtx.state === 'closed') {
+                this._audioCtx = new AudioCtx();
+            }
+            const ctx = this._audioCtx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            if(tipo==='coin'){
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.frequency.value = 800;
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start(); osc.stop(ctx.currentTime + 0.3);
             }
         }catch{}
     },
@@ -651,7 +636,7 @@ Workspace.Ingles = {
             .ig-side-item:hover { background: #F8FAFC; color: #0F172A; }
             .ig-side-item.active { background: #EEF2FF; border-color: #4F46E5; color: #4F46E5; font-weight: 800; box-shadow: 0 4px 10px rgba(79,70,229,0.1); }
             .ig-side-item-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-            .ig-side-icon { font-size: 17px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: justify-center; }
+            .ig-side-icon { font-size: 17px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
             .ig-sidebar.collapsed .ig-side-label { display: none !important; }
             .ig-sidebar.collapsed .ig-side-item { justify-content: center; width: 46px; padding: 10px 0; }
             .ig-sidebar.collapsed .ig-side-item .count { position: absolute; top: 2px; right: 2px; padding: 1px 5px !important; font-size: 9px !important; }
@@ -1773,6 +1758,13 @@ Workspace.Ingles = {
 
    fecharJogo(){
         try{ speechSynthesis.cancel(); }catch{}
+        if (Array.isArray(this._karaokeTimers)) {
+            this._karaokeTimers.forEach(t => clearTimeout(t));
+            this._karaokeTimers = [];
+        }
+        if (this.recognition) {
+            try { this.recognition.abort(); } catch {}
+        }
         const modal = document.getElementById('gameModal');
         const estavaAberto = modal && !modal.classList.contains('hidden');
         if (modal) modal.classList.add('hidden');
@@ -2739,12 +2731,12 @@ Workspace.Ingles = {
                         ? `<div style="margin-top:6px; font-weight:800; color:#b45309; background:#fef3c7; padding:6px 10px; border-radius:8px; display:inline-block;">⚡ Ritmo: ${wpm} palavras/min (${duracaoSegundos.toFixed(1)}s) ${bonusFluencia > 0 ? '• 🔥 Bónus Fluência +25 DRX!' : ''}</div>`
                         : '';
 
-                    if(resEl) resEl.innerHTML=`<div style="background:#ECFDF5; border:1px solid #10B981; padding:12px; border-radius:10px; font-size:13px; animation: fadeIn 0.3s; color:#064E3B; margin-top:10px;"><b>✅ ${r.feedback}</b><br>🎙️ O microfone ouviu: <i>"${falado}"</i><br>${badgeFluencia}</div>`;
+                    if(resEl) resEl.innerHTML=`<div style="background:#ECFDF5; border:1px solid #10B981; padding:12px; border-radius:10px; font-size:13px; animation: fadeIn 0.3s; color:#064E3B; margin-top:10px;"><b>✅ ${Workspace.escapeHTML(r.feedback)}</b><br>🎙️ O microfone ouviu: <i>"${Workspace.escapeHTML(falado)}"</i><br>${badgeFluencia}</div>`;
                     if(itemObj) this.updateSRS(itemObj.id, tipoConteudo, true);
                     this.superarErro(itemObj?.id);
                     this.sucessoGenerico(recompensaBase + bonusFluencia);
                 } else {
-                    if(resEl) resEl.innerHTML=`<div style="background:#FEF2F2; border:1px solid #EF4444; padding:12px; border-radius:10px; font-size:13px; animation: fadeIn 0.3s; color:#7F1D1D; margin-top:10px;">❌ ${r.feedback}<br>🎙️ O microfone ouviu: <i>"${falado}"</i><br>💡 Dica de Pronúncia: ${r.correcao}</div>`;
+                    if(resEl) resEl.innerHTML=`<div style="background:#FEF2F2; border:1px solid #EF4444; padding:12px; border-radius:10px; font-size:13px; animation: fadeIn 0.3s; color:#7F1D1D; margin-top:10px;">❌ ${Workspace.escapeHTML(r.feedback)}<br>🎙️ O microfone ouviu: <i>"${Workspace.escapeHTML(falado)}"</i><br>💡 Dica de Pronúncia: ${Workspace.escapeHTML(r.correcao)}</div>`;
                     if(itemObj) this.registrarErro(itemObj, tipoConteudo);
                     this.falhaGenerica();
                 }

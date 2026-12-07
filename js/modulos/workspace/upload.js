@@ -53,9 +53,9 @@ Workspace.Upload = {
             const formData = new FormData();
             formData.append('anexos', file);
             const uploadRes = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: formData });
-            const uploadData = await uploadRes.json();
-            
-            if (!uploadData.success || !uploadData.anexos) throw new Error("Falha na fábrica multimédia.");
+            const uploadData = await uploadRes.json().catch(() => ({}));
+
+            if (!uploadRes.ok || !uploadData.success || !uploadData.anexos) throw new Error(uploadData.error || "Falha na fábrica multimédia.");
             return uploadData.anexos[0]; 
         }
     },
@@ -69,7 +69,7 @@ Workspace.Upload = {
     // (O resto do seu código manteve-se idêntico e blindado)
     injetarInputInvisivel: () => {
         const boxCriar = document.getElementById('ws-criar-post');
-        if (!boxCriar) return;
+        if (!boxCriar || document.getElementById('ws-input-upload')) return;
 
         const btnAnexar = document.getElementById('ws-btn-anexar');
         if (btnAnexar) {
@@ -89,7 +89,6 @@ Workspace.Upload = {
 
             const dispararUploadNativamente = (e) => { e.preventDefault(); inputFicheiro.click(); };
             btnAnexar.addEventListener('click', dispararUploadNativamente);
-            btnAnexar.addEventListener('touchstart', dispararUploadNativamente, { passive: false });
             inputFicheiro.addEventListener('change', Workspace.Upload.processarFicheiros);
         }
     },
@@ -131,7 +130,8 @@ Workspace.Upload = {
         area.innerHTML = Workspace.Upload.arquivosAtuais.map((file, index) => {
             const tipo = file.type.split('/')[0];
             let icone = '📄'; if (tipo === 'image') icone = '🖼️'; if (tipo === 'video') icone = '🎥'; if (file.type.includes('pdf')) icone = '📕';
-            return `<div style="background: #f0f2f5; border: 1px solid #ddd; padding: 5px 10px; border-radius: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; max-width: 150px;"><span style="font-size: 16px;">${icone}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;">${file.name}</span><span style="cursor: pointer; color: #e74c3c; font-weight: bold; padding: 0 5px;" onclick="Workspace.Upload.removerAnexo(${index})" title="Remover">×</span></div>`;
+            const nomeSeguro = Workspace.escapeHTML(file.name);
+            return `<div style="background: #f0f2f5; border: 1px solid #ddd; padding: 5px 10px; border-radius: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; max-width: 150px;"><span style="font-size: 16px;">${icone}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;">${nomeSeguro}</span><span style="cursor: pointer; color: #e74c3c; font-weight: bold; padding: 0 5px;" onclick="Workspace.Upload.removerAnexo(${index})" title="Remover">×</span></div>`;
         }).join('');
     },
 
