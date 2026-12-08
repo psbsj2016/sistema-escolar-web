@@ -11,9 +11,11 @@ Workspace.Alertas = {
     _ultimaLiveNotificadaId: null,
     
     // Variáveis de memória para o Detetive de Retorno e Radar
-    conexaoSSE: null, 
+    conexaoSSE: null,
     momentoSaida: null,
     radarPolling: null,
+    _aguardarUsuarioInterval: null,
+    _unloadConfigurado: false,
 
     // 🧹 LIMPEZA TOTAL DE SESSÃO: Garante isolamento absoluto ao trocar de utilizador ou sair no mesmo computador
     resetarEstado: () => {
@@ -25,6 +27,10 @@ Workspace.Alertas = {
         Workspace.Alertas._ultimaLiveNotificadaId = null;
         Workspace.Alertas.inicioSessaoMs = Date.now();
 
+        if (Workspace.Alertas._aguardarUsuarioInterval) {
+            clearInterval(Workspace.Alertas._aguardarUsuarioInterval);
+            Workspace.Alertas._aguardarUsuarioInterval = null;
+        }
         if (Workspace.Alertas.conexaoSSE) {
             try { Workspace.Alertas.conexaoSSE.close(); } catch (e) {}
             Workspace.Alertas.conexaoSSE = null;
@@ -59,8 +65,7 @@ Workspace.Alertas = {
         return true;
     },
 
-    // 🔒 Verifica se uma Live ou Vídeo-Aula do PlayClass pertence à turma do utilizador logado
-  // 🔒 Verifica se uma Live ou Vídeo-Aula do PlayClass pertence à turma do utilizador logado (ou se ele foi convidado!)
+    // 🔒 Verifica se uma Live ou Vídeo-Aula do PlayClass pertence à turma do utilizador logado (ou se ele foi convidado!)
     itemVideoPermitidoParaUsuario: (item) => {
         if (!item || !Workspace.usuario) return false;
         const meuTipo = String(Workspace.usuario.tipo || 'Aluno').trim().toLowerCase();
@@ -125,13 +130,19 @@ Workspace.Alertas = {
 
         Workspace.Alertas.atualizarInterface();
         Workspace.Alertas.iniciarDetetiveRetorno();
-        
-        const aguardarUsuario = setInterval(() => {
+
+        if (Workspace.Alertas._aguardarUsuarioInterval) {
+            clearInterval(Workspace.Alertas._aguardarUsuarioInterval);
+            Workspace.Alertas._aguardarUsuarioInterval = null;
+        }
+
+        Workspace.Alertas._aguardarUsuarioInterval = setInterval(() => {
             const meuNome = Workspace.usuario ? (Workspace.usuario.nome ? Workspace.usuario.nome : Workspace.usuario.login) : null;
             if (meuNome) {
-                clearInterval(aguardarUsuario);
-                Workspace.Alertas.buscarNotificacoes(true); 
-                Workspace.Alertas.iniciarConexaoTempoReal(); 
+                clearInterval(Workspace.Alertas._aguardarUsuarioInterval);
+                Workspace.Alertas._aguardarUsuarioInterval = null;
+                Workspace.Alertas.buscarNotificacoes(true);
+                Workspace.Alertas.iniciarConexaoTempoReal();
 
                 if (Workspace.Alertas.radarPolling) clearInterval(Workspace.Alertas.radarPolling);
                 Workspace.Alertas.radarPolling = setInterval(() => {
@@ -285,12 +296,25 @@ Workspace.Alertas = {
         if (!window.Workspace || !Workspace.usuario) return;
 
         if (Workspace.Alertas.conexaoSSE) {
-            Workspace.Alertas.conexaoSSE.close();
+            try { Workspace.Alertas.conexaoSSE.close(); } catch (e) {}
+            Workspace.Alertas.conexaoSSE = null;
         }
 
         const escolaId = Workspace.usuario.escolaId ? Workspace.usuario.escolaId : 'DEFAULT';
-        Workspace.Alertas.conexaoSSE = new EventSource(`/api/workspace/stream?escolaId=${escolaId}`);
-        const sse = Workspace.Alertas.conexaoSSE; 
+        Workspace.Alertas.conexaoSSE = new EventSource(`/api/workspace/stream?escolaId=${encodeURIComponent(escolaId)}`);
+        const sse = Workspace.Alertas.conexaoSSE;
+
+        if (!Workspace.Alertas._unloadConfigurado) {
+            const fecharSSEAoSair = () => {
+                if (Workspace.Alertas.conexaoSSE) {
+                    try { Workspace.Alertas.conexaoSSE.close(); } catch (e) {}
+                    Workspace.Alertas.conexaoSSE = null;
+                }
+            };
+            window.addEventListener('beforeunload', fecharSSEAoSair);
+            window.addEventListener('pagehide', fecharSSEAoSair);
+            Workspace.Alertas._unloadConfigurado = true;
+        } 
 
         sse.onmessage = (event) => {
             let data;
@@ -515,25 +539,32 @@ Workspace.Alertas = {
 
             if (data.type === 'NOVA_MENSAGEM') {
                 const meuNome = Workspace.usuario.nome ? Workspace.usuario.nome : Workspace.usuario.login;
-                
+
                 if (data.mensagem && data.mensagem.autorNome !== meuNome) {
                     let pertenceATurma = false;
-                    
+
                     if (Workspace.usuario.tipo === 'Professor' || Workspace.usuario.tipo === 'Gestor') {
                         pertenceATurma = true;
                     } else {
-                        const minhasTurmas = Array.isArray(Workspace.usuario.turmas) 
-                            ? Workspace.usuario.turmas 
-                            : [Workspace.usuario.turmas, Workspace.usuario.turma, Workspace.usuario.turmaId];
-                        
-                        const idRecebido = String(data.turmaId).toLowerCase().trim();
-                        const nomeRecebido = String(data.turmaNome ? data.turmaNome : '').toLowerCase().trim();
-                        
-                        pertenceATurma = (idRecebido === 'global' || idRecebido === 'geral') || minhasTurmas.some(t => {
-                            if (!t) return false;
-                            const turmaLimpa = String(t).toLowerCase().trim();
-                            return turmaLimpa === idRecebido || turmaLimpa === nomeRecebido;
-                        });
+                        const idRecebido = String(data.turmaId || '').toLowerCase().trim();
+                        if (idRecebido === 'global' || idRecebido === 'geral') {
+                            pertenceATurma = true;
+                        } else if (typeof Workspace.verificarTurma === 'function') {
+                            pertenceATurma = Workspace.verificarTurma(Workspace.usuario, data.turmaId, data.turmaNome);
+                        } else {
+                            const minhasTurmas = Array.isArray(Workspace.usuario.turmas)
+                                ? Workspace.usuario.turmas
+                                : [Workspace.usuario.turmas, Workspace.usuario.turma, Workspace.usuario.turmaId];
+                            const nomeRecebido = String(data.turmaNome || '').toLowerCase().trim();
+                            pertenceATurma = minhasTurmas.some(t => {
+                                if (!t) return false;
+                                const vals = typeof t === 'object' ? [t.id, t.nome] : [t];
+                                return vals.filter(Boolean).some(v => {
+                                    const limpo = String(v).toLowerCase().trim();
+                                    return limpo === idRecebido || (nomeRecebido && limpo === nomeRecebido);
+                                });
+                            });
+                        }
                     }
 
                     if (!pertenceATurma) return;
@@ -541,31 +572,36 @@ Workspace.Alertas = {
                     const chatAberto = Workspace.Sidebar && Workspace.Sidebar.turmaIdAberta === data.turmaId;
                     const modalChatEl = document.getElementById('ws-chat-modal');
                     const modalChatVisivel = modalChatEl && modalChatEl.style.display !== 'none';
-                    
+
                     if (!(chatAberto && modalChatVisivel)) {
                         const nomeTurma = data.turmaNome ? data.turmaNome : 'Fórum da Turma';
                         const textoBruto = data.mensagem.texto || (data.mensagem.anexoNome ? `📎 ${data.mensagem.anexoNome}` : '📎 Anexo');
                         const textoCurto = textoBruto.length > 30 ? textoBruto.substring(0, 30) + '...' : textoBruto;
-                        
-                        const idLocal = `alerta_local_${Date.now()}_${Math.floor(Math.random()*1000)}`;
-                        const novaNotificacaoLocal = {
-                            id: idLocal,
-                            escolaId: Workspace.usuario.escolaId ? Workspace.usuario.escolaId : 'DEFAULT',
-                            destinatarioNome: meuNome,
-                            remetenteNome: data.mensagem.autorNome,
-                            mensagem: `enviou uma mensagem lá no chat: "${textoCurto}"`,
-                            origem: 'chat',
-                            origemId: data.turmaId,
-                            destinoNome: nomeTurma,
-                            lida: false,
-                            data: new Date().toISOString()
-                        };
 
-                        Workspace.Alertas.notificacoesAtuais.unshift(novaNotificacaoLocal);
-                        Workspace.Alertas.idsConhecidos.add(idLocal);
-                        const bell = document.getElementById('ws-bell');
-                        if (bell) { bell.classList.add('bell-ringing'); setTimeout(() => bell.classList.remove('bell-ringing'), 1000); }
-                        Workspace.Alertas.atualizarInterface();
+                        const idLocal = data.mensagem.id
+                            ? `alerta_local_chat_${data.mensagem.id}`
+                            : `alerta_local_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+
+                        if (!Workspace.Alertas.idsConhecidos.has(idLocal)) {
+                            const novaNotificacaoLocal = {
+                                id: idLocal,
+                                escolaId: Workspace.usuario.escolaId ? Workspace.usuario.escolaId : 'DEFAULT',
+                                destinatarioNome: meuNome,
+                                remetenteNome: data.mensagem.autorNome,
+                                mensagem: `enviou uma mensagem lá no chat: "${textoCurto}"`,
+                                origem: 'chat',
+                                origemId: data.turmaId,
+                                destinoNome: nomeTurma,
+                                lida: false,
+                                data: new Date().toISOString()
+                            };
+
+                            Workspace.Alertas.notificacoesAtuais.unshift(novaNotificacaoLocal);
+                            Workspace.Alertas.idsConhecidos.add(idLocal);
+                            const bell = document.getElementById('ws-bell');
+                            if (bell) { bell.classList.add('bell-ringing'); setTimeout(() => bell.classList.remove('bell-ringing'), 1000); }
+                            Workspace.Alertas.atualizarInterface();
+                        }
 
                         const avatarHtml = window.Workspace.renderizarAvatar(data.mensagem.autorNome, 44);
                         const layoutDivertido = `
@@ -579,14 +615,13 @@ Workspace.Alertas = {
                                 </div>
                             </div>
                         `;
-                        
+
                         if (window.Workspace && Workspace.mostrarAviso) {
                             Workspace.mostrarAviso(
-                                layoutDivertido, 
+                                layoutDivertido,
                                 'pingpong',
                                 6000,
                                 () => {
-                                    // Protege a chamada ao vivo minimizando-a antes de abrir o chat do grupo!
                                     Workspace.Alertas.protegerChamadaAoVivoAntesDeNavegar();
                                     if (Workspace.Sidebar && Workspace.Sidebar.abrirChat) {
                                         Workspace.Sidebar.abrirChat(data.turmaId, nomeTurma);
@@ -715,11 +750,11 @@ Workspace.Alertas = {
 
         const meuNome = Workspace.usuario.nome ? Workspace.usuario.nome : Workspace.usuario.login;
         if (!meuNome) return;
-        
+
         try {
             const urlNoti = `/workspace/notificacoes/${encodeURIComponent(meuNome.trim())}?userId=${encodeURIComponent(idAtual)}&tipo=${encodeURIComponent(tipoAtual)}`;
             const dataBruta = await Workspace.api(urlNoti);
-            
+
             if (Array.isArray(dataBruta)) {
                 const data = dataBruta.filter(n => Workspace.Alertas.ehNotificacaoPermitidaParaUsuario(n));
 
@@ -727,11 +762,26 @@ Workspace.Alertas = {
                     .map(n => `${n.id}_${n.remetenteNome}`)
                     .join('|');
 
-                const locais = Workspace.Alertas.notificacoesAtuais
-                    .filter(n => String(n.id).startsWith('alerta_local_') && Workspace.Alertas.ehNotificacaoPermitidaParaUsuario(n));
+                const normTxt = (v) => String(v || '').trim().toLowerCase();
+                const locais = Workspace.Alertas.notificacoesAtuais.filter(n => {
+                    if (!String(n.id).startsWith('alerta_local_')) return false;
+                    if (!Workspace.Alertas.ehNotificacaoPermitidaParaUsuario(n)) return false;
+                    // Remove o alerta local provisório de chat assim que o alerta gravado no banco chegar
+                    if (n.origem === 'chat') {
+                        const tLocal = new Date(n.data).getTime() || 0;
+                        const jaExisteNoServidor = data.some(srv =>
+                            srv.origem === 'chat' &&
+                            String(srv.origemId) === String(n.origemId) &&
+                            normTxt(srv.remetenteNome) === normTxt(n.remetenteNome) &&
+                            Math.abs((new Date(srv.data).getTime() || 0) - tLocal) < 120000
+                        );
+                        if (jaExisteNoServidor) return false;
+                    }
+                    return true;
+                });
 
                 Workspace.Alertas.notificacoesAtuais = [...locais, ...data];
-                
+
                 const idsAtuais = Workspace.Alertas.notificacoesAtuais.map(n => n.id);
                 const agoraMs = Date.now();
                 const JANELA_POPUP_MS = 120000;
@@ -743,26 +793,34 @@ Workspace.Alertas = {
                 });
 
                 if (Workspace.Alertas.primeiraBuscaConcluida && novas.length > 0) {
+                    const esc = (v) => Workspace.escapeHTML(v || '');
+                    const sanitizarHtml = (v) => (typeof DOMPurify !== 'undefined')
+                        ? DOMPurify.sanitize(String(v || ''), { ALLOWED_TAGS: ['strong', 'b', 'em', 'i', 'br', 'span'] })
+                        : esc(v);
+
                     novas.forEach((novaNoti, index) => {
-                        setTimeout(async () => { 
+                        setTimeout(async () => {
                             const partesMsg = novaNoti.mensagem ? novaNoti.mensagem.split('"') : [];
-                            const titulo = partesMsg[1] ? partesMsg[1] : 'Atividade'; 
+                            const titulo = partesMsg[1] ? partesMsg[1] : 'Atividade';
+                            const tituloSeguro = esc(titulo);
+                            const remSeguro = esc(novaNoti.remetenteNome || 'Utilizador');
+                            const msgSegura = sanitizarHtml(novaNoti.mensagem || '');
 
                             // 1. AVALIAÇÕES (ESCRITA E ORAL)
                             if (novaNoti.origem === 'avaliacao_escrita' || novaNoti.origem === 'avaliacao_oral') {
                                 Toast.showInterativo({
                                     remetenteNome: novaNoti.remetenteNome,
                                     subtitulo: "Central de Avaliações",
-                                    mensagemCorpo: `Atenção! A avaliação <strong>"${titulo}"</strong> foi liberada. Aceda para não perder o prazo!`
+                                    mensagemCorpo: `Atenção! A avaliação <strong>"${tituloSeguro}"</strong> foi liberada. Aceda para não perder o prazo!`
                                 }, 'avaliacao', () => Workspace.Alertas.lerEIr(novaNoti.id, novaNoti.origem, novaNoti.origemId, novaNoti.destinoNome));
                             }
-                            
+
                             // 2. AULAS ONLINE / SESSÕES AO VIVO OU PLAYCLASS LIVE
                             else if (novaNoti.origem === 'online' || novaNoti.origem === 'video_live') {
                                 Toast.showInterativo({
                                     remetenteNome: novaNoti.remetenteNome,
                                     subtitulo: novaNoti.origem === 'video_live' ? "🔴 PlayClass & Meet Ao Vivo" : "Sala de Aula Online",
-                                    mensagemCorpo: `Foi iniciada/agendada a sessão: <strong>"${titulo}"</strong>.`
+                                    mensagemCorpo: `Foi iniciada/agendada a sessão: <strong>"${tituloSeguro}"</strong>.`
                                 }, 'online', async () => {
                                     if (novaNoti.origem === 'online') {
                                         try {
@@ -776,7 +834,7 @@ Workspace.Alertas = {
                                                 tempoLembrete = new Date(); tempoLembrete.setHours(tempoLembrete.getHours() + 24);
                                             }
                                             const tempoDisparoMs = tempoLembrete.getTime();
-                                            const res = await Workspace.api('/workspace/bau/alarmes', 'POST', { usuarioId: Workspace.usuario.id, mensagem: `Aula Online: ${titulo} (com ${novaNoti.remetenteNome})`, tempoDisparo: tempoDisparoMs }); 
+                                            const res = await Workspace.api('/workspace/bau/alarmes', 'POST', { usuarioId: Workspace.usuario.id, mensagem: `Aula Online: ${titulo} (com ${novaNoti.remetenteNome})`, tempoDisparo: tempoDisparoMs });
                                             if (res && res.success && window.Workspace && Workspace.Bau) {
                                                 Workspace.Bau.alarmesAtivos.push({ id: res.id, mensagem: `Aula Online: ${titulo} (com ${novaNoti.remetenteNome})`, tempoDisparo: tempoDisparoMs, disparado: false });
                                                 Workspace.Bau.atualizarCalendarioVisual();
@@ -786,13 +844,13 @@ Workspace.Alertas = {
                                     Workspace.Alertas.lerEIr(novaNoti.id, novaNoti.origem, novaNoti.origemId, novaNoti.destinoNome);
                                 });
                             }
-                            
-                            // 2.5 EDIÇÃO DE AULAS ONLINE 
+
+                            // 2.5 EDIÇÃO DE AULAS ONLINE
                             else if (novaNoti.origem === 'online_edit') {
                                 Toast.showInterativo({
                                     remetenteNome: novaNoti.remetenteNome,
                                     subtitulo: "Sessão Online Atualizada ⚠️",
-                                    mensagemCorpo: `O(a) professor(a) fez alterações em "${titulo}". Acompanhe o que mudou na <strong>Sala de Acessos</strong>.`
+                                    mensagemCorpo: `O(a) professor(a) fez alterações em "${tituloSeguro}". Acompanhe o que mudou na <strong>Sala de Acessos</strong>.`
                                 }, 'online', async () => {
                                     if (window.Workspace && Workspace.Bau && Workspace.Bau.carregarDadosDaNuvem) Workspace.Bau.carregarDadosDaNuvem();
                                     Workspace.Alertas.lerEIr(novaNoti.id, novaNoti.origem, novaNoti.origemId, novaNoti.destinoNome);
@@ -802,13 +860,13 @@ Workspace.Alertas = {
                             // 3. EXERCÍCIOS E ACESSOS ÀS SESSÕES (Professor)
                             else if (novaNoti.origem === 'tarefa' || novaNoti.origem === 'exercicio' || novaNoti.origem === 'acesso_online') {
                                 const ehProfessor = Workspace.usuario.tipo === 'Professor' || Workspace.usuario.tipo === 'Gestor';
-                                
+
                                 let subtitulo = "Novo Exercício 📝";
-                                let msgCorpo = `Há um novo exercício disponível para você: <strong>"${titulo}"</strong>.`;
-                                
+                                let msgCorpo = `Há um novo exercício disponível para você: <strong>"${tituloSeguro}"</strong>.`;
+
                                 if (ehProfessor) {
                                     subtitulo = novaNoti.origem === 'acesso_online' ? "Presença Registada 🖥️" : "Sala de Acessos 🖥️";
-                                    msgCorpo = `O aluno(a) <strong>${novaNoti.remetenteNome}</strong> ${novaNoti.mensagem}`;
+                                    msgCorpo = `O aluno(a) <strong>${remSeguro}</strong> ${msgSegura}`;
                                 }
 
                                 Toast.showInterativo({
@@ -817,53 +875,53 @@ Workspace.Alertas = {
                                     mensagemCorpo: msgCorpo
                                 }, 'tarefa', () => Workspace.Alertas.lerEIr(novaNoti.id, novaNoti.origem, novaNoti.origemId, novaNoti.destinoNome));
                             }
-                            
+
                             // 4. MATERIAIS E VÍDEO-AULAS
                             else if (novaNoti.origem === 'material' || novaNoti.origem === 'video_aula') {
                                 Toast.showInterativo({
                                     remetenteNome: novaNoti.remetenteNome,
                                     subtitulo: novaNoti.origem === 'video_aula' ? "🎬 Nova Vídeo-Aula" : "Estante Virtual",
-                                    mensagemCorpo: `Há um novo conteúdo disponível para você: <strong>"${titulo}"</strong>.`
+                                    mensagemCorpo: `Há um novo conteúdo disponível para você: <strong>"${tituloSeguro}"</strong>.`
                                 }, 'material', () => Workspace.Alertas.lerEIr(novaNoti.id, novaNoti.origem, novaNoti.origemId, novaNoti.destinoNome));
                             }
-                            
+
                             // 4.5. FEEDBACK DO PROFESSOR
                             else if (novaNoti.origem === 'feedback_tarefa') {
                                 Toast.showInterativo({
                                     remetenteNome: novaNoti.remetenteNome,
                                     subtitulo: "Novo Feedback Recebido 💬",
-                                    mensagemCorpo: `O(a) professor(a) <strong>${novaNoti.remetenteNome}</strong> enviou um comentário sobre o seu exercício.`
+                                    mensagemCorpo: `O(a) professor(a) <strong>${remSeguro}</strong> enviou um comentário sobre o seu exercício.`
                                 }, 'tarefa', async () => Workspace.Alertas.lerEIr(novaNoti.id, novaNoti.origem, novaNoti.origemId, novaNoti.destinoNome));
                             }
-                            
+
                             // 4.6. COMUNICADO DIRETO DA COORDENAÇÃO / GESTOR
                             else if (novaNoti.origem === 'aviso_coordenacao') {
                                 if (window.Toast && typeof Toast.showInterativo === 'function') {
                                     Toast.showInterativo({
                                         remetenteNome: novaNoti.remetenteNome,
-                                        subtitulo: novaNoti.tituloAviso ? novaNoti.tituloAviso : "Comunicado da Coordenação 📢",
-                                        mensagemCorpo: novaNoti.mensagem
+                                        subtitulo: novaNoti.tituloAviso ? esc(novaNoti.tituloAviso) : "Comunicado da Coordenação 📢",
+                                        mensagemCorpo: msgSegura
                                     }, 'avaliacao', () => Workspace.Alertas.lerEIr(novaNoti.id, 'aviso_coordenacao', '', ''));
                                 } else if (window.Toast && Toast.show) {
-                                    Toast.show(`📢 ${novaNoti.remetenteNome}: ${novaNoti.mensagem}`, 'info', 6000);
+                                    Toast.show(`📢 ${remSeguro}: ${msgSegura}`, 'info', 6000);
                                 }
-                                const bells = document.querySelectorAll('#ws-bell');
-                                bells.forEach(bell => { bell.classList.add('bell-ringing'); setTimeout(() => bell.classList.remove('bell-ringing'), 1000); });
-                                Workspace.Alertas.atualizarInterface();
-                            }  
-
-                            // 5. POSTS E REAÇÕES
-                            else {
-                                if (window.Toast && Toast.show) Toast.show(`🔔 ${novaNoti.remetenteNome} ${novaNoti.mensagem}`, 'info');
                                 const bells = document.querySelectorAll('#ws-bell');
                                 bells.forEach(bell => { bell.classList.add('bell-ringing'); setTimeout(() => bell.classList.remove('bell-ringing'), 1000); });
                                 Workspace.Alertas.atualizarInterface();
                             }
 
-                        }, index * 1000); 
+                            // 5. POSTS E REAÇÕES
+                            else {
+                                if (window.Toast && Toast.show) Toast.show(`🔔 ${remSeguro} ${msgSegura}`, 'info');
+                                const bells = document.querySelectorAll('#ws-bell');
+                                bells.forEach(bell => { bell.classList.add('bell-ringing'); setTimeout(() => bell.classList.remove('bell-ringing'), 1000); });
+                                Workspace.Alertas.atualizarInterface();
+                            }
+
+                        }, index * 1000);
                     });
-                } 
-                
+                }
+
                 const assinaturaNova = Workspace.Alertas.notificacoesAtuais
                     .map(n => `${n.id}_${n.remetenteNome}`)
                     .join('|');
@@ -871,7 +929,7 @@ Workspace.Alertas = {
                 Workspace.Alertas.idsConhecidos = new Set(idsAtuais);
                 const eraPrimeiraBusca = !Workspace.Alertas.primeiraBuscaConcluida;
                 Workspace.Alertas.primeiraBuscaConcluida = true;
-                
+
                 if (!isPollingSilencioso || eraPrimeiraBusca || assinaturaAntiga !== assinaturaNova) {
                     Workspace.Alertas.atualizarInterface();
                 } else {
@@ -969,6 +1027,8 @@ Workspace.Alertas = {
         const itens = document.querySelectorAll('#ws-lista-notificacoes .ws-noti-item');
         if (itens.length === 0) return;
 
+        const idsParaLimpar = new Set(Workspace.Alertas.notificacoesAtuais.map(n => n.id));
+
         itens.forEach((item, index) => {
             setTimeout(() => {
                 item.classList.add('riscando');
@@ -978,8 +1038,8 @@ Workspace.Alertas = {
         const tempoEspera = (Math.min(itens.length, 10) * 50) + 300;
 
         setTimeout(async () => {
-            Workspace.Alertas.notificacoesAtuais = [];
-            Workspace.Alertas.idsConhecidos.clear();
+            Workspace.Alertas.notificacoesAtuais = Workspace.Alertas.notificacoesAtuais.filter(n => !idsParaLimpar.has(n.id));
+            idsParaLimpar.forEach(id => Workspace.Alertas.idsConhecidos.delete(id));
             Workspace.Alertas.atualizarInterface();
 
             try {
@@ -1143,17 +1203,21 @@ Workspace.Alertas = {
         }
         else if (origem === 'online' || origem === 'online_edit' || origem === 'acesso_online' || origem === 'sessao_vivo') {
             if (window.Workspace && Workspace.navegarPara) {
+                const idSessaoLimpo = String(origemId || '').trim();
                 if (Workspace.usuario && (Workspace.usuario.tipo === 'Professor' || Workspace.usuario.tipo === 'Gestor')) {
                     Workspace.navegarPara('encontros_prof');
-                    
+
                     setTimeout(() => {
                         if (Workspace.Avaliacoes && Workspace.Avaliacoes.abrirGerenciador) {
                             Workspace.Avaliacoes.abrirGerenciador();
-                            
+                            if (!idSessaoLimpo) return;
+
                             let tentativas = 0;
                             const radarPisca = setInterval(() => {
-                                const cartaoSessao = document.querySelector(`[id*="${origemId}"]`);
-                                
+                                const cartaoSessao = document.getElementById(`card-prof-${idSessaoLimpo}`)
+                                    || document.getElementById(idSessaoLimpo)
+                                    || (typeof CSS !== 'undefined' && CSS.escape ? document.querySelector(`[id*="${CSS.escape(idSessaoLimpo)}"]`) : null);
+
                                 if (cartaoSessao && cartaoSessao.offsetParent !== null) {
                                     clearInterval(radarPisca);
                                     cartaoSessao.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1162,17 +1226,18 @@ Workspace.Alertas = {
                                         cartaoSessao.classList.add('ws-highlight-magic');
                                     }, 100);
                                 }
-                                
+
                                 tentativas++;
-                                if (tentativas > 80) clearInterval(radarPisca); 
+                                if (tentativas > 80) clearInterval(radarPisca);
                             }, 250);
                         }
                     }, 500);
                 } else {
                     Workspace.navegarPara('avaliacoes_online');
-                    
+
                     setTimeout(() => {
-                        const cartaoSessao = document.getElementById(`sessao-online-${origemId}`);
+                        if (!idSessaoLimpo) return;
+                        const cartaoSessao = document.getElementById(`sessao-online-${idSessaoLimpo}`);
                         if (cartaoSessao) {
                             cartaoSessao.scrollIntoView({ behavior: 'smooth', block: 'center' });
                             cartaoSessao.classList.remove('ws-highlight-magic');

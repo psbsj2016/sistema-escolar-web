@@ -12,17 +12,37 @@ Workspace.Feed = {
     filtroAtivo: 'todos', 
     
     // VARIÁVEIS INTERNAS PARA PREVENIR VAZAMENTOS (MEMORY LEAKS)
-    _evtSource: null,
     _relogioId: null,
     _carregarPostsRetries: 0,
-    _retrySSECount: 0,
+    _digitacaoToken: 0,
+    _digitacaoTimer: null,
+    _imersaoRevealTimer: null,
     listenerFechamentoConfigurado: false,
     listenerAnimacaoConfigurado: false,
-    _listenerUnloadConfigurado: false,
 
     // ========================================================================
     // 🛠️ MÉTODOS AUXILIARES (HELPERS) - Refatoração Interna
     // ========================================================================
+    _escaparAtributoJS: (str) => String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\r?\n/g, ' '),
+
+    _cancelarDigitacaoIA: () => {
+        Workspace.Feed._digitacaoToken++;
+        if (Workspace.Feed._digitacaoTimer) {
+            clearTimeout(Workspace.Feed._digitacaoTimer);
+            Workspace.Feed._digitacaoTimer = null;
+        }
+        if (Workspace.Feed._imersaoRevealTimer) {
+            clearTimeout(Workspace.Feed._imersaoRevealTimer);
+            Workspace.Feed._imersaoRevealTimer = null;
+        }
+    },
+
     _removerPostDosCaches: (id) => {
         const idStr = String(id);
         Workspace.Feed.todosOsPosts = Workspace.Feed.todosOsPosts.filter(p => String(p.id) !== idStr);
@@ -33,14 +53,14 @@ Workspace.Feed = {
         const idStr = String(postAtualizado.id);
         const indexTodos = Workspace.Feed.todosOsPosts.findIndex(p => String(p.id) === idStr);
         if (indexTodos !== -1) Workspace.Feed.todosOsPosts[indexTodos] = postAtualizado;
-        
+
         const indexCache = Workspace.Feed.postsCache.findIndex(p => String(p.id) === idStr);
         if (indexCache !== -1) Workspace.Feed.postsCache[indexCache] = postAtualizado;
     },
 
     _criarBotaoImersao: (texto, gradiente, sombra, onclickFunc) => {
         const btn = document.createElement('button');
-        btn.className = 'ws-filter-chip ws-btn-imersao'; // Usa a nova classe injetada no CSS
+        btn.className = 'ws-filter-chip ws-btn-imersao';
         btn.style.cssText = `background: linear-gradient(135deg, ${gradiente}) !important; box-shadow: 0 4px 15px ${sombra} !important;`;
         btn.innerHTML = texto;
         btn.onclick = onclickFunc;
@@ -58,7 +78,7 @@ Workspace.Feed = {
     _atualizarBio: async (novaBio, msgSucesso) => {
         if (!Workspace.usuario) return;
         const els = Workspace.Feed._getElementosBio();
-        
+
         if (els.btn) { els.btn.innerText = '⏳'; els.btn.disabled = true; }
 
         try {
@@ -82,11 +102,13 @@ Workspace.Feed = {
     // ========================================================================
     init: async () => {
         console.log("📚 Motor do Feed ligado à API.");
-        Workspace.Feed.injetarCSSAnimacoes(); 
-        Workspace.Feed.injetarModaisGlobais(); 
-        Workspace.Feed.injetarBotaoImersao(); 
-        
-        if (window.Workspace && Workspace.Arena) Workspace.Arena.init();
+        Workspace.Feed.injetarCSSAnimacoes();
+        Workspace.Feed.injetarModaisGlobais();
+        Workspace.Feed.injetarBotaoImersao();
+
+        if (window.Workspace && Workspace.Arena && !document.getElementById('ws-modal-arena')) {
+            Workspace.Arena.init();
+        }
 
         if (typeof Workspace.atualizarCacheAvatares === 'function') {
             Workspace.atualizarCacheAvatares();
@@ -94,9 +116,9 @@ Workspace.Feed = {
 
         await Workspace.Feed.carregarPosts();
         Workspace.Feed.configurarEventosCriacao();
-        Workspace.Feed.iniciarRelogioTempos(); 
+        Workspace.Feed.iniciarRelogioTempos();
         Workspace.Feed.conectarTempoReal();
-        
+
         if (!Workspace.Feed.listenerFechamentoConfigurado) {
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('.ws-menu-ancora')) Workspace.Feed.fecharMenus();
@@ -352,7 +374,8 @@ Workspace.Feed = {
         const tempoAttr = c.dataCriacao ? `data-time="${c.dataCriacao}"` : '';
         const ehDonoComentario = (Workspace.usuario.nome === c.autorNome || Workspace.usuario.login === c.autorNome || Workspace.usuario.tipo === 'Gestor' || Workspace.usuario.tipo === 'Professor');
         const avatarComentario = window.Workspace.renderizarAvatar(c.autorNome, 30);
-        
+        const autorNomeJS = Workspace.Feed._escaparAtributoJS(c.autorNome);
+
         const meuId = Workspace.usuario ? Workspace.usuario.id : 'anonimo';
         const likesArr = Array.isArray(c.likes) ? c.likes : [];
         const dislikesArr = Array.isArray(c.dislikes) ? c.dislikes : [];
@@ -364,17 +387,17 @@ Workspace.Feed = {
                 <span style="font-size:11px; color:#f39c12; font-weight:bold; cursor:pointer;" onclick="event.stopPropagation(); Workspace.Feed.editarComentarioInline('${postId}', '${c.id}')">Editar</span>
                 <span style="font-size:11px; color:#e74c3c; font-weight:bold; cursor:pointer;" onclick="event.stopPropagation(); Workspace.Feed.apagarComentario('${postId}', '${c.id}')">Apagar</span>
             </div>` : '';
-        
+
         return `
         <div id="comentario-${c.id}" style="background: #fdfdfd; border:1px solid #eee; padding: 10px 15px; border-radius: 12px; font-size: 13px; position:relative; display:flex; gap:10px; align-items:flex-start; transition: 0.5s;">
-            <div style="flex-shrink: 0; cursor:pointer;" onclick="Workspace.Feed.abrirPerfilUsuario('${Workspace.Feed.limparTexto(c.autorNome)}')">${avatarComentario}</div>
+            <div style="flex-shrink: 0; cursor:pointer;" onclick="Workspace.Feed.abrirPerfilUsuario('${autorNomeJS}')">${avatarComentario}</div>
             <div style="flex:1; padding-right: 5px; min-width: 0;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-                 <strong style="color: #2c3e50; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:70%;" onclick="Workspace.Feed.abrirPerfilUsuario('${Workspace.Feed.limparTexto(c.autorNome)}')" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${Workspace.Feed.limparTexto(c.autorNome)}</strong>
+                 <strong style="color: #2c3e50; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:70%;" onclick="Workspace.Feed.abrirPerfilUsuario('${autorNomeJS}')" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${Workspace.Feed.limparTexto(c.autorNome)}</strong>
                     <span class="ws-time-ago" ${tempoAttr} style="font-size:10px; color:#aaa; margin-left:auto; flex-shrink: 0;">${tempoComentario}</span>
                 </div>
                 <span id="texto-comentario-${c.id}" style="color: #444; line-height:1.4; display: block; word-break: break-word; overflow-wrap: break-word;">${Workspace.Feed.limparTexto(c.texto)}</span>
-                
+
                 <div style="display:flex; gap:15px; margin-top:6px; align-items:center;">
                     <span id="btn-like-com-${c.id}" onclick="Workspace.Feed.reagirComentario('${postId}', '${c.id}', 'like')" style="font-size:11px; cursor:pointer; font-weight:bold; color:${euCurtiCom ? '#27ae60' : '#95a5a6'}; transition:0.2s;" onmouseover="this.style.filter='brightness(0.8)'" onmouseout="this.style.filter='none'">
                         👍 <span id="count-like-com-${c.id}">${likesArr.length > 0 ? likesArr.length : 'Curtir'}</span>
@@ -512,8 +535,9 @@ Workspace.Feed = {
                 .ws-carousel-container::-webkit-scrollbar { display: none; }
                 .ws-carousel-slide { flex: 0 0 100%; width: 100%; scroll-snap-align: center; display: flex; justify-content: center; align-items: center; position: relative; }
                 .ws-text-collapsed { max-height: 110px; overflow: hidden; position: relative; transition: max-height 0.3s ease-out; }
-                .ws-text-expanded { max-height: 2000px; transition: max-height 0.5s ease-in; }
+                .ws-text-expanded { max-height: none; overflow: visible; }
                 .ws-text-fade { position: absolute; bottom: 0; left: 0; width: 100%; height: 40px; background: linear-gradient(transparent, #ffffff); pointer-events: none; }
+                .ws-text-expanded .ws-text-fade { display: none !important; }
                 @keyframes ws-float { 0% { transform: translateY(0px); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0px); } }
                 
                 /* 🚀 CLASSE CSS GLOBAL DOS BOTOES DE IMERSÃO EXTRAÍDA AQUI */
@@ -694,18 +718,21 @@ Workspace.Feed = {
         let listaFiltrada = Workspace.Feed.todosOsPosts;
         
         if (tipoFiltro === 'imagem') {
-            listaFiltrada = Workspace.Feed.todosOsPosts.filter(p => p.anexos && p.anexos.some(a => a.tipo.includes('image')));
-        } 
+            listaFiltrada = Workspace.Feed.todosOsPosts.filter(p => Array.isArray(p.anexos) && p.anexos.some(a => String(a?.tipo || '').includes('image')));
+        }
         else if (tipoFiltro === 'video') {
             listaFiltrada = Workspace.Feed.todosOsPosts.filter(p => {
-                const temVideoAnexo = p.anexos && p.anexos.some(a => a.tipo.includes('video'));
+                const temVideoAnexo = Array.isArray(p.anexos) && p.anexos.some(a => String(a?.tipo || '').includes('video'));
                 const txt = p.texto || '';
                 const temLinkVideo = txt.includes('youtube.com') || txt.includes('youtu.be') || txt.includes('tiktok.com') || txt.includes('instagram.com/reel');
                 return temVideoAnexo || temLinkVideo;
             });
-        } 
+        }
         else if (tipoFiltro === 'documento') {
-            listaFiltrada = Workspace.Feed.todosOsPosts.filter(p => p.anexos && p.anexos.some(a => !a.tipo.includes('image') && !a.tipo.includes('video')));
+            listaFiltrada = Workspace.Feed.todosOsPosts.filter(p => Array.isArray(p.anexos) && p.anexos.some(a => {
+                const t = String(a?.tipo || '');
+                return !t.includes('image') && !t.includes('video');
+            }));
         }
         else if (tipoFiltro === 'musica') {
             listaFiltrada = Workspace.Feed.todosOsPosts.filter(p => p.categoria === 'musica');
@@ -865,9 +892,9 @@ Workspace.Feed = {
     verificarNovoPost: async () => {
         const refId = Workspace.usuario.alunoRefId || '';
         const postsAtuais = await Workspace.api(`/workspace/posts?alunoRefId=${refId}`, 'GET');
-        if (postsAtuais && Workspace.Feed.todosOsPosts.length > 0) {
-            const ultimoPostIdConhecido = Workspace.Feed.todosOsPosts[0].id;
-            const qtdNovos = postsAtuais.findIndex(p => String(p.id) === String(ultimoPostIdConhecido));
+        if (Array.isArray(postsAtuais) && Workspace.Feed.todosOsPosts.length > 0) {
+            const idsConhecidos = new Set(Workspace.Feed.todosOsPosts.map(p => String(p.id)));
+            const qtdNovos = postsAtuais.filter(p => !idsConhecidos.has(String(p.id))).length;
             if (qtdNovos > 0) {
                 let pill = document.getElementById('ws-new-posts-pill');
                 if (!pill) {
@@ -880,7 +907,7 @@ Workspace.Feed = {
                 pill.innerHTML = `⬆️ Ver ${qtdNovos} nova${qtdNovos > 1 ? 's' : ''} publicação${qtdNovos > 1 ? 'ões' : ''}`;
                 pill.classList.add('show');
                 pill.onclick = () => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' }); 
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                     pill.classList.remove('show');
                     Workspace.Feed.todosOsPosts = postsAtuais;
                     Workspace.Feed.filtrarFeed(Workspace.Feed.filtroAtivo);
@@ -1037,25 +1064,28 @@ Workspace.Feed = {
     },
 
     renderizarAnexos: (anexos, postId) => {
-        if (!anexos || anexos.length === 0) return '';
-        const imagens = anexos.filter(a => a.tipo.includes('image'));
-        const videos = anexos.filter(a => a.tipo.includes('video'));
-        const documentos = anexos.filter(a => !a.tipo.includes('image') && !a.tipo.includes('video'));
+        if (!Array.isArray(anexos) || anexos.length === 0) return '';
+        const imagens = anexos.filter(a => String(a?.tipo || '').includes('image'));
+        const videos = anexos.filter(a => String(a?.tipo || '').includes('video'));
+        const documentos = anexos.filter(a => {
+            const t = String(a?.tipo || '');
+            return !t.includes('image') && !t.includes('video');
+        });
         let htmlFinal = '';
-        
+
         if (imagens.length > 0) {
             const qtd = imagens.length;
             if (qtd === 1) {
                 let url = imagens[0].url.startsWith('http') || imagens[0].url.startsWith('/') ? imagens[0].url : '/' + imagens[0].url;
-                htmlFinal += `<img src="${url}" loading="lazy" style="width:100%; max-height:400px; border-radius:8px; border:1px solid #eee; object-fit:contain; background:#f9f9f9; cursor:pointer; transition:0.2s; margin-top:15px;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'" onclick="Workspace.Feed.abrirImagemInteira('${url}')" title="Clique para ampliar">`;
+                htmlFinal += `<img src="${url}" loading="lazy" style="width:100%; max-height:400px; border-radius:8px; border:1px solid #eee; object-fit:contain; background:#f9f9f9; cursor:pointer; transition:0.2s; margin-top:15px;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'" onclick="Workspace.Feed.abrirImagemInteira('${Workspace.Feed._escaparAtributoJS(url)}')" title="Clique para ampliar">`;
             } else {
                 htmlFinal += `<div style="position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #f9f9f9; border: 1px solid #eee; margin-top: 15px;"><div id="counter-${postId}" style="position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,0.7); color: white; padding: 4px 12px; border-radius: 14px; font-size: 12px; font-weight: bold; z-index: 10; pointer-events: none;">1 / ${qtd}</div><button id="btn-left-${postId}" onclick="Workspace.Feed.moverCarrossel('${postId}', -1)" style="display:none; position: absolute; top: 50%; transform: translateY(-50%); left: 10px; background: rgba(255,255,255,0.85); border: none; width: 32px; height: 32px; border-radius: 50%; align-items: center; justify-content: center; cursor: pointer; z-index: 10; font-weight: bold; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: 0.2s;">❮</button><button id="btn-right-${postId}" onclick="Workspace.Feed.moverCarrossel('${postId}', 1)" style="position: absolute; top: 50%; transform: translateY(-50%); right: 10px; background: rgba(255,255,255,0.85); border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; font-weight: bold; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: 0.2s;">❯</button><div id="carousel-${postId}" class="ws-carousel-container" onscroll="Workspace.Feed.scrollCarrossel('${postId}', ${qtd})">`;
-                imagens.forEach((img) => { let url = img.url.startsWith('http') || img.url.startsWith('/') ? img.url : '/' + img.url; htmlFinal += `<div class="ws-carousel-slide"><img src="${url}" loading="lazy" style="width: 100%; max-height: 400px; object-fit: contain; cursor: pointer;" onclick="Workspace.Feed.abrirImagemInteira('${url}')" title="Clique para ampliar"></div>`; });
+                imagens.forEach((img) => { let url = img.url.startsWith('http') || img.url.startsWith('/') ? img.url : '/' + img.url; htmlFinal += `<div class="ws-carousel-slide"><img src="${url}" loading="lazy" style="width: 100%; max-height: 400px; object-fit: contain; cursor: pointer;" onclick="Workspace.Feed.abrirImagemInteira('${Workspace.Feed._escaparAtributoJS(url)}')" title="Clique para ampliar"></div>`; });
                 htmlFinal += `</div></div>`;
             }
         }
-        
-       if (videos.length > 0) {
+
+        if (videos.length > 0) {
             videos.forEach(video => {
                 let url = video.url.startsWith('http') || video.url.startsWith('/') ? video.url : '/' + video.url;
                 let videoUrlHacked = url.includes('#') ? url : url + '#t=0.001';
@@ -1068,29 +1098,30 @@ Workspace.Feed = {
                 </div>`;
             });
         }
-        
+
         if (documentos.length > 0) {
             htmlFinal += '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:15px; width:100%;">';
             documentos.forEach(anexo => {
                 let urlCorrigida = anexo.url.startsWith('http') || anexo.url.startsWith('/') ? anexo.url : '/' + anexo.url;
+                const tipoAnexo = String(anexo.tipo || '').toLowerCase();
                 const nomeMinusculo = (anexo.nome || '').toLowerCase();
                 const ehOffice = nomeMinusculo.endsWith('.docx') || nomeMinusculo.endsWith('.doc') || nomeMinusculo.endsWith('.xlsx') || nomeMinusculo.endsWith('.xls') || nomeMinusculo.endsWith('.pptx') || nomeMinusculo.endsWith('.ppt');
-                let icone = anexo.tipo.includes('pdf') || nomeMinusculo.endsWith('.pdf') ? '📕' : '📝';
-                
-                const nomeHtml = Workspace.Feed.limparTexto(anexo.nome || 'Documento');
-                const nomeSeguro = String(anexo.nome || 'Documento').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                let icone = tipoAnexo.includes('pdf') || nomeMinusculo.endsWith('.pdf') ? '📕' : '📝';
 
-                htmlFinal += `<div onclick="Workspace.Feed.abrirDocumento('${urlCorrigida}', '${nomeSeguro}', ${ehOffice})" style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#f4f6f7; padding:10px 15px; border-radius:8px; color:#2c3e50; border:1px solid #ddd; flex: 1; min-width:200px; max-width:300px; transition:0.2s;" onmouseover="this.style.background='#e5e8e8'; this.style.transform='translateY(-2px)'" onmouseout="this.style.background='#f4f6f7'; this.style.transform='translateY(0)'"><span style="font-size:24px; flex-shrink: 0;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${nomeHtml}</span><span style="color:#3498db; font-size:12px; font-weight:bold; flex-shrink: 0;">Ler Documento ↗</span></div>`;
+                const nomeHtml = Workspace.Feed.limparTexto(anexo.nome || 'Documento');
+                const nomeSeguro = Workspace.Feed._escaparAtributoJS(anexo.nome || 'Documento');
+
+                htmlFinal += `<div onclick="Workspace.Feed.abrirDocumento('${Workspace.Feed._escaparAtributoJS(urlCorrigida)}', '${nomeSeguro}', ${ehOffice})" style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#f4f6f7; padding:10px 15px; border-radius:8px; color:#2c3e50; border:1px solid #ddd; flex: 1; min-width:200px; max-width:300px; transition:0.2s;" onmouseover="this.style.background='#e5e8e8'; this.style.transform='translateY(-2px)'" onmouseout="this.style.background='#f4f6f7'; this.style.transform='translateY(0)'"><span style="font-size:24px; flex-shrink: 0;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${nomeHtml}</span><span style="color:#3498db; font-size:12px; font-weight:bold; flex-shrink: 0;">Ler Documento ↗</span></div>`;
             });
             htmlFinal += '</div>';
         }
-        
+
         return htmlFinal;
     },
 
-    limparTexto: (txt) => { 
-        if(!txt) return ''; 
-        return String(txt).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); 
+    limparTexto: (txt) => {
+        if(!txt) return '';
+        return String(txt).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     },
 
     reagir: async (postId, tipo) => {
@@ -1098,34 +1129,33 @@ Workspace.Feed = {
         const post = Workspace.Feed.postsCache.find(p => String(p.id) === String(postId)) || Workspace.Feed.todosOsPosts.find(p => String(p.id) === String(postId));
         if (!post) return;
 
-        const likesArr = Array.isArray(post.likes) ? post.likes : [];
-        const dislikesArr = Array.isArray(post.dislikes) ? post.dislikes : [];
-        let euCurti = likesArr.includes(meuId);
-        let euNaoCurti = dislikesArr.includes(meuId);
+        if (!Array.isArray(post.likes)) post.likes = [];
+        if (!Array.isArray(post.dislikes)) post.dislikes = [];
 
-        let tipoParaEnviar = tipo; 
+        let euCurti = post.likes.includes(meuId);
+        let euNaoCurti = post.dislikes.includes(meuId);
+
+        let tipoParaEnviar = tipo;
 
         if (tipo === 'like') {
-            if (euCurti) { 
-                post.likes = likesArr.filter(id => id !== meuId); 
-                euCurti = false; 
-                tipoParaEnviar = 'remove'; 
-            }
-            else { 
-                post.likes.push(meuId); 
-                euCurti = true; 
-                if (euNaoCurti) { post.dislikes = dislikesArr.filter(id => id !== meuId); euNaoCurti = false; } 
+            if (euCurti) {
+                post.likes = post.likes.filter(id => id !== meuId);
+                euCurti = false;
+                tipoParaEnviar = 'remove';
+            } else {
+                post.likes.push(meuId);
+                euCurti = true;
+                if (euNaoCurti) { post.dislikes = post.dislikes.filter(id => id !== meuId); euNaoCurti = false; }
             }
         } else if (tipo === 'dislike') {
-            if (euNaoCurti) { 
-                post.dislikes = dislikesArr.filter(id => id !== meuId); 
-                euNaoCurti = false; 
-                tipoParaEnviar = 'remove'; 
-            }
-            else { 
-                post.dislikes.push(meuId); 
-                euNaoCurti = true; 
-                if (euCurti) { post.likes = likesArr.filter(id => id !== meuId); euCurti = false; } 
+            if (euNaoCurti) {
+                post.dislikes = post.dislikes.filter(id => id !== meuId);
+                euNaoCurti = false;
+                tipoParaEnviar = 'remove';
+            } else {
+                post.dislikes.push(meuId);
+                euNaoCurti = true;
+                if (euCurti) { post.likes = post.likes.filter(id => id !== meuId); euCurti = false; }
             }
         }
 
@@ -1151,7 +1181,7 @@ Workspace.Feed = {
         }
 
         const btnVerReacoes = document.getElementById(`btn-ver-reacoes-${postId}`);
-        const totalReacoes = (post.likes ? post.likes.length : 0) + (post.dislikes ? post.dislikes.length : 0);
+        const totalReacoes = post.likes.length + post.dislikes.length;
         if (btnVerReacoes) {
             btnVerReacoes.style.display = totalReacoes > 0 ? 'inline-flex' : 'none';
         }
@@ -1494,26 +1524,27 @@ Workspace.Feed = {
 
     gerarHTMLPosts: (posts) => {
         const meuId = Workspace.usuario.id;
-        
+
         return posts.map(p => {
             const tempoAmigavel = p.dataCriacao ? Workspace.Feed.calcularTempoRelativo(p.dataCriacao) : 'Agora mesmo';
             const tempoAttr = p.dataCriacao ? `class="ws-time-ago" data-time="${p.dataCriacao}"` : '';
-            const avatarPost = `<div onclick="Workspace.Feed.abrirPerfilUsuario('${Workspace.Feed.limparTexto(p.autorNome)}')" style="cursor:pointer; transition:0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'" title="Ver Perfil">${window.Workspace.renderizarAvatar(p.autorNome, 45)}</div>`;
+            const autorNomeJS = Workspace.Feed._escaparAtributoJS(p.autorNome);
+            const avatarPost = `<div onclick="Workspace.Feed.abrirPerfilUsuario('${autorNomeJS}')" style="cursor:pointer; transition:0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'" title="Ver Perfil">${window.Workspace.renderizarAvatar(p.autorNome, 45)}</div>`;
             const textoSeguro = Workspace.Feed.processarTextoComEmbeds(p.texto);
 
             const ehDonoOuGestor = (
-                Workspace.usuario.nome === p.autorNome || 
-                Workspace.usuario.login === p.autorNome || 
-                Workspace.usuario.tipo === 'Gestor' || 
+                Workspace.usuario.nome === p.autorNome ||
+                Workspace.usuario.login === p.autorNome ||
+                Workspace.usuario.tipo === 'Gestor' ||
                 Workspace.usuario.tipo === 'Professor'
             );
 
-            let destinoBadge = p.destino === 'global' 
+            let destinoBadge = p.destino === 'global'
                 ? `<span style="font-size:10px; background:#e8f4f8; color:#3498db; padding:2px 6px; border-radius:4px; margin-left:5px; font-weight:bold;">🌍 Público Geral</span>`
                 : `<span style="font-size:10px; background:#f4e8f8; color:#8e44ad; padding:2px 6px; border-radius:4px; margin-left:5px; font-weight:bold;">📚 ${Workspace.Feed.limparTexto(p.destinoNome)}</span>`;
 
-           let categoriaBadge = p.categoria === 'musica' 
-                ? `<span style="font-size:10px; background:#fce7f3; color:#db2777; padding:2px 6px; border-radius:4px; margin-left:5px; font-weight:bold;">🎵 Música</span>` 
+            let categoriaBadge = p.categoria === 'musica'
+                ? `<span style="font-size:10px; background:#fce7f3; color:#db2777; padding:2px 6px; border-radius:4px; margin-left:5px; font-weight:bold;">🎵 Música</span>`
                 : '';
 
             const ehProfOuGestor = Workspace.usuario && (Workspace.usuario.tipo === 'Gestor' || Workspace.usuario.tipo === 'Professor');
@@ -1527,13 +1558,13 @@ Workspace.Feed = {
             const dislikesArr = Array.isArray(p.dislikes) ? p.dislikes : [];
             const euCurti = likesArr.includes(meuId);
             const euNaoCurti = dislikesArr.includes(meuId);
-            
+
             const displayComentarios = Workspace.Feed.comentariosAbertos.has(p.id) ? 'block' : 'none';
 
             const numLinhas = (p.texto ? (p.texto.match(/\n/g) || []).length : 0);
             const ehTextoLongo = (p.texto && p.texto.length > 350) || numLinhas > 8;
-            const ehMusica = numLinhas >= 10; 
-            
+            const ehMusica = numLinhas >= 10;
+
             const estiloColunas = ehMusica ? 'column-width: 250px; column-gap: 30px; widows: 3; orphans: 3;' : '';
 
             const btnVerMais = `<div id="btn-ler-mais-${p.id}" style="margin-top: 8px; display: ${ehTextoLongo ? 'block' : 'none'};"><span onclick="Workspace.Feed.toggleTextoPost(this, '${p.id}')" style="color: #3498db; font-size: 13px; font-weight: bold; cursor: pointer; background: rgba(52,152,219,0.1); padding: 5px 12px; border-radius: 14px; transition: 0.2s;" onmouseover="this.style.background='rgba(52,152,219,0.2)'" onmouseout="this.style.background='rgba(52,152,219,0.1)'">Ler mais ⬇️</span></div>`;
@@ -1541,13 +1572,13 @@ Workspace.Feed = {
             let cardDesafioArena = '';
             if (p.texto && p.texto.includes('Quem tem coragem') && p.texto.includes('na Arena')) {
                 const ehMeuProprioDesafio = Workspace.usuario && (Workspace.usuario.nome === p.autorNome || Workspace.usuario.login === p.autorNome);
-                
+
                 let botaoAcao = '';
                 if (ehMeuProprioDesafio) {
                     botaoAcao = `<div style="color: #ea580c; font-size: 13px; font-weight: bold; background: rgba(234, 88, 12, 0.1); padding: 8px 12px; border-radius: 8px;">A aguardar oponentes... ⏳</div>`;
                 } else {
                     botaoAcao = `
-                        <button id="btn-desafio-${p.id}" data-status="pronto" onclick="if(window.Workspace && Workspace.Feed){ Workspace.Feed.enviarDesafioDireto('${Workspace.Feed.limparTexto(p.autorNome)}', 10, '${p.id}'); } else { alert('Aguarde um segundo!'); }" style="background: linear-gradient(135deg, #f59e0b, #ea580c); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(234, 88, 12, 0.3); font-size: 13px; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <button id="btn-desafio-${p.id}" data-status="pronto" onclick="if(window.Workspace && Workspace.Feed){ Workspace.Feed.enviarDesafioDireto('${autorNomeJS}', 10, '${p.id}'); } else { alert('Aguarde um segundo!'); }" style="background: linear-gradient(135deg, #f59e0b, #ea580c); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(234, 88, 12, 0.3); font-size: 13px; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
                             Aceitar Desafio (10 Min) ⏱️
                         </button>
                     `;
@@ -1571,8 +1602,8 @@ Workspace.Feed = {
                             <div style="flex-shrink:0;">${avatarPost}</div>
                             <div style="flex: 1; min-width: 0;">
                                 <div style="font-weight:700; color:#2c3e50; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                                    <span onclick="Workspace.Feed.abrirPerfilUsuario('${Workspace.Feed.limparTexto(p.autorNome)}')" style="cursor:pointer;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'" title="Ver Perfil">${Workspace.Feed.limparTexto(p.autorNome)}</span> 
-                                    <span style="font-size:11px; color:#aaa; margin-left:2px;">• ${p.autorTipo}</span>
+                                    <span onclick="Workspace.Feed.abrirPerfilUsuario('${autorNomeJS}')" style="cursor:pointer;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'" title="Ver Perfil">${Workspace.Feed.limparTexto(p.autorNome)}</span>
+                                    <span style="font-size:11px; color:#aaa; margin-left:2px;">• ${Workspace.Feed.limparTexto(p.autorTipo)}</span>
                                 </div>
                                 <div style="font-size:12px; color:#7f8c8d; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                                     <span ${tempoAttr}>${tempoAmigavel}</span>${destinoBadge} ${categoriaBadge}${fixadoBadge}
@@ -1601,26 +1632,26 @@ Workspace.Feed = {
                             </div>
                         </div>
                     </div>
-                    
+
                     <div id="text-wrap-${p.id}" class="${ehTextoLongo ? 'ws-text-collapsed' : ''}" style="font-size:14px; color:#333; line-height:1.6; overflow-wrap: break-word; word-wrap: break-word; word-break: break-word; ${estiloColunas}">
                         ${textoSeguro}
                         ${ehTextoLongo ? '<div class="ws-text-fade"></div>' : ''}
                     </div>
                     ${btnVerMais}
-                    
+
                     ${cardDesafioArena}
 
                     ${Workspace.Feed.renderizarAnexos(p.anexos, p.id)}
-                    
+
                     <div style="margin-top:20px; padding-top:15px; border-top:1px solid #eee; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                         <button id="btn-like-${p.id}" class="ws-btn-gamified" style="background:${euCurti ? '#eafaf1' : '#f0f2f5'}; color:${euCurti ? '#27ae60' : '#555'}; border: 1px solid ${euCurti ? '#27ae60' : 'transparent'}; padding:8px 16px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onclick="Workspace.Feed.reagir('${p.id}', 'like')">
                             👍 <span id="count-like-${p.id}">${likesArr.length}</span>
                         </button>
-                        
+
                         <button id="btn-dislike-${p.id}" class="ws-btn-gamified" style="background:${euNaoCurti ? '#fdf2f2' : '#f0f2f5'}; color:${euNaoCurti ? '#e74c3c' : '#555'}; border: 1px solid ${euNaoCurti ? '#e74c3c' : 'transparent'}; padding:8px 16px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onclick="Workspace.Feed.reagir('${p.id}', 'dislike')">
                             👎 <span id="count-dislike-${p.id}">${dislikesArr.length}</span>
                         </button>
-                        
+
                         <button class="ws-btn-gamified" style="background:#f0f2f5; color:#555; border:none; padding:8px 16px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onclick="Workspace.Feed.toggleComentarios('${p.id}')">
                             💬 <span id="count-comment-${p.id}">${p.comentarios ? p.comentarios.length : 0}</span>
                         </button>
@@ -1634,7 +1665,7 @@ Workspace.Feed = {
                         <div id="lista-comentarios-${p.id}" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 8px;">
                             ${p.comentarios && p.comentarios.length > 0 ? p.comentarios.map(c => Workspace.Feed.gerarHTMLComentario(c, p.id)).join('') : '<div style="font-size:12px; color:#999; text-align:center;">Seja o primeiro a comentar!</div>'}
                         </div>
-                        
+
                         <div style="display:flex; gap:10px; align-items: center;">
                             <input type="text" id="input-comentario-${p.id}" placeholder="Escreva um comentário..." style="flex:1; min-width: 0; padding:10px 15px; border-radius:20px; border:1px solid #ddd; font-size:13px; outline:none; background:#f9f9f9;" onkeypress="if(event.key === 'Enter') Workspace.Feed.enviarComentario('${p.id}')">
                             <button class="ws-btn ws-btn-gamified" style="flex-shrink: 0; padding:10px 20px; border-radius:20px;" onclick="Workspace.Feed.enviarComentario('${p.id}')">Enviar</button>
@@ -1646,8 +1677,17 @@ Workspace.Feed = {
     },
 
     focarPost: (postId) => {
+        if (Workspace.Feed.filtroAtivo !== 'todos' || Workspace.Feed.termoPesquisaFeed) {
+            Workspace.Feed.termoPesquisaFeed = '';
+            const inputBusca = document.getElementById('ws-input-pesquisa-feed');
+            if (inputBusca) inputBusca.value = '';
+            const btnLimpar = document.getElementById('ws-btn-limpar-pesquisa-feed');
+            if (btnLimpar) btnLimpar.style.display = 'none';
+            Workspace.Feed.filtrarFeed('todos');
+        }
+
         const indexDoPost = Workspace.Feed.todosOsPosts.findIndex(p => String(p.id) === String(postId));
-        
+
         if (indexDoPost !== -1) {
             const paginaAlvo = Math.ceil((indexDoPost + 1) / 5);
             while (Workspace.Feed.paginaAtual <= paginaAlvo) {
@@ -1666,9 +1706,9 @@ Workspace.Feed = {
                 setTimeout(() => {
                     postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     postElement.classList.remove('ws-highlight-magic');
-                    void postElement.offsetWidth; 
+                    void postElement.offsetWidth;
                     postElement.classList.add('ws-highlight-magic');
-                    
+
                     const wrap = document.getElementById(`text-wrap-${postId}`);
                     if (wrap && wrap.classList.contains('ws-text-collapsed')) {
                         const btnLerMais = postElement.querySelector('span[onclick*="toggleTextoPost"]');
@@ -1677,7 +1717,7 @@ Workspace.Feed = {
                 }, 600);
             }
         }, 300);
-        
+
         setTimeout(() => clearInterval(checkExist), 5000);
     },
 
@@ -1824,7 +1864,8 @@ Workspace.Feed = {
 
             if (res.avatar) {
                 const urlSegura = res.avatar.startsWith('http') ? res.avatar : '/' + res.avatar;
-                const novoSrc = `${urlSegura}?t=${Date.now()}`; 
+                const sepUrl = urlSegura.includes('?') ? '&' : '?';
+                const novoSrc = `${urlSegura}${sepUrl}t=${Date.now()}`;
                 if (avatarFinalHTML.includes('<img')) {
                     avatarFinalHTML = avatarFinalHTML.replace(/src="([^"]+)"/, `src="${novoSrc}"`);
                 } else {
@@ -1836,7 +1877,7 @@ Workspace.Feed = {
                 let arenaStats = res.arenaStats || (res.usuario && res.usuario.arenaStats) || null;
                 let cristalArena = arenaStats ? (arenaStats.cristalAtual || 'Safira') : 'Safira';
                 let tituloArena = arenaStats ? (arenaStats.tituloAtual || 'Iniciante da Arena') : 'Iniciante da Arena';
-                
+
                 let corCristal = '#3b82f6'; let emojiCristal = '🔷'; let glow = 'rgba(59, 130, 246, 0.1)';
                 if (cristalArena.includes('Diamante')) { corCristal = '#06b6d4'; emojiCristal = '💎'; glow = 'rgba(6, 182, 212, 0.1)'; }
                 else if (cristalArena.includes('Rubi')) { corCristal = '#ef4444'; emojiCristal = '🟥'; glow = 'rgba(239, 68, 68, 0.1)'; }
@@ -1847,7 +1888,7 @@ Workspace.Feed = {
                         <div style="font-size: 24px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); animation: ws-float 3s ease-in-out infinite;">${emojiCristal}</div>
                         <div style="line-height: 1.2;">
                             <div style="font-size: 9px; color: #64748b; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">Status de Eloquência</div>
-                            <div style="color: ${corCristal}; font-size: 15px; font-weight: 900; letter-spacing: -0.3px;">${tituloArena}</div>
+                            <div style="color: ${corCristal}; font-size: 15px; font-weight: 900; letter-spacing: -0.3px;">${Workspace.Feed.limparTexto(tituloArena)}</div>
                         </div>
                     </div>
                     <br>
@@ -1858,7 +1899,7 @@ Workspace.Feed = {
         const overlay = document.createElement('div');
         overlay.id = id;
         overlay.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100dvh; background:rgba(15, 23, 42, 0.85); z-index:100020; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(8px); opacity:0; transition: opacity 0.3s ease-in-out;";
-        
+
         const estiloAvatar = `
             <style>
                 .ws-avatar-perfect img { 
@@ -1889,7 +1930,7 @@ Workspace.Feed = {
             </style>
         `;
 
-        const nomeSeguroJS = Workspace.Feed.limparTexto(autorNome).replace(/'/g, "\\'");
+        const nomeSeguroJS = Workspace.Feed._escaparAtributoJS(autorNome);
 
         overlay.innerHTML = `
             ${estiloAvatar}
@@ -2001,6 +2042,7 @@ Workspace.Feed = {
     },
 
     fecharImersao: () => {
+        Workspace.Feed._cancelarDigitacaoIA();
         const modal = document.getElementById('ws-imersao-modal');
         if (modal) {
             document.body.style.overflow = '';
@@ -2010,18 +2052,19 @@ Workspace.Feed = {
     },
 
     gerarImersao: async () => {
+        Workspace.Feed._cancelarDigitacaoIA();
         const input = document.getElementById('ws-imersao-busca');
         const btn = document.getElementById('ws-btn-gerar-imersao');
         const conteudo = document.getElementById('ws-imersao-conteudo');
-        
+
         const termoBusca = input ? input.value.trim() : '';
-        
+
         if (btn) {
             btn.innerText = 'Lendo o Feed e a Biblioteca... ⏳';
             btn.disabled = true;
             btn.style.opacity = '0.7';
         }
-        
+
         conteudo.innerHTML = `
             <div style="text-align: center; padding: 60px 20px;">
                 <div style="font-size: 50px; animation: pulse 1.5s infinite;">🧠</div>
@@ -2029,13 +2072,13 @@ Workspace.Feed = {
                 <p style="color: #94a3b8;">A Inteligência Artificial está a focar-se no seu pedido com exatidão.</p>
             </div>
         `;
-        
+
         try {
             const refId = Workspace.usuario.alunoRefId || '';
             const escolaId = Workspace.usuario.escolaId || 'DEFAULT';
-            
+
             const res = await Workspace.api('/workspace/posts/imersao', 'POST', { termoBusca, alunoRefId: refId, escolaId });
-            
+
             if (res && res.success && res.imersao) {
                 res.imersao.materiaisExtras = res.materiaisExtras || [];
                 Workspace.Feed.renderizarImersao(res.imersao);
@@ -2046,7 +2089,7 @@ Workspace.Feed = {
             conteudo.innerHTML = `
                 <div style="text-align: center; padding: 40px; background: rgba(239, 68, 68, 0.1); border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.3);">
                     <h3 style="color: #f87171;">Ocorreu um erro ❌</h3>
-                    <p style="color: #fca5a5;">${error.message || 'Houve uma falha na ligação. Tente pesquisar outro termo.'}</p>
+                    <p style="color: #fca5a5;">${Workspace.Feed.limparTexto(error.message || 'Houve uma falha na ligação. Tente pesquisar outro termo.')}</p>
                 </div>
             `;
         } finally {
@@ -2104,19 +2147,22 @@ Workspace.Feed = {
             idsRelacionados.forEach(id => {
                 const post = Workspace.Feed.todosOsPosts.find(p => String(p.id) === String(id));
                 if (post) {
-                    if (post.anexos && post.anexos.length > 0) {
+                    if (Array.isArray(post.anexos) && post.anexos.length > 0) {
                         post.anexos.forEach(a => {
                             let url = a.url.startsWith('http') || a.url.startsWith('/') ? a.url : '/' + a.url;
-                            if (a.tipo.includes('video')) {
-                                htmlVideos += `<div style="flex: 1; min-width: 250px; background: rgba(0,0,0,0.4); border-radius: 12px; overflow: hidden; border: 1px solid #334155;"><div style="background:#1e293b; padding:4px 10px; font-size:11px; color:#94a3b8; font-weight:bold;">💬 Do Feed</div><video controls playsinline preload="metadata" style="width:100%; max-height:200px; background:#000;"><source src="${url}" type="${a.tipo}"></video></div>`;
-                            } else if (a.tipo.includes('image')) {
-                                htmlImagens += `<div style="flex: 1; min-width: 150px; max-width: 200px; border-radius: 12px; overflow: hidden; border: 1px solid #334155;"><div style="background:#1e293b; padding:4px; font-size:10px; color:#94a3b8; font-weight:bold; text-align:center;">💬 Do Feed</div><img src="${url}" loading="lazy" style="width: 100%; height: 100px; object-fit: cover; cursor: pointer;" onclick="Workspace.Feed.abrirImagemInteira('${url}')"></div>`;
+                            const urlJS = Workspace.Feed._escaparAtributoJS(url);
+                            const tipoA = String(a?.tipo || '').toLowerCase();
+                            if (tipoA.includes('video')) {
+                                htmlVideos += `<div style="flex: 1; min-width: 250px; background: rgba(0,0,0,0.4); border-radius: 12px; overflow: hidden; border: 1px solid #334155;"><div style="background:#1e293b; padding:4px 10px; font-size:11px; color:#94a3b8; font-weight:bold;">💬 Do Feed</div><video controls playsinline preload="metadata" style="width:100%; max-height:200px; background:#000;"><source src="${url}" type="${Workspace.Feed.limparTexto(a.tipo || 'video/mp4')}"></video></div>`;
+                            } else if (tipoA.includes('image')) {
+                                htmlImagens += `<div style="flex: 1; min-width: 150px; max-width: 200px; border-radius: 12px; overflow: hidden; border: 1px solid #334155;"><div style="background:#1e293b; padding:4px; font-size:10px; color:#94a3b8; font-weight:bold; text-align:center;">💬 Do Feed</div><img src="${url}" loading="lazy" style="width: 100%; height: 100px; object-fit: cover; cursor: pointer;" onclick="Workspace.Feed.abrirImagemInteira('${urlJS}')"></div>`;
                             } else {
                                 const nomeMinusculo = (a.nome || '').toLowerCase();
                                 const ehOffice = nomeMinusculo.endsWith('.docx') || nomeMinusculo.endsWith('.doc') || nomeMinusculo.endsWith('.xlsx') || nomeMinusculo.endsWith('.xls') || nomeMinusculo.endsWith('.ppt');
-                                let icone = a.tipo.includes('pdf') || nomeMinusculo.endsWith('.pdf') ? '📕' : '📝';
-                                const nomeSeguro = (a.nome || 'Documento').replace(/'/g, "\\'"); 
-                                htmlDocs += `<div onclick="Workspace.Feed.abrirDocumento('${url}', '${nomeSeguro}', ${ehOffice})" style="cursor:pointer; display:flex; flex-direction:column; gap:8px; background:rgba(59, 130, 246, 0.1); padding:12px; border-radius:12px; color:#e2e8f0; border:1px solid rgba(59, 130, 246, 0.3); flex: 1; min-width: 200px;" onmouseover="this.style.background='rgba(59, 130, 246, 0.2)'" onmouseout="this.style.background='rgba(59, 130, 246, 0.1)'"><div style="font-size:10px; color:#60a5fa; font-weight:bold;">💬 Partilhado no Feed</div><div style="display:flex; align-items:center; gap:10px;"><span style="font-size:24px;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${a.nome}</span></div></div>`;
+                                let icone = tipoA.includes('pdf') || nomeMinusculo.endsWith('.pdf') ? '📕' : '📝';
+                                const nomeHtml = Workspace.Feed.limparTexto(a.nome || 'Documento');
+                                const nomeJS = Workspace.Feed._escaparAtributoJS(a.nome || 'Documento');
+                                htmlDocs += `<div onclick="Workspace.Feed.abrirDocumento('${urlJS}', '${nomeJS}', ${ehOffice})" style="cursor:pointer; display:flex; flex-direction:column; gap:8px; background:rgba(59, 130, 246, 0.1); padding:12px; border-radius:12px; color:#e2e8f0; border:1px solid rgba(59, 130, 246, 0.3); flex: 1; min-width: 200px;" onmouseover="this.style.background='rgba(59, 130, 246, 0.2)'" onmouseout="this.style.background='rgba(59, 130, 246, 0.1)'"><div style="font-size:10px; color:#60a5fa; font-weight:bold;">💬 Partilhado no Feed</div><div style="display:flex; align-items:center; gap:10px;"><span style="font-size:24px;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${nomeHtml}</span></div></div>`;
                             }
                         });
                     }
@@ -2134,17 +2180,19 @@ Workspace.Feed = {
         if (materiaisExtras && Array.isArray(materiaisExtras)) {
             materiaisExtras.forEach(m => {
                 let url = m.url.startsWith('http') || m.url.startsWith('/') ? m.url : '/' + m.url;
+                const urlJS = Workspace.Feed._escaparAtributoJS(url);
                 const tipoStr = (m.tipoFicheiro || m.url || '').toLowerCase();
-                const tituloSeguro = (m.titulo || 'Material da Aula').replace(/'/g, "\\'");
-                
+                const tituloHtml = Workspace.Feed.limparTexto(m.titulo || 'Material da Aula');
+                const tituloJS = Workspace.Feed._escaparAtributoJS(m.titulo || 'Material da Aula');
+
                 if (tipoStr.includes('video') || tipoStr.endsWith('.mp4')) {
-                    htmlVideos += `<div style="flex: 1; min-width: 250px; background: rgba(0,0,0,0.4); border-radius: 12px; overflow: hidden; border: 1px solid #a78bfa;"><div style="background:#4c1d95; padding:4px 10px; font-size:11px; color:#ddd6fe; font-weight:bold;">📚 Acervo do Professor</div><video controls playsinline preload="metadata" style="width:100%; max-height:200px; background:#000;"><source src="${url}"></video><div style="padding:8px; font-size:12px; color:#fff; background:#1e1b4b;">${tituloSeguro}</div></div>`;
+                    htmlVideos += `<div style="flex: 1; min-width: 250px; background: rgba(0,0,0,0.4); border-radius: 12px; overflow: hidden; border: 1px solid #a78bfa;"><div style="background:#4c1d95; padding:4px 10px; font-size:11px; color:#ddd6fe; font-weight:bold;">📚 Acervo do Professor</div><video controls playsinline preload="metadata" style="width:100%; max-height:200px; background:#000;"><source src="${url}"></video><div style="padding:8px; font-size:12px; color:#fff; background:#1e1b4b;">${tituloHtml}</div></div>`;
                 } else if (tipoStr.includes('image') || tipoStr.endsWith('.jpg') || tipoStr.endsWith('.png')) {
-                    htmlImagens += `<div style="flex: 1; min-width: 150px; max-width: 200px; border-radius: 12px; overflow: hidden; border: 1px solid #a78bfa;"><div style="background:#4c1d95; padding:4px; font-size:10px; color:#ddd6fe; font-weight:bold; text-align:center;">📚 Acervo</div><img src="${url}" loading="lazy" style="width: 100%; height: 100px; object-fit: cover; cursor: pointer;" onclick="Workspace.Feed.abrirImagemInteira('${url}')"></div>`;
+                    htmlImagens += `<div style="flex: 1; min-width: 150px; max-width: 200px; border-radius: 12px; overflow: hidden; border: 1px solid #a78bfa;"><div style="background:#4c1d95; padding:4px; font-size:10px; color:#ddd6fe; font-weight:bold; text-align:center;">📚 Acervo</div><img src="${url}" loading="lazy" style="width: 100%; height: 100px; object-fit: cover; cursor: pointer;" onclick="Workspace.Feed.abrirImagemInteira('${urlJS}')"></div>`;
                 } else {
                     const ehOffice = tipoStr.endsWith('.docx') || tipoStr.endsWith('.doc') || tipoStr.endsWith('.xlsx') || tipoStr.endsWith('.xls') || tipoStr.endsWith('.ppt');
                     let icone = tipoStr.includes('pdf') || tipoStr.endsWith('.pdf') ? '📕' : '📑';
-                    htmlDocs += `<div onclick="Workspace.Feed.abrirDocumento('${url}', '${tituloSeguro}', ${ehOffice})" style="cursor:pointer; display:flex; flex-direction:column; gap:8px; background:rgba(167, 139, 250, 0.1); padding:12px; border-radius:12px; color:#e2e8f0; border:1px solid rgba(167, 139, 250, 0.3); flex: 1; min-width: 200px;" onmouseover="this.style.background='rgba(167, 139, 250, 0.2)'" onmouseout="this.style.background='rgba(167, 139, 250, 0.1)'"><div style="font-size:10px; color:#c4b5fd; font-weight:bold;">📚 Acervo do Professor</div><div style="display:flex; align-items:center; gap:10px;"><span style="font-size:24px;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${m.titulo}</span></div></div>`;
+                    htmlDocs += `<div onclick="Workspace.Feed.abrirDocumento('${urlJS}', '${tituloJS}', ${ehOffice})" style="cursor:pointer; display:flex; flex-direction:column; gap:8px; background:rgba(167, 139, 250, 0.1); padding:12px; border-radius:12px; color:#e2e8f0; border:1px solid rgba(167, 139, 250, 0.3); flex: 1; min-width: 200px;" onmouseover="this.style.background='rgba(167, 139, 250, 0.2)'" onmouseout="this.style.background='rgba(167, 139, 250, 0.1)'"><div style="font-size:10px; color:#c4b5fd; font-weight:bold;">📚 Acervo do Professor</div><div style="display:flex; align-items:center; gap:10px;"><span style="font-size:24px;">${icone}</span><span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600;">${tituloHtml}</span></div></div>`;
                 }
             });
         }
@@ -2174,8 +2222,11 @@ Workspace.Feed = {
         `;
     },
 
-    // 🚀 NOVO: O "Digitador" de IA que compreende e respeita tags HTML
+    // 🚀 O "Digitador" de IA com cancelamento seguro (nunca sobrepõe aulas ao fechar ou regenerar)
     efeitoDigitacaoHTML: (elementoDestino, htmlCompleto, velocidade = 12) => {
+        Workspace.Feed._cancelarDigitacaoIA();
+        const tokenAtual = Workspace.Feed._digitacaoToken;
+
         elementoDestino.innerHTML = '';
         let i = 0;
         let isTag = false;
@@ -2185,44 +2236,47 @@ Workspace.Feed = {
         cursor.innerHTML = '▋';
         cursor.style.color = '#38bdf8';
         cursor.style.animation = 'pulse 1s infinite';
-        
+
         function digitar() {
+            if (tokenAtual !== Workspace.Feed._digitacaoToken || !document.body.contains(elementoDestino)) {
+                return;
+            }
             if (i < htmlCompleto.length) {
                 let char = htmlCompleto.charAt(i);
-                
                 if (char === '<') isTag = true;
-                
                 textoAExibir += char;
                 i++;
-                
+
                 if (char === '>') {
                     isTag = false;
-                    digitar(); 
+                    digitar();
                     return;
                 }
 
                 if (isTag) {
-                    digitar(); 
+                    digitar();
                 } else {
                     elementoDestino.innerHTML = textoAExibir;
                     elementoDestino.appendChild(cursor);
-                    
                     let pausaExtra = (char === '.' || char === '!' || char === '?') ? 250 : 0;
-                    setTimeout(digitar, velocidade + pausaExtra);
+                    Workspace.Feed._digitacaoTimer = setTimeout(digitar, velocidade + pausaExtra);
                 }
             } else {
-                cursor.remove(); 
+                Workspace.Feed._digitacaoTimer = null;
+                cursor.remove();
             }
         }
         digitar();
+        return tokenAtual;
     },
 
     renderizarImersao: (dados) => {
+        Workspace.Feed._cancelarDigitacaoIA();
         const conteudo = document.getElementById('ws-imersao-conteudo');
-        Workspace.Feed._quizImersaoCache = dados.quiz || []; 
-        Workspace.Feed._dadosImersaoAtual = dados; 
+        Workspace.Feed._quizImersaoCache = dados.quiz || [];
+        Workspace.Feed._dadosImersaoAtual = dados;
         Workspace.Feed._notaImersaoAtual = { titulo: dados.tituloNota, conteudo: dados.conteudoParaNota };
-        
+
         let htmlQuiz = '';
         if (dados.quiz && dados.quiz.length > 0) {
             htmlQuiz = `
@@ -2239,7 +2293,7 @@ Workspace.Feed = {
                 </div>
             `;
         }
-        
+
         let htmlNota = '';
         if (dados.tituloNota && dados.conteudoParaNota) {
             htmlNota = `
@@ -2255,40 +2309,37 @@ Workspace.Feed = {
         let resumoSeguro = dados.resumo ? dados.resumo.replace(/```html/g, '').replace(/```/g, '') : '';
         let htmlRecursos = Workspace.Feed.gerarHTMLRecursosImersao(dados.postsRelacionados, dados.materiaisExtras);
 
-        // 🚀 O NOVO PAINEL DE VISUALIZAÇÃO (Sem o texto, apenas a "tela branca" à espera da IA)
         conteudo.innerHTML = `
             <div style="animation: fadeIn 0.5s ease;">
                 <h1 style="color: #fff; font-size: 32px; margin-bottom: 20px; background: -webkit-linear-gradient(#60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">${Workspace.Feed.formatarIA(dados.titulo || 'Aula Imersiva')}</h1>
-                
+
                 <div style="background: rgba(59, 130, 246, 0.05); padding: 25px; border-radius: 16px; margin-bottom: 20px; border-left: 4px solid #3b82f6; font-size: 17px; color: #e2e8f0; line-height: 1.6;">
-                    <div id="ws-imersao-resumo-texto"></div> <!-- 🚀 A MÁQUINA DE ESCREVER ENTRA AQUI -->
+                    <div id="ws-imersao-resumo-texto"></div>
                 </div>
-                
+
                 <div id="ws-imersao-recursos-container" style="display: none; animation: fadeIn 1s ease;">${htmlRecursos}</div>
                 ${htmlNota}
                 ${htmlQuiz}
             </div>
         `;
 
-        // 🚀 O DISPARO DA ANIMAÇÃO: Inicia a Digitação e esconde o resto até estar pronto!
         const containerResumo = document.getElementById('ws-imersao-resumo-texto');
         const htmlLimpo = Workspace.Feed.formatarIA(resumoSeguro);
-        
+
         if (containerResumo) {
-            Workspace.Feed.efeitoDigitacaoHTML(containerResumo, htmlLimpo, 12);
-            
-            // Calcula o tempo que a IA vai demorar a digitar e mostra o Quiz e os Recursos no fim!
+            const tokenAtual = Workspace.Feed.efeitoDigitacaoHTML(containerResumo, htmlLimpo, 12);
             const tempoEstimadoDigitar = (htmlLimpo.replace(/<[^>]*>?/gm, '').length * 12) + 2000;
-            
-            setTimeout(() => {
+
+            Workspace.Feed._imersaoRevealTimer = setTimeout(() => {
+                if (tokenAtual !== Workspace.Feed._digitacaoToken) return;
                 const elRecursos = document.getElementById('ws-imersao-recursos-container');
                 const elNota = document.getElementById('ws-imersao-nota-container');
                 const elQuiz = document.getElementById('ws-imersao-quiz-container');
-                
+
                 if (elRecursos && htmlRecursos !== '') elRecursos.style.display = 'block';
                 if (elNota) elNota.style.display = 'block';
                 if (elQuiz) elQuiz.style.display = 'block';
-            }, Math.min(tempoEstimadoDigitar, 7000)); // Limite máximo de 7 segundos de espera
+            }, Math.min(tempoEstimadoDigitar, 7000));
         }
     },
 
@@ -2475,10 +2526,10 @@ Workspace.Feed = {
         const conteudo = document.getElementById('ws-imersao-musical-conteudo');
         const historicoIds = Workspace.Feed._historicoMusicas || [];
         const catalogoCompleto = Workspace.Feed._catalogoMusicas || [];
-        
+
         const musicasNovas = catalogoCompleto.filter(p => !historicoIds.includes(p.id));
         const musicasHistorico = catalogoCompleto.filter(p => historicoIds.includes(p.id));
-        
+
         const listaExibir = abaAtiva === 'novas' ? musicasNovas : musicasHistorico;
 
         const btnNovasStyle = abaAtiva === 'novas' ? 'background: linear-gradient(135deg, #ec4899, #f43f5e); color: white; border: none; box-shadow: 0 4px 10px rgba(236, 72, 153, 0.3);' : 'background: transparent; color: #a1a1aa; border: 1px solid #3f3f46;';
@@ -2521,17 +2572,17 @@ Workspace.Feed = {
             const linhas = Workspace.Feed.limparTexto(musica.texto).split('\n');
             const tituloCurto = linhas.length > 0 ? linhas[0].substring(0, 40) + '...' : 'Canção Misteriosa';
             const fotoAutor = window.Workspace.renderizarAvatar(musica.autorNome, 35);
-            
+
             const textoBotao = abaAtiva === 'novas' ? 'Treinar com esta 🎧' : 'Treinar Novamente 🔄';
             const corBotao = abaAtiva === 'novas' ? 'linear-gradient(135deg, #ec4899, #f43f5e)' : 'linear-gradient(135deg, #8b5cf6, #6d28d9)';
             const bordaCard = abaAtiva === 'novas' ? '#ec4899' : '#8b5cf6';
-            
+
             htmlCards += `
                 <div style="background: rgba(0,0,0,0.4); border: 1px solid #3f3f46; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; transition: 0.3s; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" onmouseover="this.style.transform='translateY(-5px)'; this.style.borderColor='${bordaCard}'" onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='#3f3f46'">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid #27272a; padding-bottom: 15px;">
                         ${fotoAutor}
                         <div>
-                            <div style="color: #fff; font-size: 14px; font-weight: bold;">${musica.autorNome}</div>
+                            <div style="color: #fff; font-size: 14px; font-weight: bold;">${Workspace.Feed.limparTexto(musica.autorNome)}</div>
                             <div style="color: ${abaAtiva === 'novas' ? '#ec4899' : '#8b5cf6'}; font-size: 11px; text-transform: uppercase; font-weight: 800;">${abaAtiva === 'novas' ? 'Nova Partilha' : 'Música Concluída ✅'}</div>
                         </div>
                     </div>
@@ -2552,7 +2603,7 @@ Workspace.Feed = {
 
     iniciarTreinoDaMusica: async (postId) => {
         const conteudo = document.getElementById('ws-imersao-musical-conteudo');
-        
+
         conteudo.innerHTML = `
             <div style="text-align: center; padding: 60px 20px;">
                 <div style="font-size: 50px; animation: pulse 1.5s infinite;">🤖🎧</div>
@@ -2560,7 +2611,7 @@ Workspace.Feed = {
                 <p style="color: #a1a1aa;">A analisar as pautas, acordes e a construir 14 dias de fluência cirúrgica.</p>
             </div>
         `;
-        
+
         try {
             const res = await Workspace.api('/workspace/posts/imersao-musical', 'POST', { postId: postId, userId: Workspace.usuario.id });
             if (res && res.success && res.plano) {
@@ -2573,49 +2624,54 @@ Workspace.Feed = {
             conteudo.innerHTML = `
                 <div style="text-align: center; padding: 40px; border-radius: 12px; border: 1px solid #ef4444; margin-top: 30px;">
                     <h3 style="color: #f87171;">Ocorreu um erro</h3>
-                    <p style="color: #fca5a5;">${error.message || 'Falha na ligação à matriz musical.'}</p>
+                    <p style="color: #fca5a5;">${Workspace.Feed.limparTexto(error.message || 'Falha na ligação à matriz musical.')}</p>
                     <button onclick="Workspace.Feed.abrirImersaoMusical()" style="margin-top: 15px; background: #3f3f46; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer;">Voltar à Montra</button>
                 </div>
             `;
         }
     },
 
-   // 🚀 O RÁDIO NATIVO: Lê os textos em inglês usando a IA do Navegador
+    // 🚀 O RÁDIO NATIVO: Lê os textos em inglês usando a IA do Navegador
     falarTextoIngles: (texto) => {
         if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel(); // Para qualquer áudio anterior para não sobrepor
+        window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(texto);
-        utterance.lang = 'en-US'; // Sotaque Americano (Pode mudar para en-GB para Britânico)
-        utterance.rate = 0.85; // Ligeiramente mais lento para o aluno conseguir entender a fonética
+        utterance.lang = 'en-US';
+        utterance.rate = 0.85;
         window.speechSynthesis.speak(utterance);
+    },
+
+    falarFraseBase64: (fraseBase64) => {
+        try {
+            Workspace.Feed.falarTextoIngles(decodeURIComponent(atob(fraseBase64)));
+        } catch (e) {}
+    },
+
+    treinarPronunciaMusicalB64: (dia, fraseBase64) => {
+        try {
+            Workspace.Feed.treinarPronunciaMusical(dia, decodeURIComponent(atob(fraseBase64)));
+        } catch (e) {}
     },
 
     gerarHTMLDiaMusical: (dia) => {
         const idAreaConstrucao = `area-construcao-${dia.dia}`;
         const idBancoPalavras = `banco-palavras-${dia.dia}`;
         const idFeedback = `feedback-musica-dia-${dia.dia}`;
-        
-        // 🚀 O BARALHADOR SINTÁTICO: Separa a frase original em palavras e baralha
-        const fraseLimpaParaJs = dia.fraseOriginal.replace(/(['"\\/])/g, '\\$1'); // Preserva a pontuação
-        const palavrasOriginais = dia.fraseOriginal.replace(/[.,!?;:]/g, '').split(/\s+/).filter(p => p.trim().length > 0);
-        
-        // Algoritmo Fisher-Yates para baralhar as palavras na perfeição
+
+        const palavrasOriginais = String(dia.fraseOriginal || '').replace(/[.,!?;:]/g, '').split(/\s+/).filter(p => p.trim().length > 0);
         const palavrasBaralhadas = [...palavrasOriginais];
         for (let i = palavrasBaralhadas.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [palavrasBaralhadas[i], palavrasBaralhadas[j]] = [palavrasBaralhadas[j], palavrasBaralhadas[i]];
         }
 
-        // 🚀 CONSTRUTOR DOS BOTÕES DO BANCO (WORD BANK)
         let htmlBotoesBanco = '';
         palavrasBaralhadas.forEach((palavra, indice) => {
             const palavraLimpa = Workspace.Feed.limparTexto(palavra);
-            // 🚀 CORREÇÃO CIRÚRGICA: Retirámos a palavra do 'onclick' para evitar quebra com apóstrofos (ex: don't)
             htmlBotoesBanco += `<button id="word-btn-${dia.dia}-${indice}" data-palavra="${palavraLimpa}" onclick="Workspace.Feed.moverPalavraMusical(this, '${idAreaConstrucao}', '${idBancoPalavras}', ${dia.dia})" style="background: rgba(236, 72, 153, 0.2); color: #fdf2f8; border: 1px solid #ec4899; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.2);" onmouseover="this.style.background='rgba(236, 72, 153, 0.4)'" onmouseout="this.style.background='rgba(236, 72, 153, 0.2)'">${palavraLimpa}</button>`;
         });
 
-        // Criptografamos a frase original em Base64 para que o HTML não parta com aspas ou pontuação
-        const fraseOcultaSegura = btoa(encodeURIComponent(dia.fraseOriginal));
+        const fraseOcultaSegura = btoa(encodeURIComponent(dia.fraseOriginal || ''));
 
         return `
             <div style="background: #27272a; border-left: 5px solid #ec4899; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); animation: fadeIn 0.5s ease;">
@@ -2623,34 +2679,33 @@ Workspace.Feed = {
                     <h4 style="margin: 0; color: #fff; font-size: 18px;">Dia ${dia.dia}</h4>
                     <span style="background: rgba(236, 72, 153, 0.2); color: #f9a8d4; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">Sentence Unscramble 🧩</span>
                 </div>
-                
-                <!-- 🚀 O NOVO RÁDIO DIDÁTICO PARA LISTENING -->
+
+                <!-- 🚀 RÁDIO DIDÁTICO (IMUNE A ASPAS E APÓSTROFOS) -->
                 <div style="text-align: center; margin-bottom: 25px;">
-                    <button onclick="Workspace.Feed.falarTextoIngles('${fraseLimpaParaJs}')" style="background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none; padding: 12px 24px; border-radius: 30px; font-weight: bold; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                    <button onclick="Workspace.Feed.falarFraseBase64('${fraseOcultaSegura}')" style="background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none; padding: 12px 24px; border-radius: 30px; font-weight: bold; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
                         <span style="font-size: 18px;">🔊</span> Ouvir a Frase
                     </button>
                 </div>
 
                 <!-- 🚀 ÁREA DE CONSTRUÇÃO (Drop Zone) -->
                 <div style="background: rgba(0,0,0,0.3); min-height: 60px; border-radius: 12px; border: 2px dashed #3f3f46; margin-bottom: 15px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;" id="${idAreaConstrucao}">
-                    <!-- Os tijolos voam para aqui -->
                 </div>
 
                 <!-- 🚀 BANCO DE PALAVRAS (Word Bank) -->
                 <div style="background: rgba(0,0,0,0.1); border-radius: 12px; padding: 15px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 20px; min-height: 50px;" id="${idBancoPalavras}">
                     ${htmlBotoesBanco}
                 </div>
-                
+
                 <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px; border-bottom: 1px dashed #3f3f46; padding-bottom: 15px; flex-wrap: wrap;">
                     <button id="btn-verificar-musica-${dia.dia}" onclick="Workspace.Feed.verificarFraseMusical('${idAreaConstrucao}', '${fraseOcultaSegura}', '${idFeedback}', ${dia.dia})" style="background: #ec4899; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 15px; box-shadow: 0 4px 10px rgba(236, 72, 153, 0.3);" onmouseover="this.style.background='#be185d'" onmouseout="this.style.background='#ec4899'">🧩 Verificar Frase</button>
-                    <button id="btn-mic-dia-${dia.dia}" onclick="Workspace.Feed.treinarPronunciaMusical(${dia.dia}, '${fraseLimpaParaJs}')" style="background: #8b5cf6; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 15px; display: none; align-items: center; gap: 5px; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.3);" onmouseover="this.style.background='#7c3aed'" onmouseout="this.style.background='#8b5cf6'"><span style="font-size: 16px;">🎙️</span> Agora, cante a frase!</button>
+                    <button id="btn-mic-dia-${dia.dia}" onclick="Workspace.Feed.treinarPronunciaMusicalB64(${dia.dia}, '${fraseOcultaSegura}')" style="background: #8b5cf6; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 15px; display: none; align-items: center; gap: 5px; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.3);" onmouseover="this.style.background='#7c3aed'" onmouseout="this.style.background='#8b5cf6'"><span style="font-size: 16px;">🎙️</span> Agora, cante a frase!</button>
                     <span id="${idFeedback}" style="font-size: 15px; font-weight: bold; flex: 1;"></span>
                 </div>
 
                 <div id="feedback-mic-dia-${dia.dia}" style="display: none; margin-bottom: 15px; padding: 12px; border-radius: 8px; font-size: 14px; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: #ddd6fe;"></div>
 
                 <div style="font-size: 15px; color: #a1a1aa; margin-bottom: 15px;">💡 Dica (Tradução): ${Workspace.Feed.formatarIA(dia.traducao)}</div>
-                
+
                 <div style="margin-bottom: 15px;">
                     <strong style="color: #ec4899; font-size: 14px;">👩‍🏫 Foco da IA:</strong>
                     <div style="color: #d4d4d8; font-size: 15px; margin-top: 5px;">${Workspace.Feed.formatarIA(dia.explicacao)}</div>
