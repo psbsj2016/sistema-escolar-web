@@ -735,6 +735,11 @@
       let roomIdOriginal = params.get('room') || params.get('turma') || 'nenhuma';
       let userIdParam = params.get('userId') || '';
       let alunoRefIdParam = params.get('alunoRefId') || '';
+      let escolaIdParam = params.get('escolaId') || '';
+      if (!escolaIdParam) {
+        try { escolaIdParam = window.parent?.Workspace?.usuario?.escolaId || 'DEFAULT'; } catch (e) { escolaIdParam = 'DEFAULT'; }
+      }
+      let lousaSSE = null;
       let roomIdAtivo = roomIdOriginal;
       let isAllowed = (role !== 'aluno');
       let isReadonly = (role === 'aluno');
@@ -4663,15 +4668,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           laserHead: laserHead ? { x: Math.round(laserHead.x * 10) / 10, y: Math.round(laserHead.y * 10) / 10 } : null,
           laserTrail: trailLimpo
         };
-        const shapesAtuais = screens[activeScreenIndex]?.shapes || [];
-        return [
-          metaRecord,
-          ...shapesAtuais.map((s, idx) => ({
-            ...s,
-            id: s.id || ('shape:item_' + idx),
-            typeName: 'shape'
-          }))
-        ];
+        return [metaRecord];
       }
 
       function aplicarRecordsRecebidos(records) {
@@ -4726,7 +4723,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
       function transmitirQuadroAoVivo() {
         const agora = Date.now();
-        if (agora - lastLiveStreamTime < 110) return;
+        if (agora - lastLiveStreamTime < 220) return;
         lastLiveStreamTime = agora;
         salvarDadosNuvem();
       }
@@ -4796,8 +4793,17 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       window.addEventListener('message', async (e) => {
         const msg = e.data;
         if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'FORCE_SAVE_DADOS') {
+          await salvarDadosNuvem();
+          return;
+        }
         if (msg.type === 'MUDAR_TURMA_LOUSA' || msg.turmaId !== undefined) {
-          roomIdOriginal = msg.turmaId || 'nenhuma';
+          const novaTurma = msg.turmaId || 'nenhuma';
+          const mudouTurma = String(novaTurma) !== String(roomIdOriginal);
+          if (!mudouTurma && msg.type === 'STATUS_LOUSA_PROF') {
+            return;
+          }
+          roomIdOriginal = novaTurma;
           roomIdAtivo = roomIdOriginal;
           initialLoadDone = false;
           await verificarStatusPermissoes();
@@ -4807,14 +4813,18 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
       function iniciarStreamTempoReal() {
         try {
-          const sse = new EventSource('/api/workspace/stream?escolaId=DEFAULT');
-          sse.onmessage = async (ev) => {
+          if (lousaSSE) {
+            try { lousaSSE.close(); } catch (e) {}
+            lousaSSE = null;
+          }
+          lousaSSE = new EventSource(`/api/workspace/stream?escolaId=${encodeURIComponent(escolaIdParam || 'DEFAULT')}`);
+          lousaSSE.onmessage = async (ev) => {
             try {
               const data = JSON.parse(ev.data);
               if (data.type === 'LOUSA_STATUS_CHANGED') {
                 await verificarStatusPermissoes();
               } else if (data.type === 'LOUSA_DADOS_CHANGED' && data.senderId !== CLIENT_ID) {
-                if (!isPointerDown && Array.isArray(data.records)) {
+                if (!isPointerDown && !editorOuModalAberto() && Array.isArray(data.records)) {
                   aplicarRecordsRecebidos(data.records);
                 } else {
                   pendingRemoteRecords = data.records;
@@ -4822,6 +4832,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               }
             } catch (err) {}
           };
+          const fecharSSE = () => {
+            if (lousaSSE) { try { lousaSSE.close(); } catch (e) {} lousaSSE = null; }
+          };
+          window.addEventListener('beforeunload', fecharSSE);
+          window.addEventListener('pagehide', fecharSSE);
         } catch (e) {}
       }
 
@@ -4864,9 +4879,14 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       }
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') verificarAtualizacaoLousa();
+        if (document.visibilityState === 'visible') {
+          verificarAtualizacaoLousa();
+          if (role === 'aluno') verificarStatusPermissoes();
+        }
       });
-      setInterval(verificarAtualizacaoLousa, 25000);
+      setInterval(() => {
+        if (document.visibilityState === 'visible') verificarAtualizacaoLousa();
+      }, 60000);
       verificarAtualizacaoLousa();
 
       if (window.innerWidth <= 900) {
@@ -4875,13 +4895,17 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
       ajustarTamanhoCanvas();
       if (document.fonts && document.fonts.ready) {
-                document.fonts.ready.then(() => desenharQuadro());
-                }
+        document.fonts.ready.then(() => desenharQuadro());
+      }
       atualizarPermissoesUI();
       verificarStatusPermissoes();
       iniciarStreamTempoReal();
       if (role === 'aluno') {
-        setInterval(verificarStatusPermissoes, 4000);
+        setInterval(() => {
+          if (document.visibilityState !== 'visible') return;
+          const sseAberto = lousaSSE && lousaSSE.readyState === EventSource.OPEN;
+          if (!sseAberto || !isAllowed) verificarStatusPermissoes();
+        }, 30000);
       }
     })();
   </script>

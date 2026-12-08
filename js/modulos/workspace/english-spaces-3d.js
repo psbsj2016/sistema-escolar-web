@@ -100,7 +100,7 @@ const FALLBACK_NEW_SPACES = {
 
 // 💎 SISTEMA UNIFICADO DOVRYX (DRX) - Sincronizado com MongoDB e Baú do Inglês
 const DOVRYX = {
-  _balance: 1250,
+  _balance: 0,
   getBalance() {
     const world = window.Workspace?.EnglishSpaces3D;
     if (world?.parentManager?.progressData && typeof world.parentManager.progressData.xp === 'number') {
@@ -266,6 +266,28 @@ this.topLeaderText = 'Leader: Paulo - 1,250 DRX';
     return `${partes[0]} ${partes[partes.length - 1]}`;
   }
 
+  escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  disporObjeto3D(obj) {
+    if (!obj || typeof obj.traverse !== 'function') return;
+    obj.traverse(child => {
+      if (child.geometry) {
+        try { child.geometry.dispose(); } catch (e) {}
+      }
+      if (child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(m => {
+          if (m?.map) { try { m.map.dispose(); } catch (e) {} }
+          if (m && typeof m.dispose === 'function') { try { m.dispose(); } catch (e) {} }
+        });
+      }
+    });
+  }
+
   detetarGeneroPadrao(u) {
     if (this.cloudAvatarConfig && typeof this.cloudAvatarConfig.isFemale === 'boolean') {
       return this.cloudAvatarConfig.isFemale;
@@ -313,7 +335,7 @@ garantirAudioAtivo() {
 
         const drxNuvem = typeof resProg.compatibility?.dovryx === 'number'
           ? resProg.compatibility.dovryx
-          : (typeof resProg.compatibility?.xp === 'number' ? resProg.compatibility.xp : 1250);
+          : (typeof resProg.compatibility?.xp === 'number' ? resProg.compatibility.xp : DOVRYX.getBalance());
         DOVRYX.setBalance(drxNuvem);
 
         this.houseStage = typeof cfg.houseStage === 'number' ? cfg.houseStage : 1;
@@ -949,7 +971,7 @@ garantirAudioAtivo() {
         <div style="background:#fef08a; border:2px solid #ca8a04; border-radius:16px; padding:24px; width:100%; max-width:360px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.5); transform:rotate(-1deg);">
           <h3 style="color:#422006; margin:0 0 10px; font-size:18px;">${tituloModal}</h3>
           <p style="color:#78350f; font-size:12.5px; margin:0 0 12px;">Write a short message or tip for the Coffee Shop wall:</p>
-          <textarea id="es-sticky-text" maxlength="80" placeholder="Type here in English..." style="width:100%; height:95px; background:#fffdf0; border:1px solid #d97706; border-radius:10px; padding:10px; color:#422006; font-size:14.5px; font-weight:600; resize:none; outline:none; box-sizing:border-box;">${textoInicial}</textarea>
+          <textarea id="es-sticky-text" maxlength="80" placeholder="Type here in English..." style="width:100%; height:95px; background:#fffdf0; border:1px solid #d97706; border-radius:10px; padding:10px; color:#422006; font-size:14.5px; font-weight:600; resize:none; outline:none; box-sizing:border-box;">${this.escapeHtml(textoInicial)}</textarea>
           <div style="display:flex; gap:8px; margin-top:14px;">
             <button id="es-sticky-cancel" style="flex:1; padding:10px; background:#f3f4f6; color:#4b5563; border:none; border-radius:10px; font-weight:700; cursor:pointer;">Cancel</button>
             <button id="es-sticky-save" style="flex:1.3; padding:10px; background:#d97706; color:#fff; border:none; border-radius:10px; font-weight:800; cursor:pointer;">${notaParaEditar ? 'Save Changes ✅' : 'Pin to Wall 📌'}</button>
@@ -989,9 +1011,9 @@ garantirAudioAtivo() {
       <div id="es-sticky-view-modal" style="position:fixed; inset:0; z-index:1000200; background:rgba(5,7,14,0.78); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; font-family:Inter,sans-serif; padding:16px;">
         <div style="background:#fef08a; border:2px solid #ca8a04; border-radius:18px; padding:24px; width:100%; max-width:340px; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.6); transform:rotate(1deg);">
           <div style="font-size:28px; margin-bottom:4px;">📌</div>
-          <p style="color:#78350f; font-size:11.5px; font-weight:800; margin:0 0 8px; text-transform:uppercase; letter-spacing:0.5px;">Note by ${nomeAutor}</p>
+          <p style="color:#78350f; font-size:11.5px; font-weight:800; margin:0 0 8px; text-transform:uppercase; letter-spacing:0.5px;">Note by ${this.escapeHtml(nomeAutor)}</p>
           <div style="background:#fffdf0; border:1px solid #d97706; border-radius:12px; padding:16px; color:#422006; font-size:15.5px; font-weight:700; line-height:1.45; word-break:break-word; margin-bottom:16px; min-height:60px; display:flex; align-items:center; justify-content:center;">
-            "${notaObj.text}"
+            "${this.escapeHtml(notaObj.text)}"
           </div>
           <div style="display:flex; gap:8px;">
             <button id="es-sticky-close" style="flex:1; padding:10px; background:#f3f4f6; color:#4b5563; border:none; border-radius:10px; font-weight:700; cursor:pointer;">Close</button>
@@ -1039,6 +1061,7 @@ garantirAudioAtivo() {
     const grp = this.interiorGroups.get('coffee') ? this.interiorGroups.get('coffee') : this.scene;
     this.stickyNotes.forEach(n => {
       grp.remove(n);
+      this.disporObjeto3D(n);
       const idx = this.clickableObjects.indexOf(n);
       if (idx > -1) this.clickableObjects.splice(idx, 1);
     });
@@ -1385,6 +1408,7 @@ this.trafficLightMaterials = { redMat, yellowMat, greenMat };
     if (this.lotes && this.lotes.length > 0) {
       this.lotes.forEach(l => {
         this.exteriorGroup.remove(l);
+        this.disporObjeto3D(l);
         const idx = this.clickableObjects.indexOf(l);
         if (idx > -1) this.clickableObjects.splice(idx, 1);
       });
@@ -2386,8 +2410,9 @@ criarBonecoHumano3D(corCamisa = 0x8b5cf6, corCalca = 0x1e293b, corPele = 0xfde68
     if (Date.now() - this.lastFootprint < 330) return;
     this.lastFootprint = Date.now();
 
+    if (!this._footprintGeo) this._footprintGeo = new THREE.PlaneGeometry(0.22, 0.42);
     const peg = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.22, 0.42),
+      this._footprintGeo,
       new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.32 })
     );
     peg.rotation.x = -Math.PI / 2;
@@ -4812,6 +4837,7 @@ this.exteriorGroup.add(pracaGroup);
 
       const shopLight = new THREE.PointLight(bCfg.npcColor || 0xf59e0b, 1.25, 15);
       shopLight.position.set(centerX, 3.2, centerZ);
+      shopLight.visible = false;
       this.scene.add(shopLight);
 
   
@@ -5099,9 +5125,9 @@ this.scene.add(facadeHeader);
     const layer = document.getElementById('es-city-labels-layer');
     const div = document.createElement('div');
     div.style.cssText = 'position:absolute; transform:translate(-50%, -100%); display:flex; flex-direction:column; align-items:center; pointer-events:none; transition:opacity 0.15s;';
-    const textoLimpo = String(nome || '').trim();
+    const textoLimpo = this.escapeHtml(String(nome || '').trim());
     const icone = isLocalUser ? '<span style="color:#38bdf8;">📍</span>' : '<span style="color:#c084fc;">✨</span>';
-    const sufixoRole = role ? ` <span class="es-role-tag" style="color:#a1a1aa; font-weight:700;">[${role}]</span>` : '';
+    const sufixoRole = role ? ` <span class="es-role-tag" style="color:#a1a1aa; font-weight:700;">[${this.escapeHtml(role)}]</span>` : '';
     div.innerHTML = `<div class="es-speech-bubble" style="display:none;"></div><div class="es-city-label ${isLocalUser ? 'me' : ''}">${icone} <span>${textoLimpo}${sufixoRole}</span></div>`;
     if (layer) layer.appendChild(div);
     return div;
@@ -5157,6 +5183,7 @@ this.scene.add(facadeHeader);
           if (meshes.roof) meshes.roof.visible = true;
           if (meshes.floor) meshes.floor.visible = true;
           if (meshes.placa3D) meshes.placa3D.visible = false;
+          if (meshes.shopLight) meshes.shopLight.visible = true;
         }
         if (interiorGrp) interiorGrp.visible = true;
         if (door) door.visible = true;
@@ -5167,6 +5194,7 @@ this.scene.add(facadeHeader);
           if (meshes.roof) meshes.roof.visible = false;
           if (meshes.floor) meshes.floor.visible = false;
           if (meshes.placa3D) meshes.placa3D.visible = false;
+          if (meshes.shopLight) meshes.shopLight.visible = false;
         }
         if (interiorGrp) interiorGrp.visible = false;
         if (door) door.visible = false;
@@ -5199,6 +5227,7 @@ this.scene.add(facadeHeader);
         if (meshes.roof) meshes.roof.visible = true;
         if (meshes.floor) meshes.floor.visible = true;
         if (meshes.placa3D) meshes.placa3D.visible = true;
+        if (meshes.shopLight) meshes.shopLight.visible = false;
       }
       if (interiorGrp) interiorGrp.visible = true;
       if (door) door.visible = true;
@@ -5626,7 +5655,11 @@ if (this.torreAtual) {
       this.vitrines.forEach(v => { v.mesh.rotation.y += delta * 0.6; });
       this.footprints = this.footprints.filter(f => {
         const age = Date.now() - f.born;
-        if (age > 4200) { this.scene.remove(f.mesh); return false; }
+        if (age > 4200) {
+          this.scene.remove(f.mesh);
+          try { f.mesh.material.dispose(); } catch (e) {}
+          return false;
+        }
         f.mesh.material.opacity = 0.28 * (1 - age / 4200);
         return true;
       });
@@ -5729,13 +5762,13 @@ const elevadorDisponivel =
     : 'none';
 }
 
-// 🏢 BOTÃO CONTEXTUAL DE TORRE (Permite entrar e sair das torres pelo toque no celular!)
+// 🏢 BOTÃO CONTEXTUAL DE TORRE (Só toca no DOM quando muda de estado)
       const towerBtn = document.getElementById('es-city-tower-btn');
       if (towerBtn) {
+        let novoTextoTorre = '';
         if (this.torreAtual) {
           const torreObj = this.torresResidenciais?.get(this.torreAtual);
-          towerBtn.style.display = 'inline-flex';
-          towerBtn.innerHTML = torreObj
+          novoTextoTorre = torreObj
             ? `🚪 Exit Tower (Floor ${this.andarTorreAtual}/${torreObj.totalAndares})`
             : '🚪 Exit Tower';
         } else if (!this.modoInterior && this.torresResidenciais?.size) {
@@ -5750,13 +5783,13 @@ const elevadorDisponivel =
             }
           });
           if (torrePerto && menorDistTorre <= 3.8) {
-            towerBtn.style.display = 'inline-flex';
-            towerBtn.innerHTML = `🏢 Enter ${torrePerto.nome}`;
-          } else {
-            towerBtn.style.display = 'none';
+            novoTextoTorre = `🏢 Enter ${torrePerto.nome}`;
           }
-        } else {
-          towerBtn.style.display = 'none';
+        }
+        if (this._lastTowerBtnText !== novoTextoTorre) {
+          this._lastTowerBtnText = novoTextoTorre;
+          towerBtn.style.display = novoTextoTorre ? 'inline-flex' : 'none';
+          if (novoTextoTorre) towerBtn.textContent = novoTextoTorre;
         }
       }
 
@@ -5766,12 +5799,16 @@ const elevadorDisponivel =
         this.lastSyncTime = Date.now();
         this.enviarMinhaPosicaoServidor();
       }
-      
+
       const agoraEstado = Date.now();
-               if (agoraEstado - (this._lastStateSave || 0) > 1200) {
-               this._lastStateSave = agoraEstado;
-               this.salvarEstadoSessao3D();
-               }      
+      if (agoraEstado - (this._lastStateSave || 0) > 3000) {
+        const chaveEstado = `${Math.round(p.x * 2)}|${Math.round((p.y || 0) * 2)}|${Math.round(p.z * 2)}|${this.predioAtual || ''}|${this.torreAtual || ''}|${this.andarTorreAtual || 0}|${this.currentVehicle || ''}`;
+        if (this._lastStateKey !== chaveEstado) {
+          this._lastStateKey = chaveEstado;
+          this._lastStateSave = agoraEstado;
+          this.salvarEstadoSessao3D();
+        }
+      }      
 
       const vw = viewport.clientWidth || window.innerWidth;
       const vh = viewport.clientHeight || window.innerHeight;
@@ -5807,7 +5844,8 @@ const elevadorDisponivel =
   projetarEtiquetaHTML(pos3D, offsetY, domEl, vw, vh) {
     if (!domEl || !this.camera) return;
     const THREE = window.THREE;
-    const v = new THREE.Vector3(pos3D.x, pos3D.y + offsetY, pos3D.z);
+    if (!this._projVec3) this._projVec3 = new THREE.Vector3();
+    const v = this._projVec3.set(pos3D.x, pos3D.y + offsetY, pos3D.z);
     v.project(this.camera);
     if (v.z > 1 || v.z < -1) { domEl.style.opacity = '0'; return; }
     const x = (v.x * 0.5 + 0.5) * vw;
@@ -5837,18 +5875,21 @@ const elevadorDisponivel =
     const badge = document.getElementById('es-city-proximity-badge');
     const input = document.getElementById('es-city-chat-input');
     if (!badge) return;
-    if (this.nearbyTargets.length === 0) {
+    const nomes = this.nearbyTargets.length === 0 ? '' : this.nearbyTargets.map(t => t.name).join(', ');
+    if (this._lastProxKey === nomes) return;
+    this._lastProxKey = nomes;
+
+    if (!nomes) {
       badge.style.background = 'rgba(22, 24, 38, 0.76)';
       badge.style.borderColor = 'rgba(255, 255, 255, 0.14)';
       badge.style.color = '#cbd5e1';
       badge.innerHTML = '<span style="color:#f87171;">•</span> Out of Range';
       if (input) input.placeholder = 'Type message...';
     } else {
-      const nomes = this.nearbyTargets.map(t => t.name).join(', ');
       badge.style.background = 'rgba(16, 185, 129, 0.24)';
       badge.style.borderColor = '#10b981';
       badge.style.color = '#6ee7b7';
-      badge.innerHTML = `<span style="color:#34d399;">•</span> Near: ${nomes}`;
+      badge.innerHTML = `<span style="color:#34d399;">•</span> Near: ${this.escapeHtml(nomes)}`;
       if (input) input.placeholder = `Message ${nomes}...`;
     }
   }
@@ -5857,7 +5898,7 @@ const elevadorDisponivel =
     const feed = document.getElementById('es-city-chat-feed');
     if (!feed) return;
     const item = document.createElement('div');
-    item.innerHTML = `<strong style="color:${cor};">${autor}:</strong> <span>${texto}</span>`;
+    item.innerHTML = `<strong style="color:${cor};">${this.escapeHtml(autor)}:</strong> <span>${this.escapeHtml(texto)}</span>`;
     feed.appendChild(item);
   }
 
@@ -5930,8 +5971,14 @@ const elevadorDisponivel =
                 else this.renderer.setSize(w, h);
     };
     window.addEventListener('resize', this._onResize);
-    this._onBeforeUnload = () => { this.salvarEstadoSessao3D(); };
-          window.addEventListener('beforeunload', this._onBeforeUnload);
+    this._onBeforeUnload = () => {
+      this.salvarEstadoSessao3D();
+      if (this.localPlayer && navigator.sendBeacon) {
+        const blob = new Blob([JSON.stringify({ userId: this.localPlayer.userId })], { type: 'application/json' });
+        navigator.sendBeacon('/api/workspace/english-spaces/world/leave', blob);
+      }
+    };
+    window.addEventListener('beforeunload', this._onBeforeUnload);
 
     this._onKeyDown = (e) => {
       this.garantirAudioAtivo();
@@ -6489,6 +6536,14 @@ document.getElementById('es-city-gameshow-btn')?.addEventListener('click', () =>
     if (this.flightBoardInterval) clearInterval(this.flightBoardInterval);
     clearTimeout(this._sseRetryTimer);
 
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (this._footprintGeo) {
+      try { this._footprintGeo.dispose(); } catch (e) {}
+      this._footprintGeo = null;
+    }
+    this._lastProxKey = null;
+    this._lastTowerBtnText = null;
+    this._lastStateKey = null;
     if (this.audioCtx) {
       try { this.audioCtx.close(); } catch (e) {}
       this.audioCtx = null;

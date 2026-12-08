@@ -1708,12 +1708,17 @@
       if (menuHambDrawer && wrapHambDrawer && !wrapHambDrawer.contains(e.target)) menuHambDrawer.classList.remove('open');
     });
 
+    let audioCtxReacoes = null;
     function tocarSomReacao(tipo = 'emoji') {
       if (!somReacoesAtivo) return;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        if (!audioCtxReacoes || audioCtxReacoes.state === 'closed') {
+          audioCtxReacoes = new AudioCtx();
+        }
+        const ctx = audioCtxReacoes;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
@@ -2111,12 +2116,15 @@
       await abrirJanelaPipFlutuanteUnica();
     }
 
+    let vcToastTimer = null;
     function mostrarToast(msg, cor = '#10b981') {
       const t = document.getElementById('vc-toast');
+      if (!t) return;
       t.innerText = msg;
       t.style.background = cor;
       t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, 3500);
+      clearTimeout(vcToastTimer);
+      vcToastTimer = setTimeout(() => { t.style.display = 'none'; }, 3500);
     }
 
     function esc(str) {
@@ -2386,12 +2394,12 @@
       document.getElementById('view-player').style.display = 'block';
 
       const stage = document.getElementById('player-stage');
-      const url = video.urlVideo || '';
+      const urlBruta = String(video.urlVideo || '').trim();
+      const url = /^(https?:\/\/|\/)/i.test(urlBruta) ? urlBruta : '';
+      const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
 
-      if (url.includes('youtube.com/watch?v=') || url.includes('youtu.be/')) {
-        let embed = url.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/');
-        if (embed.includes('&')) embed = embed.split('&')[0];
-        stage.innerHTML = `<iframe src="${esc(embed)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+      if (ytMatch) {
+        stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${esc(ytMatch[1])}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
       } else {
 stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls autoplay playsinline></video>`;
         const vidEl = document.getElementById('active-html5-video');
@@ -3241,6 +3249,10 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       if (audioCtxMixEcra) {
         try { audioCtxMixEcra.close(); } catch (e) {}
         audioCtxMixEcra = null;
+      }
+      if (audioCtxSilencioso) {
+        try { audioCtxSilencioso.close(); } catch (e) {}
+        audioCtxSilencioso = null;
       }
       telaPartilhadaAudioTrackAtual = null;
 
@@ -4453,6 +4465,11 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const chaveAssinatura = `${String(dados.autorNome).trim()}_${String(emojiTexto).trim()}`;
       const ultimoTempo = reacoesProcessadas.get(chaveAssinatura) || 0;
       if (agora - ultimoTempo < 2200) return;
+      if (reacoesProcessadas.size > 60) {
+        for (const [k, ts] of reacoesProcessadas) {
+          if (agora - ts > 10000) reacoesProcessadas.delete(k);
+        }
+      }
       reacoesProcessadas.set(chaveAssinatura, agora);
 
       tocarSomReacao('emoji');
@@ -4609,17 +4626,18 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       }
     }
 
-    function desbloquearTodosAudiosRemotos() {
+    async function desbloquearTodosAudiosRemotos() {
       somSaidaAtivo = true;
-      let todosOk = true;
-      document.querySelectorAll('#live-remote-audio-pool audio').forEach(a => {
+      const audios = Array.from(document.querySelectorAll('#live-remote-audio-pool audio'));
+      const resultados = await Promise.allSettled(audios.map(a => {
         a.muted = false;
         a.volume = 1;
-        a.play().catch(() => { todosOk = false; });
-      });
+        return a.play();
+      }));
+      const todosOk = resultados.every(r => r.status === 'fulfilled');
       const btnUn = document.getElementById('btn-desbloquear-audio-sala');
-      if (btnUn && todosOk) btnUn.style.display = 'none';
-      mostrarToast('🔊 Áudio da sala ativado!');
+      if (btnUn) btnUn.style.display = todosOk ? 'none' : 'inline-flex';
+      mostrarToast(todosOk ? '🔊 Áudio da sala ativado!' : '⚠️ Toque novamente para liberar o áudio no navegador.', todosOk ? '#10b981' : '#f59e0b');
     }
 
  // ============================================================================
@@ -4647,11 +4665,17 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       setTimeout(() => { fechandoPipPorDesligar = false; }, 400);
     }
 
-    function fecharModalAutorizacaoPip() {
+    function fecharModalAutorizacaoPip(restaurarLiveSeOculta = true) {
       const modal = document.getElementById('modal-autorizar-pip-flutuante');
       if (!modal) return;
       modal.style.display = 'none';
       if (modal.parentElement !== document.body) document.body.appendChild(modal);
+      if (restaurarLiveSeOculta && liveAtivaObj && liveAtivaObj.ativa) {
+        const viewLive = document.getElementById('view-live');
+        if (viewLive && viewLive.style.display === 'none' && !janelaPipFlutuante) {
+          alternarAba('live');
+        }
+      }
     }
 
     function abrirModalAutorizacaoPip() {
@@ -4684,7 +4708,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       }
       pipNativoAtivo = true;
       localStorage.setItem('ws_live_pip_nativo', 'true');
-      fecharModalAutorizacaoPip();
+      fecharModalAutorizacaoPip(false);
       await abrirJanelaPipFlutuanteUnica();
     }
 
@@ -5245,6 +5269,11 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const assinaturaConteudo = `${String(dados.autorNome).trim()}_${String(dados.texto).trim()}`;
       const ultimoTempo = mensagensLiveProcessadas.get(assinaturaConteudo) || 0;
       if (agora - ultimoTempo < 4000) return;
+      if (mensagensLiveProcessadas.size > 60) {
+        for (const [k, ts] of mensagensLiveProcessadas) {
+          if (agora - ts > 15000) mensagensLiveProcessadas.delete(k);
+        }
+      }
       mensagensLiveProcessadas.set(assinaturaConteudo, agora);
 
       const box = document.getElementById('live-minichat-messages');
@@ -5321,11 +5350,17 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       };
     }
 
+    let audioCtxSilencioso = null;
     // Cria uma faixa de áudio silenciosa para manter o canal SDP de áudio aberto mesmo antes da permissão
     function criarFaixaAudioSilenciosa() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (audioCtxSilencioso) {
+          try { audioCtxSilencioso.close(); } catch (e) {}
+        }
         const ctx = new AudioCtx();
+        audioCtxSilencioso = ctx;
         const osc = ctx.createOscillator();
         const dst = ctx.createMediaStreamDestination();
         const gain = ctx.createGain();
@@ -6631,15 +6666,18 @@ function estaEmModoTelaCheiaOuHorizontal() {
       const protegida = estaEmLiveOuAtividadeCriticaPlayClass();
       window.__liveProtegidaAtiva = protegida;
 
+      const mudouEstado = ultimoEstadoProtecaoLive !== protegida;
+      const agoraLock = Date.now();
       try {
-        if (protegida) {
-          sessionStorage.setItem('ws_live_em_andamento_lock', JSON.stringify({ ativa: true, ts: Date.now() }));
-        } else {
+        if (protegida && (mudouEstado || !window._ultimoLockTs || (agoraLock - window._ultimoLockTs) >= 10000)) {
+          window._ultimoLockTs = agoraLock;
+          sessionStorage.setItem('ws_live_em_andamento_lock', JSON.stringify({ ativa: true, ts: agoraLock }));
+        } else if (!protegida && mudouEstado) {
           sessionStorage.removeItem('ws_live_em_andamento_lock');
         }
       } catch (e) {}
 
-      if (ultimoEstadoProtecaoLive !== protegida) {
+      if (mudouEstado) {
         ultimoEstadoProtecaoLive = protegida;
         try {
           if (window.parent && window.parent !== window) {
@@ -6655,8 +6693,8 @@ function estaEmModoTelaCheiaOuHorizontal() {
       }
     }
 
-    // Renova o sinal de proteção a cada 2 segundos enquanto a janela estiver aberta
-    setInterval(sincronizarProtecaoLiveComPai, 2000);
+    // Renova o sinal de proteção a cada 5 segundos enquanto a janela estiver aberta
+    setInterval(sincronizarProtecaoLiveComPai, 5000);
     sincronizarProtecaoLiveComPai();
 
     async function verificarAtualizacaoPlayClass() {
@@ -6684,6 +6722,15 @@ function estaEmModoTelaCheiaOuHorizontal() {
  // Escuta eventos em tempo real do servidor (Com Filtro Estrito de Turma, Portaria de Aceite e Reconexão Instantânea no F5!)
     try {
       const sse = new EventSource(`/api/workspace/stream?escolaId=${encodeURIComponent(ESCOLA_ID)}`);
+      window._playclassSSE = sse;
+      const encerrarSsePlayClass = () => {
+        if (window._playclassSSE) {
+          try { window._playclassSSE.close(); } catch (e) {}
+          window._playclassSSE = null;
+        }
+      };
+      window.addEventListener('beforeunload', encerrarSsePlayClass);
+      window.addEventListener('pagehide', encerrarSsePlayClass);
       sse.onmessage = (ev) => {
         try {
           const data = JSON.parse(ev.data);
