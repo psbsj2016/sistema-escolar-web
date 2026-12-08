@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
-  <style>:root{--bg:#f8fafc;--bg-soft:#f1f5f9;--surface:#fff;--slate-950:#020617;--slate-900:#0f172a;--slate-800:#1e293b;--slate-700:#334155;--slate-600:#475569;--slate-500:#64748b;--slate-300:#cbd5e1;--slate-200:#e2e8f0;--slate-100:#f1f5f9;--blue-600:#2563eb;--blue-500:#3b82f6;--blue-50:#eff6ff;--sidebar-w:274px}*,:before,:after{box-sizing:border-box}*{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}html,body{background:var(--bg-soft);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;width:100%;height:100%;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}#lousa-app{background:#eef2f7;flex-direction:row;align-items:stretch;width:100vw;height:100dvh;display:flex;position:relative;overflow:hidden}.sidebar-left{width:var(--sidebar-w);min-width:var(--sidebar-w);max-width:var(--sidebar-w);z-index:35;background:#fff;border-right:1px solid #e2e8f0;flex-direction:column;flex-shrink:0;height:100dvh;transition:margin-left .24s cubic-bezier(.4,0,.2,1),opacity .18s;display:flex;overflow:hidden;box-shadow:4px 0 22px #0f172a0f}#lousa-app.sidebar-collapsed .sidebar-left{margin-left:calc(var(--sidebar-w) * -1);opacity:0;pointer-events:none}.sidebar-top-minimal{background:#fff;border-bottom:1px solid #f1f5f9;flex:none;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;display:flex}.sidebar-top-label{color:#475569;text-transform:uppercase;letter-spacing:.06em;align-items:center;gap:6px;font-size:11.5px;font-weight:800;display:inline-flex}.btn-collapse-sidebar{color:#334155;cursor:pointer;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;align-items:center;gap:5px;height:30px;padding:0 10px;font-size:11.5px;font-weight:700;transition:all .16s;display:inline-flex}.btn-collapse-sidebar:hover{color:#fff;background:#0f172a;border-color:#0f172a}.sidebar-scroll{touch-action:pan-y;flex-direction:column;flex:1;gap:10px;padding:10px 12px 18px;display:flex;overflow:hidden auto}.sidebar-scroll::-webkit-scrollbar{width:5px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}.sidebar-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;flex-direction:column;gap:8px;width:100%;padding:10px;display:flex}.sidebar-section-title{letter-spacing:.06em;text-transform:uppercase;color:#64748b;justify-content:space-between;align-items:center;margin:0;font-size:10px;font-weight:800;display:flex}.tools-grid-compact{grid-template-columns:repeat(2,1fr);gap:6px;width:100%;display:grid}.tool-btn{color:#334155;cursor:pointer;white-space:nowrap;text-overflow:ellipsis;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:flex-start;align-items:center;gap:6px;height:36px;padding:0 9px;font-size:12px;font-weight:700;transition:all .15s;display:inline-flex;overflow:hidden}.tool-btn:hover{color:#0f172a;background:#f1f5f9;border-color:#cbd5e1}.tool-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 4px 10px #0f172a29}.tool-btn.full-row{grid-column:span 2;justify-content:center}.screens-group{background:#fff;border:1px solid #e2e8f0;border-radius:10px;flex-wrap:wrap;align-items:center;gap:5px;width:100%;padding:6px;display:flex}.screen-nav-btn{color:#334155;cursor:pointer;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;justify-content:center;align-items:center;gap:3px;min-width:30px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700;display:flex}.screen-nav-btn:hover{color:#0f172a;background:#e2e8f0}.screen-nav-btn.add{color:#fff;background:linear-gradient(#10b981 0%,#059669 100%);border-color:#059669;font-weight:800}.screen-nav-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}#select-screen-number{color:#0f172a;cursor:pointer;background:#fff;border:1px solid #cbd5e1;border-radius:8px;outline:none;flex:1;min-width:105px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700}.picker-trigger-btn{color:#0f172a;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:space-between;align-items:center;width:100%;height:34px;padding:0 10px;font-size:12px;font-weight:700;display:flex}.picker-trigger-btn:hover{border-color:#94a3b8}.color-preview-circle{border:2px solid #fff;border-radius:50%;flex-shrink:0;width:17px;height:17px;display:inline-block;box-shadow:0 0 0 1px #cbd5e1}.size-btn{color:#475569;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;height:31px;padding:0 8px;font-size:11.5px;font-weight:700}.size-btn.active{color:#fff;background:#0f172a;border-color:#0f172a}#select-fundo{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;outline:none;width:100%;height:33px;padding:0 10px;font-size:12px;font-weight:700}.action-pill{color:#334155;cursor:pointer;white-space:nowrap;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;justify-content:center;align-items:center;gap:4px;height:31px;padding:0 8px;font-size:11.5px;font-weight:700;display:inline-flex}.action-pill:hover{background:#f1f5f9;border-color:#cbd5e1}.action-pill.danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}#canvas-stage{background:radial-gradient(#94a3b838 1.2px,#0000 1.2px) 0 0/22px 22px,linear-gradient(#f8fafc 0%,#eef2ff 100%);flex-direction:column;flex:1;justify-content:center;align-items:center;width:100%;height:100dvh;min-height:0;padding:46px 10px 10px;display:flex;position:relative;overflow:hidden}#lousa-canvas{z-index:2;touch-action:none;background:#fff;border:1px solid #cbd5e1e6;border-radius:14px;display:block;position:relative;box-shadow:0 4px 12px #0f172a0f,0 18px 42px #0f172a17}#floating-quick-dock{z-index:40;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);scrollbar-width:none;background:#fffffff2;border:1px solid #cbd5e1;border-radius:12px;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:4px 8px;display:flex;position:absolute;top:6px;left:50%;overflow-x:auto;transform:translate(-50%);box-shadow:0 6px 20px #0f172a1a}#floating-quick-dock::-webkit-scrollbar{display:none}.qd-btn{color:#1e293b;cursor:pointer;white-space:nowrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;flex-shrink:0;justify-content:center;align-items:center;gap:4px;min-width:32px;height:30px;padding:0 7px;font-size:13.5px;font-weight:700;transition:all .14s;display:inline-flex}.qd-btn:hover{color:#1d4ed8;background:#eff6ff;border-color:#93c5fd}.qd-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 2px 8px #0f172a40}.qd-btn.qd-menu-btn{color:#fff;background:#2563eb;border-color:#2563eb;padding:0 9px;font-size:11.5px}.qd-btn.qd-menu-btn:hover{color:#fff;background:#1d4ed8;border-color:#1d4ed8}.qd-btn.qd-danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}.qd-btn.qd-danger:hover{background:#fee2e2;border-color:#fca5a5}.qd-divider{background:#cbd5e1;flex-shrink:0;width:1px;height:18px;margin:0 2px}.qd-color-dot{border:2px solid #fff;border-radius:50%;width:15px;height:15px;display:inline-block;box-shadow:0 0 0 1.5px #64748b}@keyframes popIn{0%{opacity:0;transform:translateY(8px)scale(.96)}to{opacity:1;transform:translateY(0)scale(1)}}.floating-popover{z-index:60;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);background:#fffffffa;border:1px solid #cbd5e1;border-radius:16px;flex-direction:column;gap:10px;min-width:256px;padding:13px;animation:.16s popIn;display:none;position:fixed;box-shadow:0 24px 64px #0f172a38}.color-grid{grid-template-columns:repeat(6,1fr);gap:8px;display:grid}.color-swatch{cursor:pointer;border:3px solid #fff;border-radius:50%;width:32px;height:32px;transition:all .15s;box-shadow:0 0 0 1px #cbd5e1}.color-swatch.active{transform:scale(1.08);box-shadow:0 0 0 2.5px #0f172a,0 0 0 5px #2563eb33}.shape-grid{grid-template-columns:repeat(2,1fr);gap:7px;display:grid}.shape-option-btn{color:#1e293b;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;align-items:center;gap:6px;padding:8px 10px;font-size:12px;font-weight:700;display:flex}.shape-option-btn:hover{background:#eff6ff;border-color:#93c5fd}#text-editor-box{z-index:68;box-shadow:none;touch-action:auto;background:0 0;border:none;flex-direction:column;width:auto;min-width:110px;max-width:90vw;height:auto;padding:0;display:none;position:fixed;overflow:visible}#text-floating-toolbar{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:70;background:#fffffffa;border:1px solid #cbd5e1;border-radius:11px;flex-wrap:wrap;align-items:center;gap:4px;width:max-content;max-width:calc(100vw - 20px);padding:5px 7px;display:flex;position:absolute;bottom:calc(100% + 10px);left:0;box-shadow:0 12px 32px #0f172a38}#text-editor-box.toolbar-below #text-floating-toolbar{top:calc(100% + 10px);bottom:auto}.text-drag-grip{cursor:move;color:#64748b;touch-action:none;border-radius:6px;align-items:center;height:26px;padding:0 5px;font-size:13px;font-weight:900;display:inline-flex}.text-drag-grip:hover{color:#0f172a;background:#f1f5f9}.fmt-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;justify-content:center;align-items:center;width:26px;height:26px;font-size:12px;transition:all .12s;display:inline-flex}.fmt-btn:hover{background:#eff6ff;border-color:#93c5fd}.fmt-btn.active{background:var(--slate-900);color:#fff;border-color:var(--slate-900)}.fmt-btn.confirm-btn{color:#fff;background:#2563eb;border-color:#2563eb;width:auto;padding:0 9px;font-weight:800}.fmt-btn.confirm-btn:hover{background:#1d4ed8}.fmt-btn.cancel-btn{color:#e11d48;background:#fff1f2;border-color:#fecdd3;font-weight:800}.fmt-btn.cancel-btn:hover{background:#ffe4e6}.fmt-btn.dup-btn{color:#059669;background:#ecfdf5;border-color:#a7f3d0;font-weight:800}.fmt-btn.dup-btn:hover{background:#d1fae5;border-color:#34d399}.fmt-color-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-color-dot{cursor:pointer;border:1.5px solid #fff;border-radius:50%;width:15px;height:15px;transition:transform .12s;box-shadow:0 0 0 1px #cbd5e1}.fmt-color-dot:hover{transform:scale(1.18)}#text-color-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#text-font-select{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;outline:none;width:112px;height:26px;padding:0 5px;font-size:11px;font-weight:600}#text-editor-input{color:#0f172a;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;cursor:text;background:0 0;border:1.5px dashed #2563eb80;border-radius:6px;outline:none;width:100%;min-width:80px;min-height:1.3em;padding:2px 6px;font-family:Segoe UI,sans-serif;font-size:22px;line-height:1.3;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#text-editor-input:empty:before{content:attr(data-placeholder);color:#64748ba6;pointer-events:none;font-style:normal;font-weight:500}.txt-resize-handle.e{cursor:ew-resize;z-index:6;touch-action:none;justify-content:center;align-items:center;width:12px;display:flex;position:absolute;top:0;bottom:0;right:-7px}.txt-resize-handle.e:after{content:"";background:#2563eb8c;border-radius:99px;width:4px;height:20px}.mindmap-popover-grid{grid-template-columns:repeat(2,1fr);gap:6px;width:310px;max-width:calc(100vw - 36px);display:grid}.mindmap-option-btn{color:#0f172a;text-align:left;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;flex-direction:column;gap:2px;padding:8px 9px;transition:all .14s;display:flex}.mindmap-option-btn:hover{background:#eff6ff;border-color:#3b82f6;transform:translateY(-1px)}.mindmap-option-btn b{color:#0f172a;font-size:11.5px;line-height:1.2}.mindmap-option-btn span{color:#64748b;font-size:10px;line-height:1.2}#inline-map-editor{z-index:72;touch-action:auto;background:0 0;border:none;padding:0;display:none;position:fixed;overflow:visible}#inline-map-input{resize:none;background:#ffffff40;border:1.5px dashed #2563eb;border-radius:6px;outline:none;width:100%;height:100%;padding:2px 5px;font-family:Segoe UI,sans-serif;line-height:1.22;overflow-y:auto;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#inline-map-actions{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:74;background:#fffffffa;border:1px solid #cbd5e1;border-radius:8px;align-items:center;gap:4px;padding:3px 5px;display:flex;position:absolute;bottom:calc(100% + 6px);right:0;box-shadow:0 8px 20px #0f172a33}#inline-map-editor.bar-below #inline-map-actions{top:calc(100% + 6px);bottom:auto}.imap-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:6px;justify-content:center;align-items:center;gap:3px;height:24px;padding:0 8px;font-size:11px;font-weight:800;display:inline-flex}.imap-btn.ok{color:#fff;background:#2563eb;border-color:#2563eb}.imap-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}.fmt-bg-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-bg-label{color:#64748b;pointer-events:none;padding:0 2px;font-size:11px}.fmt-bg-dot{cursor:pointer;border:1.5px solid #cbd5e1;border-radius:4px;width:15px;height:15px;transition:transform .12s,box-shadow .12s;position:relative;overflow:hidden}.fmt-bg-dot:hover{transform:scale(1.16)}.fmt-bg-dot.active{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb40}.fmt-bg-dot.transparent-dot{background:linear-gradient(135deg,#fff 44%,#ef4444 45% 55%,#fff 56%)}#text-bg-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#lousa-confirm-modal{z-index:95;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#02061794;justify-content:center;align-items:center;padding:16px;display:none;position:fixed;inset:0}.lousa-confirm-card{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:20px;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:360px;padding:24px 22px 20px;animation:.18s popIn;display:flex;box-shadow:0 28px 65px #0f172a52}.lousa-confirm-icon{background:linear-gradient(135deg,#fff1f2 0%,#ffe4e6 100%);border:1.5px solid #fecdd3;border-radius:16px;justify-content:center;align-items:center;width:56px;height:56px;margin-bottom:2px;font-size:26px;display:flex}.lousa-confirm-title{color:#0f172a;margin:0;font-size:16.5px;font-weight:800}.lousa-confirm-msg{color:#64748b;margin:0;font-size:13px;line-height:1.45}.lousa-confirm-actions{gap:10px;width:100%;margin-top:10px;display:flex}.lousa-confirm-btn{cursor:pointer;border:none;border-radius:11px;flex:1;height:40px;font-size:13px;font-weight:800;transition:all .15s}.lousa-confirm-btn.cancel{color:#475569;background:#f1f5f9;border:1px solid #e2e8f0}.lousa-confirm-btn.cancel:hover{color:#0f172a;background:#e2e8f0}.lousa-confirm-btn.danger{color:#fff;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);box-shadow:0 6px 16px #dc262647}.lousa-confirm-btn.danger:hover{filter:brightness(1.06);transform:translateY(-1px)}#tela-espera-aluno{color:#fff;text-align:center;z-index:90;background:radial-gradient(800px 500px at 30% 20%,#2563eb2e 0%,#0000 60%),linear-gradient(#0f172a 0%,#020617 100%);flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:28px;display:none;position:fixed;inset:0}@keyframes pulse{0%,to{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.98)}}#badge-somente-leitura{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f1f5f9;z-index:30;white-space:nowrap;pointer-events:none;background:#0f172ae0;border:1px solid #ffffff1f;border-radius:999px;padding:7px 15px;font-size:12px;font-weight:700;display:none;position:absolute;bottom:12px;left:50%;transform:translate(-50%)}@media (width<=900px){.sidebar-left{z-index:55;position:fixed;top:0;bottom:0;left:0;box-shadow:12px 0 36px #0f172a47}#canvas-stage{padding:44px 6px 8px}#floating-quick-dock{justify-content:flex-start;width:calc(100% - 12px);max-width:none;left:6px;right:6px;transform:none}}</style>
+  <style>:root{--bg:#f8fafc;--bg-soft:#f1f5f9;--surface:#fff;--slate-950:#020617;--slate-900:#0f172a;--slate-800:#1e293b;--slate-700:#334155;--slate-600:#475569;--slate-500:#64748b;--slate-300:#cbd5e1;--slate-200:#e2e8f0;--slate-100:#f1f5f9;--blue-600:#2563eb;--blue-500:#3b82f6;--blue-50:#eff6ff;--sidebar-w:274px}*,:before,:after{box-sizing:border-box}*{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}html,body{background:var(--bg-soft);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;width:100%;height:100%;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}#lousa-app{background:#eef2f7;flex-direction:row;align-items:stretch;width:100vw;height:100dvh;display:flex;position:relative;overflow:hidden}.sidebar-left{width:var(--sidebar-w);min-width:var(--sidebar-w);max-width:var(--sidebar-w);z-index:35;background:#fff;border-right:1px solid #e2e8f0;flex-direction:column;flex-shrink:0;height:100dvh;transition:margin-left .24s cubic-bezier(.4,0,.2,1),opacity .18s;display:flex;overflow:hidden;box-shadow:4px 0 22px #0f172a0f}#lousa-app.sidebar-collapsed .sidebar-left{margin-left:calc(var(--sidebar-w) * -1);opacity:0;pointer-events:none}.sidebar-top-minimal{background:#fff;border-bottom:1px solid #f1f5f9;flex:none;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;display:flex}.sidebar-top-label{color:#475569;text-transform:uppercase;letter-spacing:.06em;align-items:center;gap:6px;font-size:11.5px;font-weight:800;display:inline-flex}.btn-collapse-sidebar{color:#334155;cursor:pointer;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;align-items:center;gap:5px;height:30px;padding:0 10px;font-size:11.5px;font-weight:700;transition:all .16s;display:inline-flex}.btn-collapse-sidebar:hover{color:#fff;background:#0f172a;border-color:#0f172a}.sidebar-scroll{touch-action:pan-y;flex-direction:column;flex:1;gap:10px;padding:10px 12px 18px;display:flex;overflow:hidden auto}.sidebar-scroll::-webkit-scrollbar{width:5px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}.sidebar-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;flex-direction:column;gap:8px;width:100%;padding:10px;display:flex}.sidebar-section-title{letter-spacing:.06em;text-transform:uppercase;color:#64748b;justify-content:space-between;align-items:center;margin:0;font-size:10px;font-weight:800;display:flex}.tools-grid-compact{grid-template-columns:repeat(2,1fr);gap:6px;width:100%;display:grid}.tool-btn{color:#334155;cursor:pointer;white-space:nowrap;text-overflow:ellipsis;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:flex-start;align-items:center;gap:6px;height:36px;padding:0 9px;font-size:12px;font-weight:700;transition:all .15s;display:inline-flex;overflow:hidden}.tool-btn:hover{color:#0f172a;background:#f1f5f9;border-color:#cbd5e1}.tool-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 4px 10px #0f172a29}.tool-btn.full-row{grid-column:span 2;justify-content:center}.screens-group{background:#fff;border:1px solid #e2e8f0;border-radius:10px;flex-wrap:wrap;align-items:center;gap:5px;width:100%;padding:6px;display:flex}.screen-nav-btn{color:#334155;cursor:pointer;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;justify-content:center;align-items:center;gap:3px;min-width:30px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700;display:flex}.screen-nav-btn:hover{color:#0f172a;background:#e2e8f0}.screen-nav-btn.add{color:#fff;background:linear-gradient(#10b981 0%,#059669 100%);border-color:#059669;font-weight:800}.screen-nav-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}#select-screen-number{color:#0f172a;cursor:pointer;background:#fff;border:1px solid #cbd5e1;border-radius:8px;outline:none;flex:1;min-width:105px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700}.picker-trigger-btn{color:#0f172a;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:space-between;align-items:center;width:100%;height:34px;padding:0 10px;font-size:12px;font-weight:700;display:flex}.picker-trigger-btn:hover{border-color:#94a3b8}.color-preview-circle{border:2px solid #fff;border-radius:50%;flex-shrink:0;width:17px;height:17px;display:inline-block;box-shadow:0 0 0 1px #cbd5e1}.size-btn{color:#475569;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;height:31px;padding:0 8px;font-size:11.5px;font-weight:700}.size-btn.active{color:#fff;background:#0f172a;border-color:#0f172a}#select-fundo{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;outline:none;width:100%;height:33px;padding:0 10px;font-size:12px;font-weight:700}.action-pill{color:#334155;cursor:pointer;white-space:nowrap;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;justify-content:center;align-items:center;gap:4px;height:31px;padding:0 8px;font-size:11.5px;font-weight:700;display:inline-flex}.action-pill:hover{background:#f1f5f9;border-color:#cbd5e1}.action-pill.danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}#canvas-stage{background:radial-gradient(#94a3b838 1.2px,#0000 1.2px) 0 0/22px 22px,linear-gradient(#f8fafc 0%,#eef2ff 100%);flex-direction:column;flex:1;justify-content:center;align-items:center;width:100%;height:100dvh;min-height:0;padding:46px 10px 10px;display:flex;position:relative;overflow:hidden}#lousa-canvas{z-index:2;touch-action:none;background:#fff;border:1px solid #cbd5e1e6;border-radius:14px;display:block;position:relative;box-shadow:0 4px 12px #0f172a0f,0 18px 42px #0f172a17}#floating-quick-dock{z-index:40;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);scrollbar-width:none;background:#fffffff2;border:1px solid #cbd5e1;border-radius:12px;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:4px 8px;display:flex;position:absolute;top:6px;left:50%;overflow-x:auto;transform:translate(-50%);box-shadow:0 6px 20px #0f172a1a}#floating-quick-dock::-webkit-scrollbar{display:none}.qd-btn{color:#1e293b;cursor:pointer;white-space:nowrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;flex-shrink:0;justify-content:center;align-items:center;gap:4px;min-width:32px;height:30px;padding:0 7px;font-size:13.5px;font-weight:700;transition:all .14s;display:inline-flex}.qd-btn:hover{color:#1d4ed8;background:#eff6ff;border-color:#93c5fd}.qd-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 2px 8px #0f172a40}.qd-btn.qd-menu-btn{color:#fff;background:#2563eb;border-color:#2563eb;padding:0 9px;font-size:11.5px}.qd-btn.qd-menu-btn:hover{color:#fff;background:#1d4ed8;border-color:#1d4ed8}.qd-btn.qd-danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}.qd-btn.qd-danger:hover{background:#fee2e2;border-color:#fca5a5}.qd-divider{background:#cbd5e1;flex-shrink:0;width:1px;height:18px;margin:0 2px}.qd-color-dot{border:2px solid #fff;border-radius:50%;width:15px;height:15px;display:inline-block;box-shadow:0 0 0 1.5px #64748b}.qd-save-status{white-space:nowrap;color:#475569;background:#f8fafc;border:1px solid #cbd5e1;border-radius:999px;flex-shrink:0;align-items:center;gap:4px;height:26px;padding:0 9px;font-size:11px;font-weight:800;transition:all .2s;display:inline-flex}.qd-save-status.saved{color:#047857;background:#ecfdf5;border-color:#a7f3d0}.qd-save-status.saving{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}.qd-save-status.offline{color:#dc2626;background:#fef2f2;border-color:#fecaca}@keyframes popIn{0%{opacity:0;transform:translateY(8px)scale(.96)}to{opacity:1;transform:translateY(0)scale(1)}}.floating-popover{z-index:60;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);background:#fffffffa;border:1px solid #cbd5e1;border-radius:16px;flex-direction:column;gap:10px;min-width:256px;padding:13px;animation:.16s popIn;display:none;position:fixed;box-shadow:0 24px 64px #0f172a38}.color-grid{grid-template-columns:repeat(6,1fr);gap:8px;display:grid}.color-swatch{cursor:pointer;border:3px solid #fff;border-radius:50%;width:32px;height:32px;transition:all .15s;box-shadow:0 0 0 1px #cbd5e1}.color-swatch.active{transform:scale(1.08);box-shadow:0 0 0 2.5px #0f172a,0 0 0 5px #2563eb33}.shape-grid{grid-template-columns:repeat(2,1fr);gap:7px;display:grid}.shape-option-btn{color:#1e293b;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;align-items:center;gap:6px;padding:8px 10px;font-size:12px;font-weight:700;display:flex}.shape-option-btn:hover{background:#eff6ff;border-color:#93c5fd}#text-editor-box{z-index:68;box-shadow:none;touch-action:auto;background:0 0;border:none;flex-direction:column;width:auto;min-width:110px;max-width:90vw;height:auto;padding:0;display:none;position:fixed;overflow:visible}#text-floating-toolbar{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:70;background:#fffffffa;border:1px solid #cbd5e1;border-radius:11px;flex-wrap:wrap;align-items:center;gap:4px;width:max-content;max-width:calc(100vw - 20px);padding:5px 7px;display:flex;position:absolute;bottom:calc(100% + 10px);left:0;box-shadow:0 12px 32px #0f172a38}#text-editor-box.toolbar-below #text-floating-toolbar{top:calc(100% + 10px);bottom:auto}.text-drag-grip{cursor:move;color:#64748b;touch-action:none;border-radius:6px;align-items:center;height:26px;padding:0 5px;font-size:13px;font-weight:900;display:inline-flex}.text-drag-grip:hover{color:#0f172a;background:#f1f5f9}.fmt-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;justify-content:center;align-items:center;width:26px;height:26px;font-size:12px;transition:all .12s;display:inline-flex}.fmt-btn:hover{background:#eff6ff;border-color:#93c5fd}.fmt-btn.active{background:var(--slate-900);color:#fff;border-color:var(--slate-900)}.fmt-btn.confirm-btn{color:#fff;background:#2563eb;border-color:#2563eb;width:auto;padding:0 9px;font-weight:800}.fmt-btn.confirm-btn:hover{background:#1d4ed8}.fmt-btn.cancel-btn{color:#e11d48;background:#fff1f2;border-color:#fecdd3;font-weight:800}.fmt-btn.cancel-btn:hover{background:#ffe4e6}.fmt-btn.dup-btn{color:#059669;background:#ecfdf5;border-color:#a7f3d0;font-weight:800}.fmt-btn.dup-btn:hover{background:#d1fae5;border-color:#34d399}.fmt-color-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-color-dot{cursor:pointer;border:1.5px solid #fff;border-radius:50%;width:15px;height:15px;transition:transform .12s;box-shadow:0 0 0 1px #cbd5e1}.fmt-color-dot:hover{transform:scale(1.18)}#text-color-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#text-font-select{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;outline:none;width:112px;height:26px;padding:0 5px;font-size:11px;font-weight:600}#text-editor-input{color:#0f172a;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;cursor:text;background:0 0;border:1.5px dashed #2563eb80;border-radius:6px;outline:none;width:100%;min-width:80px;min-height:1.3em;padding:2px 6px;font-family:Segoe UI,sans-serif;font-size:22px;line-height:1.3;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#text-editor-input:empty:before{content:attr(data-placeholder);color:#64748ba6;pointer-events:none;font-style:normal;font-weight:500}.txt-resize-handle.e{cursor:ew-resize;z-index:6;touch-action:none;justify-content:center;align-items:center;width:12px;display:flex;position:absolute;top:0;bottom:0;right:-7px}.txt-resize-handle.e:after{content:"";background:#2563eb8c;border-radius:99px;width:4px;height:20px}.mindmap-popover-grid{grid-template-columns:repeat(2,1fr);gap:6px;width:310px;max-width:calc(100vw - 36px);display:grid}.mindmap-option-btn{color:#0f172a;text-align:left;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;flex-direction:column;gap:2px;padding:8px 9px;transition:all .14s;display:flex}.mindmap-option-btn:hover{background:#eff6ff;border-color:#3b82f6;transform:translateY(-1px)}.mindmap-option-btn b{color:#0f172a;font-size:11.5px;line-height:1.2}.mindmap-option-btn span{color:#64748b;font-size:10px;line-height:1.2}#inline-map-editor{z-index:72;touch-action:auto;background:0 0;border:none;padding:0;display:none;position:fixed;overflow:visible}#inline-map-input{resize:none;background:#ffffff40;border:1.5px dashed #2563eb;border-radius:6px;outline:none;width:100%;height:100%;padding:2px 5px;font-family:Segoe UI,sans-serif;line-height:1.22;overflow-y:auto;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#inline-map-actions{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:74;background:#fffffffa;border:1px solid #cbd5e1;border-radius:8px;align-items:center;gap:4px;padding:3px 5px;display:flex;position:absolute;bottom:calc(100% + 6px);right:0;box-shadow:0 8px 20px #0f172a33}#inline-map-editor.bar-below #inline-map-actions{top:calc(100% + 6px);bottom:auto}.imap-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:6px;justify-content:center;align-items:center;gap:3px;height:24px;padding:0 8px;font-size:11px;font-weight:800;display:inline-flex}.imap-btn.ok{color:#fff;background:#2563eb;border-color:#2563eb}.imap-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}.fmt-bg-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-bg-label{color:#64748b;pointer-events:none;padding:0 2px;font-size:11px}.fmt-bg-dot{cursor:pointer;border:1.5px solid #cbd5e1;border-radius:4px;width:15px;height:15px;transition:transform .12s,box-shadow .12s;position:relative;overflow:hidden}.fmt-bg-dot:hover{transform:scale(1.16)}.fmt-bg-dot.active{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb40}.fmt-bg-dot.transparent-dot{background:linear-gradient(135deg,#fff 44%,#ef4444 45% 55%,#fff 56%)}#text-bg-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#lousa-confirm-modal{z-index:95;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#02061794;justify-content:center;align-items:center;padding:16px;display:none;position:fixed;inset:0}.lousa-confirm-card{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:20px;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:360px;padding:24px 22px 20px;animation:.18s popIn;display:flex;box-shadow:0 28px 65px #0f172a52}.lousa-confirm-icon{background:linear-gradient(135deg,#fff1f2 0%,#ffe4e6 100%);border:1.5px solid #fecdd3;border-radius:16px;justify-content:center;align-items:center;width:56px;height:56px;margin-bottom:2px;font-size:26px;display:flex}.lousa-confirm-title{color:#0f172a;margin:0;font-size:16.5px;font-weight:800}.lousa-confirm-msg{color:#64748b;margin:0;font-size:13px;line-height:1.45}.lousa-confirm-actions{gap:10px;width:100%;margin-top:10px;display:flex}.lousa-confirm-btn{cursor:pointer;border:none;border-radius:11px;flex:1;height:40px;font-size:13px;font-weight:800;transition:all .15s}.lousa-confirm-btn.cancel{color:#475569;background:#f1f5f9;border:1px solid #e2e8f0}.lousa-confirm-btn.cancel:hover{color:#0f172a;background:#e2e8f0}.lousa-confirm-btn.danger{color:#fff;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);box-shadow:0 6px 16px #dc262647}.lousa-confirm-btn.danger:hover{filter:brightness(1.06);transform:translateY(-1px)}#tela-espera-aluno{color:#fff;text-align:center;z-index:90;background:radial-gradient(800px 500px at 30% 20%,#2563eb2e 0%,#0000 60%),linear-gradient(#0f172a 0%,#020617 100%);flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:28px;display:none;position:fixed;inset:0}@keyframes pulse{0%,to{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.98)}}#badge-somente-leitura{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f1f5f9;z-index:30;white-space:nowrap;pointer-events:none;background:#0f172ae0;border:1px solid #ffffff1f;border-radius:999px;padding:7px 15px;font-size:12px;font-weight:700;display:none;position:absolute;bottom:12px;left:50%;transform:translate(-50%)}@media (width<=900px){.sidebar-left{z-index:55;position:fixed;top:0;bottom:0;left:0;box-shadow:12px 0 36px #0f172a47}#canvas-stage{padding:44px 6px 8px}#floating-quick-dock{justify-content:flex-start;width:calc(100% - 12px);max-width:none;left:6px;right:6px;transform:none}}</style>
 <link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
   <div id="lousa-app">
@@ -40,14 +40,18 @@
           </div>
         </div>
 
-        <!-- 2. MAPAS MENTAIS (10 FORMATOS ÚNICOS COM EDIÇÃO DIRETA NA LOUSA) -->
+        <!-- 2. MAPAS MENTAIS & MÍDIA -->
         <div class="sidebar-section" id="ui-studio-bar">
-          <div class="sidebar-section-title">🧠 Mapas Mentais</div>
+          <div class="sidebar-section-title">🧠 Mapas &amp; Mídia</div>
           <div class="tools-grid-compact">
-            <button type="button" class="tool-btn full-row" id="btn-open-mindmaps-popover" title="Inserir Mapa Mental ou Esquema direto na lousa">
-              🧠 Mapas Mentais ▾
+            <button type="button" class="tool-btn" id="btn-open-mindmaps-popover" title="Inserir Mapa Mental ou Esquema direto na lousa">
+              🧠 Mapas ▾
+            </button>
+            <button type="button" class="tool-btn" id="btn-insert-image" title="Inserir imagem do aparelho ou colar print (Ctrl+V)">
+              🖼️ Imagem
             </button>
           </div>
+          <input type="file" id="input-lousa-img" accept="image/*" style="display:none;">
         </div>
 
         <!-- 3. COR, TRAÇO E FUNDO + TELAS + ZOOM E AÇÕES -->
@@ -68,6 +72,8 @@
               <option value="bg-pauta">📝 Fundo: Pauta (Caderno)</option>
               <option value="bg-pontos">⠿ Fundo: Pontilhado</option>
               <option value="bg-branco">⬜ Fundo: Quadro Branco</option>
+              <option value="bg-escuro">⬛ Fundo: Quadro Negro</option>
+              <option value="bg-verde">🟩 Fundo: Lousa Verde</option>
             </select>
           </div>
 
@@ -101,7 +107,8 @@
               <button class="action-pill" id="btn-redo" title="Refazer (Ctrl+Y)">↪ Refazer</button>
             </div>
             <div style="display:flex; gap:5px; width:100%;">
-              <button class="action-pill" id="btn-download" title="Baixar Imagem da Tela (PNG)">💾 PNG</button>
+              <button class="action-pill" id="btn-download" title="Baixar Imagem da Tela Atual (PNG)">💾 PNG</button>
+              <button class="action-pill" id="btn-download-pdf" title="Exportar todas as telas da aula em PDF">📄 PDF</button>
               <button class="action-pill danger" id="btn-clear" title="Limpar desenhos desta Tela">🧹 Limpar</button>
             </div>
           </div>
@@ -127,10 +134,13 @@
         <button type="button" class="qd-btn" data-qd-tool="pan" title="Arrastar a Tela">🖐️</button>
         <button type="button" class="qd-btn" id="qd-btn-shapes" title="Figuras Geométricas">📐</button>
         <button type="button" class="qd-btn" id="qd-btn-mindmaps" title="Mapas Mentais (10 Formatos)">🧠</button>
+        <button type="button" class="qd-btn" id="qd-btn-img" title="Inserir Imagem ou Colar Print (Ctrl+V)">🖼️</button>
         <div class="qd-divider"></div>
         <button type="button" class="qd-btn" id="qd-undo" title="Desfazer (Ctrl+Z)">↩</button>
         <button type="button" class="qd-btn" id="qd-redo" title="Refazer (Ctrl+Y)">↪</button>
         <button type="button" class="qd-btn qd-danger" id="qd-clear" title="Limpar Tela">🧹</button>
+        <div class="qd-divider"></div>
+        <span id="qd-save-status" class="qd-save-status saved" title="Status de salvamento na nuvem">☁️ Salvo</span>
       </div>
 
       <canvas id="lousa-canvas" width="1280" height="720"></canvas>
@@ -287,9 +297,17 @@
       }
       let lousaSSE = null;
       let roomIdAtivo = roomIdOriginal;
+      let roomNomeAtivo = '';
       let isAllowed = (role !== 'aluno');
       let isReadonly = (role === 'aluno');
       let initialLoadDone = false;
+      let needsResave = false;
+      let hasPendingLocalChanges = false;
+      let lastLaserStreamTime = 0;
+      const undoByScreen = new Map();
+      const redoByScreen = new Map();
+      const activeTouchPointers = new Map();
+      let pinchStartState = null;
 
       // ⚙️ PARÂMETROS AJUSTÁVEIS DA LOUSA
       const LASER_TRAIL_LIFE_MS = 480;   // Tempo (ms) que o rastro do laser leva para sumir
@@ -487,9 +505,19 @@
         if (!screens[activeScreenIndex]) {
           screens[activeScreenIndex] = { id: 'tela_' + (activeScreenIndex + 1), bgType: currentBg, shapes: [], cam: { x: 0, y: 0, zoom: 1 } };
         }
+        const sc = screens[activeScreenIndex];
         const listaDeFormas = activeShape ? [...shapes, activeShape] : [...shapes];
-        screens[activeScreenIndex].bgType = currentBg;
-        screens[activeScreenIndex].shapes = listaDeFormas;
+        sc.bgType = currentBg;
+        sc.shapes = listaDeFormas;
+        sc.cam = {
+          x: Math.round((camera.x || 0) * 10) / 10,
+          y: Math.round((camera.y || 0) * 10) / 10,
+          zoom: Math.round((camera.zoom || 1) * 1000) / 1000
+        };
+        if (sc.id) {
+          undoByScreen.set(sc.id, undoStack);
+          redoByScreen.set(sc.id, redoStack);
+        }
       }
 
       function atualizarBarraNumeracaoTelas() {
@@ -512,10 +540,17 @@
         const sc = screens[activeScreenIndex];
         shapes = Array.isArray(sc.shapes) ? sc.shapes : [];
         currentBg = sc.bgType || 'bg-grade';
+        if (sc.cam && Number.isFinite(sc.cam.zoom)) {
+          camera = { x: Number(sc.cam.x) || 0, y: Number(sc.cam.y) || 0, zoom: Number(sc.cam.zoom) || 1 };
+        } else {
+          camera = { x: 0, y: 0, zoom: 1 };
+        }
         if (selectFundo) selectFundo.value = currentBg;
-        redoStack = [];
-        undoStack = [ ];
+        undoStack = (sc.id && undoByScreen.get(sc.id)) ? undoByScreen.get(sc.id) : [];
+        redoStack = (sc.id && redoByScreen.get(sc.id)) ? redoByScreen.get(sc.id) : [];
         hoveredShape = null;
+        selectedShape = null;
+        atualizarVisorZoom();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
         if (dispararSave) agendarSalvamentoNuvem(10);
@@ -668,7 +703,11 @@
 
       function desenharFundoCanvas(c, width, height) {
         c.save();
-        c.fillStyle = currentBg === 'bg-pauta' ? '#fffef7' : '#ffffff';
+        const ehFundoEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
+        c.fillStyle = currentBg === 'bg-pauta' ? '#fffef7'
+          : currentBg === 'bg-escuro' ? '#0f172a'
+          : currentBg === 'bg-verde' ? '#14532d'
+          : '#ffffff';
         c.fillRect(0, 0, width, height);
 
         c.save();
@@ -695,8 +734,12 @@
           c.moveTo(64, startY);
           c.lineTo(64, endY);
           c.stroke();
-        } else if (currentBg === 'bg-grade') {
-          c.strokeStyle = '#e2e8f0';
+        } else if (currentBg === 'bg-grade' || ehFundoEscuro) {
+          c.strokeStyle = currentBg === 'bg-escuro'
+            ? 'rgba(148, 163, 184, 0.14)'
+            : currentBg === 'bg-verde'
+              ? 'rgba(255, 255, 255, 0.08)'
+              : '#e2e8f0';
           c.lineWidth = 1 / camera.zoom;
           c.beginPath();
           for (let x = startX; x <= endX; x += step) {
@@ -719,7 +762,7 @@
         }
         c.restore();
 
-        c.fillStyle = 'rgba(100, 116, 139, 0.72)';
+        c.fillStyle = ehFundoEscuro ? 'rgba(226, 232, 240, 0.72)' : 'rgba(100, 116, 139, 0.72)';
         c.font = '800 12.5px "Segoe UI", sans-serif';
         c.textAlign = 'left';
         c.textBaseline = 'bottom';
@@ -1718,13 +1761,14 @@
           return;
         }
         if (s.tool === 'image' && s.dataUrl) {
-          let img = imageCache[s.id || s.dataUrl];
-          if (!img) {
-            img = new Image();
-            img.onload = () => desenharQuadro();
-            img.src = s.dataUrl;
-            imageCache[s.id || s.dataUrl] = img;
-          }
+                           let img = imageCache[s.id || s.dataUrl];
+                     if (!img) {
+                              img = new Image();
+                             img.crossOrigin = 'anonymous';
+                             img.onload = () => desenharQuadro();
+                             img.src = s.dataUrl;
+                             imageCache[s.id || s.dataUrl] = img;
+                      }
           if (img.complete && img.naturalWidth > 0) {
             const sc = s.scale || 1;
             const w = (s.w || 320) * sc;
@@ -2340,6 +2384,27 @@
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
         fecharPopoversFlutuantes();
 
+        if (e.pointerType === 'touch') {
+          activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activeTouchPointers.size === 2) {
+            const pts = Array.from(activeTouchPointers.values());
+            activeShape = null;
+            movingShape = null;
+            resizingShape = null;
+            isPointerDown = false;
+            pinchStartState = {
+              dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+              midX: (pts[0].x + pts[1].x) / 2,
+              midY: (pts[0].y + pts[1].y) / 2,
+              camX: camera.x,
+              camY: camera.y,
+              zoom: camera.zoom
+            };
+            desenharQuadro();
+            return;
+          }
+        }
+
         // Se estiver digitando direto na lousa e clicar fora no quadro, fixa o texto automaticamente!
         if (textEditorBox && textEditorBox.style.display === 'flex') {
           confirmarEditorTexto();
@@ -2436,13 +2501,13 @@
           return;
         }
 
-        // 4. Ferramenta Laser
-        if (currentTool === 'laser') {
-          isPointerDown = true;
-          atualizarLaserNoPonto(pt);
-          transmitirQuadroAoVivo();
-          return;
-        }
+        // 4. Ferramenta Laser (canal leve SSE, sem gravar no MongoDB)
+                   if (currentTool === 'laser') {
+                        isPointerDown = true;
+                        atualizarLaserNoPonto(pt);
+                       transmitirLaserAoVivo();
+                       return;
+                     }
 
         // 5. Ferramenta Borracha Vetorial Real (remove de verdade já no toque!)
         if (currentTool === 'eraser') {
@@ -2516,6 +2581,35 @@
       window.addEventListener('pointermove', (e) => {
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
 
+        if (e.pointerType === 'touch' && activeTouchPointers.has(e.pointerId)) {
+          activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activeTouchPointers.size === 2 && pinchStartState) {
+            const pts = Array.from(activeTouchPointers.values());
+            const novaDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+            const novoMidX = (pts[0].x + pts[1].x) / 2;
+            const novoMidY = (pts[0].y + pts[1].y) / 2;
+
+            const rect = canvas.getBoundingClientRect();
+            const fatorX = 1280 / Math.max(1, rect.width);
+            const fatorY = 720 / Math.max(1, rect.height);
+            const startCx = (pinchStartState.midX - rect.left) * fatorX;
+            const startCy = (pinchStartState.midY - rect.top) * fatorY;
+            const worldMidX = (startCx - pinchStartState.camX) / pinchStartState.zoom;
+            const worldMidY = (startCy - pinchStartState.camY) / pinchStartState.zoom;
+
+            const novoZoom = Math.max(0.4, Math.min(3.2, pinchStartState.zoom * (novaDist / pinchStartState.dist)));
+            const curCx = (novoMidX - rect.left) * fatorX;
+            const curCy = (novoMidY - rect.top) * fatorY;
+
+            camera.zoom = Math.round(novoZoom * 100) / 100;
+            camera.x = curCx - worldMidX * camera.zoom;
+            camera.y = curCy - worldMidY * camera.zoom;
+            atualizarVisorZoom();
+            desenharQuadro();
+            return;
+          }
+        }
+
         // 1. Panorâmica da tela
         if (isPanningBoard && panStartScreenPt && panStartCam) {
           const rect = canvas.getBoundingClientRect();
@@ -2566,13 +2660,13 @@
           return;
         }
 
-        // 4. 🔴 LASER AUTOMÁTICO
-        if (currentTool === 'laser' && !editorOuModalAberto() && (e.target === canvas || isPointerDown)) {
-          lastFocusPoint = pt;
-          atualizarLaserNoPonto(pt);
-          transmitirQuadroAoVivo();
-          return;
-        }
+        // 4. 🔴 LASER AUTOMÁTICO (canal leve SSE, sem tocar no banco)
+                   if (currentTool === 'laser' && !editorOuModalAberto() && (e.target === canvas || isPointerDown)) {
+                       lastFocusPoint = pt;
+                      atualizarLaserNoPonto(pt);
+                     transmitirLaserAoVivo();
+                     return;
+                   }
 
         // 5. 🧽 BORRACHA VETORIAL EM MOVIMENTO
         if (isPointerDown && currentTool === 'eraser') {
@@ -2595,7 +2689,11 @@
           if (activeShape.tool === 'highlighter' && activeShape.rectMode) {
             activeShape.x2 = pt.x;
           } else if (activeShape.points) {
-            activeShape.points.push(pt);
+            const ultimoPt = activeShape.points[activeShape.points.length - 1];
+            const distMin = 2.5 / (camera.zoom || 1);
+            if (!ultimoPt || Math.hypot(pt.x - ultimoPt.x, pt.y - ultimoPt.y) >= distMin) {
+              activeShape.points.push({ x: Math.round(pt.x * 10) / 10, y: Math.round(pt.y * 10) / 10 });
+            }
           } else {
             activeShape.x2 = pt.x;
             activeShape.y2 = pt.y;
@@ -2649,13 +2747,27 @@
         if (currentTool === 'laser' && laserHead) {
           laserHead = null;
           iniciarAnimacaoLaser();
-          agendarSalvamentoNuvem(120);
+          transmitirLaserAoVivo(true);
           precisaRedesenhar = true;
         }
         if (precisaRedesenhar) desenharQuadro();
       });
 
-      window.addEventListener('pointerup', () => {
+      const limparPincaToque = (e) => {
+        if (e && activeTouchPointers.has(e.pointerId)) {
+          activeTouchPointers.delete(e.pointerId);
+        }
+        if (pinchStartState && activeTouchPointers.size < 2) {
+          pinchStartState = null;
+          agendarSalvamentoNuvem(120);
+          return true;
+        }
+        return false;
+      };
+      window.addEventListener('pointercancel', limparPincaToque);
+
+      window.addEventListener('pointerup', (e) => {
+        if (limparPincaToque(e)) return;
         if (isPanningBoard) {
           isPanningBoard = false;
           panStartScreenPt = null;
@@ -2692,11 +2804,11 @@
           return;
         }
         if (currentTool === 'laser' && isPointerDown) {
-          isPointerDown = false;
-          iniciarAnimacaoLaser();
-          agendarSalvamentoNuvem(80);
-          return;
-        }
+                          isPointerDown = false;
+                         iniciarAnimacaoLaser();
+                        transmitirLaserAoVivo(true);
+                       return;
+                     }
         if (currentTool === 'eraser' && isPointerDown) {
           isPointerDown = false;
           eraserLastPt = null;
@@ -3969,6 +4081,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       // =========================================================================
       selectFundo.onchange = (e) => {
         currentBg = e.target.value;
+        const ehEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
+        if (ehEscuro && currentColor.toLowerCase() === '#0f172a') {
+          aplicarCorAtivaGlobal('#ffffff');
+        } else if (!ehEscuro && currentColor.toLowerCase() === '#ffffff') {
+          aplicarCorAtivaGlobal('#0f172a');
+        }
         guardarEstadoNaTelaAtual();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
@@ -4130,12 +4248,144 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       document.getElementById('btn-clear').onclick = executarLimparTela;
       document.getElementById('qd-clear').onclick = executarLimparTela;
 
+      function renderizarTelaParaDataUrl(sc, idxTela) {
+        const off = document.createElement('canvas');
+        off.width = 1280;
+        off.height = 720;
+        const offCtx = off.getContext('2d');
+
+        const bgOrig = currentBg;
+        const camOrig = { ...camera };
+        const idxOrig = activeScreenIndex;
+        try {
+          currentBg = sc.bgType || 'bg-grade';
+          camera = (sc.cam && Number.isFinite(sc.cam.zoom)) ? { ...sc.cam } : { x: 0, y: 0, zoom: 1 };
+          activeScreenIndex = idxTela;
+          desenharFundoCanvas(offCtx, 1280, 720);
+
+          const offInk = document.createElement('canvas');
+          offInk.width = 1280;
+          offInk.height = 720;
+          const offInkCtx = offInk.getContext('2d');
+          offInkCtx.save();
+          offInkCtx.translate(camera.x, camera.y);
+          offInkCtx.scale(camera.zoom, camera.zoom);
+          (sc.shapes || []).forEach(s => desenharForma(offInkCtx, s));
+          offInkCtx.restore();
+          offCtx.drawImage(offInk, 0, 0);
+        } finally {
+          currentBg = bgOrig;
+          camera = camOrig;
+          activeScreenIndex = idxOrig;
+        }
+        return off.toDataURL('image/png');
+      }
+
       document.getElementById('btn-download').onclick = () => {
         const link = document.createElement('a');
         link.download = `Lousa_Tela_${activeScreenIndex + 1}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
       };
+
+      const btnPdfEl = document.getElementById('btn-download-pdf');
+      if (btnPdfEl) {
+        btnPdfEl.onclick = () => {
+          guardarEstadoNaTelaAtual();
+          const imagens = screens.map((sc, idx) => renderizarTelaParaDataUrl(sc, idx));
+          const win = window.open('', '_blank');
+          if (!win) return;
+          win.document.write(`<!DOCTYPE html><html><head><title>Lousa Digital (${imagens.length} telas)</title><style>
+            @page { size: landscape; margin: 0; }
+            html, body { margin: 0; padding: 0; background: #0f172a; }
+            .page { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; page-break-after: always; }
+            .page:last-child { page-break-after: auto; }
+            img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+          </style></head><body>${imagens.map(src => `<div class="page"><img src="${src}"></div>`).join('')}</body></html>`);
+          win.document.close();
+          setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 400);
+        };
+      }
+
+      // 🖼️ INSERIR OU COLAR IMAGEM (Ctrl+V) COM UPLOAD PARA CLOUDINARY
+      async function inserirImagemNaLousa(file) {
+        if (!file || (role === 'aluno' && isReadonly) || !isAllowed) return;
+        atualizarBadgeSalvamento('saving', '⏳ Enviando imagem...');
+        let urlImagem = '';
+        try {
+          const fd = new FormData();
+          fd.append('anexos', file, file.name || `print_${Date.now()}.png`);
+          const upRes = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: fd });
+          const upData = await upRes.json().catch(() => ({}));
+          if (upRes.ok && upData.success && upData.anexos && upData.anexos[0]?.url) {
+            urlImagem = upData.anexos[0].url;
+          }
+        } catch (e) {}
+
+        if (!urlImagem) {
+          atualizarBadgeSalvamento('offline', '⚠️ Falha no upload');
+          return;
+        }
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const maxW = 520, maxH = 380;
+          const ratio = Math.min(maxW / (img.naturalWidth || 400), maxH / (img.naturalHeight || 300), 1);
+          const w = Math.round((img.naturalWidth || 400) * ratio);
+          const h = Math.round((img.naturalHeight || 300) * ratio);
+          const centro = telaParaQuadro(window.innerWidth / 2, window.innerHeight / 2);
+
+          registrarHistoricoUndo();
+          const novaImg = {
+            id: 'img_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+            tool: 'image',
+            dataUrl: urlImagem,
+            x: Math.max(20, Math.round(centro.x - w / 2)),
+            y: Math.max(20, Math.round(centro.y - h / 2)),
+            w,
+            h,
+            scale: 1
+          };
+          imageCache[novaImg.id] = img;
+          shapes.push(novaImg);
+          hoveredShape = novaImg;
+          selectedShape = novaImg;
+          guardarEstadoNaTelaAtual();
+          atualizarBarraNumeracaoTelas();
+          desenharQuadro();
+          agendarSalvamentoNuvem(20);
+        };
+        img.src = urlImagem;
+      }
+
+      const inputLousaImg = document.getElementById('input-lousa-img');
+      const abrirSeletorImagem = () => { if (inputLousaImg) inputLousaImg.click(); };
+      document.getElementById('btn-insert-image')?.addEventListener('click', abrirSeletorImagem);
+      document.getElementById('qd-btn-img')?.addEventListener('click', abrirSeletorImagem);
+      if (inputLousaImg) {
+        inputLousaImg.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (f) inserirImagemNaLousa(f);
+          e.target.value = '';
+        };
+      }
+
+      window.addEventListener('paste', (e) => {
+        if ((role === 'aluno' && isReadonly) || !isAllowed || editorOuModalAberto()) return;
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) {
+            const file = it.getAsFile();
+            if (file) {
+              e.preventDefault();
+              inserirImagemNaLousa(file);
+              break;
+            }
+          }
+        }
+      });
 
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -4198,11 +4448,66 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       });
 
       // =========================================================================
-      // ☁️ SINCRONIZAÇÃO EM TEMPO REAL COM O BACKEND DO WORKSPACE
+      // ☁️ SINCRONIZAÇÃO BLINDADA, BACKUP OFFLINE, LASER LEVE E ISOLAMENTO MULTI-TURMA
       // =========================================================================
+      const saveStatusEl = document.getElementById('qd-save-status');
+
+      function atualizarBadgeSalvamento(estado, textoCustom = '') {
+        if (!saveStatusEl) return;
+        saveStatusEl.classList.remove('saved', 'saving', 'offline');
+        if (estado === 'saving') {
+          saveStatusEl.classList.add('saving');
+          saveStatusEl.textContent = textoCustom || '⏳ Salvando...';
+        } else if (estado === 'offline') {
+          saveStatusEl.classList.add('offline');
+          saveStatusEl.textContent = textoCustom || '⚠️ Offline (salvo local)';
+        } else {
+          saveStatusEl.classList.add('saved');
+          saveStatusEl.textContent = textoCustom || '☁️ Salvo';
+        }
+      }
+
+      function chaveBackupLocal(salaId) {
+        return `ws_lousa_backup_${escolaIdParam || 'DEFAULT'}_${salaId || roomIdAtivo || 'nenhuma'}`;
+      }
+
+      function salvarBackupLocal(records, pendingSync = true) {
+        if (!roomIdAtivo || roomIdAtivo === 'nenhuma') return;
+        try {
+          localStorage.setItem(chaveBackupLocal(roomIdAtivo), JSON.stringify({
+            records,
+            pendingSync,
+            savedAt: Date.now()
+          }));
+        } catch (e) {}
+      }
+
+      function carregarBackupLocal(salaId) {
+        try {
+          const raw = localStorage.getItem(chaveBackupLocal(salaId));
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.records)) return null;
+          return parsed;
+        } catch (e) { return null; }
+      }
+
+      function mesmaTurmaLousa(turmaEventoId, turmaEventoNome) {
+        const norm = (v) => String(v || '').trim().toLowerCase();
+        const candidatosLocais = new Set([norm(roomIdAtivo), norm(roomIdOriginal), norm(roomNomeAtivo)].filter(Boolean));
+        if (candidatosLocais.size === 0 || candidatosLocais.has('nenhuma')) return false;
+        const evId = norm(turmaEventoId);
+        const evNome = norm(turmaEventoNome);
+        return (evId && candidatosLocais.has(evId)) || (evNome && candidatosLocais.has(evNome));
+      }
+
+      function confirmarEditoresAbertosAntesDeSalvar() {
+        if (textEditorBox && textEditorBox.style.display === 'flex') confirmarEditorTexto();
+        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+      }
+
       function empacotarRecordsParaServidor() {
         guardarEstadoNaTelaAtual();
-        const trailLimpo = laserTrail.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
         const metaRecord = {
           id: 'shape:meta_multitelas_v6',
           typeName: 'shape',
@@ -4211,8 +4516,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           activeScreenIndex: activeScreenIndex,
           screens: screens,
           profView: role === 'professor' ? obterEstadoCameraProfessor() : null,
-          laserHead: laserHead ? { x: Math.round(laserHead.x * 10) / 10, y: Math.round(laserHead.y * 10) / 10 } : null,
-          laserTrail: trailLimpo
+          savedAt: Date.now()
         };
         return [metaRecord];
       }
@@ -4224,8 +4528,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (Array.isArray(meta.screens) && meta.screens.length > 0) {
             screens = meta.screens;
             activeScreenIndex = Math.max(0, Math.min(screens.length - 1, Number(meta.activeScreenIndex) || 0));
-            shapes = Array.isArray(screens[activeScreenIndex].shapes) ? screens[activeScreenIndex].shapes : [];
-            currentBg = screens[activeScreenIndex].bgType || meta.bgType || 'bg-grade';
+            const scAtual = screens[activeScreenIndex];
+            shapes = Array.isArray(scAtual.shapes) ? scAtual.shapes : [];
+            currentBg = scAtual.bgType || meta.bgType || 'bg-grade';
+            if (role !== 'aluno' && scAtual.cam && Number.isFinite(scAtual.cam.zoom)) {
+              camera = { x: Number(scAtual.cam.x) || 0, y: Number(scAtual.cam.y) || 0, zoom: Number(scAtual.cam.zoom) || 1 };
+            }
           } else {
             currentBg = meta.bgType || 'bg-grade';
             shapes = records.filter(r => r && r.tool && r.tool !== 'meta_bg');
@@ -4235,34 +4543,56 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (role === 'aluno' && meta.profView) {
             aplicarCameraDoProfessorNoAluno(meta.profView, true);
           }
-          laserHead = meta.laserHead || null;
-          laserTrail = Array.isArray(meta.laserTrail) ? meta.laserTrail : [];
         } else {
           shapes = records.filter(r => r && r.tool && r.tool !== 'meta_bg');
-          screens[activeScreenIndex] = { id: 'tela_' + (activeScreenIndex + 1), bgType: currentBg, shapes, cam: camera };
+          screens[activeScreenIndex] = { id: 'tela_' + (activeScreenIndex + 1), bgType: currentBg, shapes, cam: { ...camera } };
         }
+        atualizarVisorZoom();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
       }
 
       async function salvarDadosNuvem() {
         if ((role === 'aluno' && isReadonly) || !roomIdAtivo || roomIdAtivo === 'nenhuma') return;
-        if (isSaving) return;
+        const records = empacotarRecordsParaServidor();
+        salvarBackupLocal(records, true);
+        hasPendingLocalChanges = true;
+
+        if (isSaving) {
+          needsResave = true;
+          return;
+        }
         isSaving = true;
+        needsResave = false;
+        atualizarBadgeSalvamento('saving');
         try {
-          const records = empacotarRecordsParaServidor();
-          await fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(roomIdAtivo)}`, {
+          const res = await fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(roomIdAtivo)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
             body: JSON.stringify({ records, senderId: CLIENT_ID })
           });
-        } catch (e) {} finally {
+          if (res.ok) {
+            hasPendingLocalChanges = false;
+            salvarBackupLocal(records, false);
+            atualizarBadgeSalvamento('saved');
+          } else {
+            atualizarBadgeSalvamento('offline');
+          }
+        } catch (e) {
+          atualizarBadgeSalvamento('offline');
+        } finally {
           isSaving = false;
+          if (needsResave) {
+            needsResave = false;
+            salvarDadosNuvem();
+          }
         }
       }
 
       function agendarSalvamentoNuvem(delay = 80) {
+        hasPendingLocalChanges = true;
+        atualizarBadgeSalvamento('saving');
         clearTimeout(saveTimer);
         saveTimer = setTimeout(salvarDadosNuvem, delay);
       }
@@ -4274,30 +4604,68 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         salvarDadosNuvem();
       }
 
+      function transmitirLaserAoVivo(forcar = false) {
+        if ((role === 'aluno' && isReadonly) || !roomIdAtivo || roomIdAtivo === 'nenhuma') return;
+        const agora = Date.now();
+        if (!forcar && agora - lastLaserStreamTime < 110) return;
+        lastLaserStreamTime = agora;
+        const trailLimpo = laserTrail.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
+        fetch(`/api/workspace/sala/workspace-lousa/laser/${encodeURIComponent(roomIdAtivo)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            senderId: CLIENT_ID,
+            turmaNome: roomNomeAtivo || roomIdAtivo,
+            activeScreenIndex,
+            laserHead: laserHead ? { x: Math.round(laserHead.x * 10) / 10, y: Math.round(laserHead.y * 10) / 10 } : null,
+            laserTrail: trailLimpo
+          })
+        }).catch(() => {});
+      }
+
       async function carregarDadosNuvem(turmaAlvo) {
         const idBusca = turmaAlvo || roomIdAtivo;
         if (!idBusca || idBusca === 'nenhuma') {
           screens = [{ id: 'tela_1', bgType: 'bg-grade', shapes: [], cam: { x: 0, y: 0, zoom: 1 } }];
           activeScreenIndex = 0;
           shapes = [];
+          undoStack = [];
+          redoStack = [];
           atualizarBarraNumeracaoTelas();
           desenharQuadro();
           return;
         }
+        const backupLocal = (role !== 'aluno') ? carregarBackupLocal(idBusca) : null;
         try {
           const res = await fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(idBusca)}?_t=${Date.now()}`, {
             credentials: 'include'
           });
           const data = await res.json();
           if (data && data.success && Array.isArray(data.records)) {
-            aplicarRecordsRecebidos(data.records);
+            const metaSrv = data.records.find(r => r && r.tool === 'meta_bg');
+            const srvSavedAt = Number(metaSrv?.savedAt) || 0;
+            // Se havia alterações locais pendentes mais recentes que o servidor (ex.: queda de rede), recupera e reenvia
+            if (backupLocal && backupLocal.pendingSync && backupLocal.savedAt > srvSavedAt) {
+              aplicarRecordsRecebidos(backupLocal.records);
+              agendarSalvamentoNuvem(150);
+            } else {
+              aplicarRecordsRecebidos(data.records);
+              atualizarBadgeSalvamento('saved');
+            }
           }
-        } catch (e) {}
+        } catch (e) {
+          if (backupLocal && Array.isArray(backupLocal.records)) {
+            aplicarRecordsRecebidos(backupLocal.records);
+            atualizarBadgeSalvamento('offline');
+          }
+        }
       }
 
       async function verificarStatusPermissoes() {
         if (String(roomIdOriginal).startsWith('PlayClass_') || String(roomIdOriginal).startsWith('live_')) {
           roomIdAtivo = roomIdOriginal;
+          roomNomeAtivo = roomIdOriginal;
           isAllowed = true;
           isReadonly = (role === 'aluno');
           atualizarPermissoesUI();
@@ -4317,9 +4685,17 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           });
           const data = await res.json();
           if (data && data.success) {
+            roomNomeAtivo = data.nomeTurma || roomNomeAtivo || '';
             if (role === 'aluno') {
               isAllowed = !!data.ativa;
               isReadonly = !data.recursos;
+              try {
+                window.parent?.postMessage({
+                  type: 'LOUSA_TIMER_SYNC',
+                  ativa: !!data.ativa,
+                  ativadaEm: data.ativadaEm || null
+                }, '*');
+              } catch (e) {}
               if (data.salaAtivaId && data.salaAtivaId !== roomIdAtivo) {
                 roomIdAtivo = data.salaAtivaId;
                 await carregarDadosNuvem(roomIdAtivo);
@@ -4340,6 +4716,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const msg = e.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'FORCE_SAVE_DADOS') {
+          confirmarEditoresAbertosAntesDeSalvar();
+          clearTimeout(saveTimer);
           await salvarDadosNuvem();
           return;
         }
@@ -4349,12 +4727,48 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (!mudouTurma && msg.type === 'STATUS_LOUSA_PROF') {
             return;
           }
+          // Salva qualquer alteração pendente na turma anterior antes de trocar!
+          if (mudouTurma && roomIdAtivo && roomIdAtivo !== 'nenhuma') {
+            confirmarEditoresAbertosAntesDeSalvar();
+            clearTimeout(saveTimer);
+            if (hasPendingLocalChanges) await salvarDadosNuvem();
+          }
           roomIdOriginal = novaTurma;
           roomIdAtivo = roomIdOriginal;
+          roomNomeAtivo = '';
           initialLoadDone = false;
+          undoByScreen.clear();
+          redoByScreen.clear();
+          undoStack = [];
+          redoStack = [];
           await verificarStatusPermissoes();
           await carregarDadosNuvem(roomIdAtivo);
         }
+      });
+
+      function enviarSalvamentoEmergenciaSaida() {
+        if ((role === 'aluno' && isReadonly) || !roomIdAtivo || roomIdAtivo === 'nenhuma') return;
+        confirmarEditoresAbertosAntesDeSalvar();
+        if (!hasPendingLocalChanges && !saveTimer) return;
+        clearTimeout(saveTimer);
+        const records = empacotarRecordsParaServidor();
+        salvarBackupLocal(records, true);
+        try {
+          fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(roomIdAtivo)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            keepalive: true,
+            body: JSON.stringify({ records, senderId: CLIENT_ID })
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
+      window.addEventListener('online', () => {
+        if (hasPendingLocalChanges) salvarDadosNuvem();
+      });
+      window.addEventListener('offline', () => {
+        atualizarBadgeSalvamento('offline');
       });
 
       function iniciarStreamTempoReal() {
@@ -4370,19 +4784,32 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               if (data.type === 'LOUSA_STATUS_CHANGED') {
                 await verificarStatusPermissoes();
               } else if (data.type === 'LOUSA_DADOS_CHANGED' && data.senderId !== CLIENT_ID) {
+                if (!mesmaTurmaLousa(data.turmaId, data.turmaNome)) return;
                 if (!isPointerDown && !editorOuModalAberto() && Array.isArray(data.records)) {
                   aplicarRecordsRecebidos(data.records);
                 } else {
                   pendingRemoteRecords = data.records;
                 }
+              } else if (data.type === 'LOUSA_LASER_MOVE' && data.senderId !== CLIENT_ID) {
+                if (!mesmaTurmaLousa(data.turmaId, data.turmaNome)) return;
+                if (Number(data.activeScreenIndex) === activeScreenIndex) {
+                  laserHead = data.laserHead || null;
+                  const agoraPerf = performance.now();
+                  laserTrail = Array.isArray(data.laserTrail)
+                    ? data.laserTrail.map((p, idx, arr) => ({ ...p, t: agoraPerf - (arr.length - 1 - idx) * 14 }))
+                    : [];
+                  iniciarAnimacaoLaser();
+                  desenharQuadro();
+                }
               }
             } catch (err) {}
           };
-          const fecharSSE = () => {
+          const aoSairDaPagina = () => {
+            enviarSalvamentoEmergenciaSaida();
             if (lousaSSE) { try { lousaSSE.close(); } catch (e) {} lousaSSE = null; }
           };
-          window.addEventListener('beforeunload', fecharSSE);
-          window.addEventListener('pagehide', fecharSSE);
+          window.addEventListener('beforeunload', aoSairDaPagina);
+          window.addEventListener('pagehide', aoSairDaPagina);
         } catch (e) {}
       }
 

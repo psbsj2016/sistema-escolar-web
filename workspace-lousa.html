@@ -211,6 +211,15 @@
       border: 2px solid #ffffff; box-shadow: 0 0 0 1.5px #64748b;
       display: inline-block;
     }
+    .qd-save-status {
+      font-size: 11px; font-weight: 800; padding: 0 9px; height: 26px;
+      border-radius: 999px; display: inline-flex; align-items: center; gap: 4px;
+      white-space: nowrap; flex-shrink: 0; border: 1px solid #cbd5e1;
+      background: #f8fafc; color: #475569; transition: all 0.2s ease;
+    }
+    .qd-save-status.saved { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    .qd-save-status.saving { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+    .qd-save-status.offline { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
 
     @keyframes popIn { from { opacity:0; transform: translateY(8px) scale(.96); } to { opacity:1; transform: translateY(0) scale(1); } }
     .floating-popover { display: none; position: fixed; z-index: 60; background: rgba(255,255,255,0.98); backdrop-filter: blur(22px); border: 1px solid #cbd5e1; border-radius: 16px; padding: 13px; box-shadow: 0 24px 64px rgba(15,23,42,0.22); flex-direction: column; gap: 10px; min-width: 256px; animation: popIn .16s ease; }
@@ -494,14 +503,18 @@
           </div>
         </div>
 
-        <!-- 2. MAPAS MENTAIS (10 FORMATOS ÚNICOS COM EDIÇÃO DIRETA NA LOUSA) -->
+        <!-- 2. MAPAS MENTAIS & MÍDIA -->
         <div class="sidebar-section" id="ui-studio-bar">
-          <div class="sidebar-section-title">🧠 Mapas Mentais</div>
+          <div class="sidebar-section-title">🧠 Mapas &amp; Mídia</div>
           <div class="tools-grid-compact">
-            <button type="button" class="tool-btn full-row" id="btn-open-mindmaps-popover" title="Inserir Mapa Mental ou Esquema direto na lousa">
-              🧠 Mapas Mentais ▾
+            <button type="button" class="tool-btn" id="btn-open-mindmaps-popover" title="Inserir Mapa Mental ou Esquema direto na lousa">
+              🧠 Mapas ▾
+            </button>
+            <button type="button" class="tool-btn" id="btn-insert-image" title="Inserir imagem do aparelho ou colar print (Ctrl+V)">
+              🖼️ Imagem
             </button>
           </div>
+          <input type="file" id="input-lousa-img" accept="image/*" style="display:none;">
         </div>
 
         <!-- 3. COR, TRAÇO E FUNDO + TELAS + ZOOM E AÇÕES -->
@@ -522,6 +535,8 @@
               <option value="bg-pauta">📝 Fundo: Pauta (Caderno)</option>
               <option value="bg-pontos">⠿ Fundo: Pontilhado</option>
               <option value="bg-branco">⬜ Fundo: Quadro Branco</option>
+              <option value="bg-escuro">⬛ Fundo: Quadro Negro</option>
+              <option value="bg-verde">🟩 Fundo: Lousa Verde</option>
             </select>
           </div>
 
@@ -555,7 +570,8 @@
               <button class="action-pill" id="btn-redo" title="Refazer (Ctrl+Y)">↪ Refazer</button>
             </div>
             <div style="display:flex; gap:5px; width:100%;">
-              <button class="action-pill" id="btn-download" title="Baixar Imagem da Tela (PNG)">💾 PNG</button>
+              <button class="action-pill" id="btn-download" title="Baixar Imagem da Tela Atual (PNG)">💾 PNG</button>
+              <button class="action-pill" id="btn-download-pdf" title="Exportar todas as telas da aula em PDF">📄 PDF</button>
               <button class="action-pill danger" id="btn-clear" title="Limpar desenhos desta Tela">🧹 Limpar</button>
             </div>
           </div>
@@ -581,10 +597,13 @@
         <button type="button" class="qd-btn" data-qd-tool="pan" title="Arrastar a Tela">🖐️</button>
         <button type="button" class="qd-btn" id="qd-btn-shapes" title="Figuras Geométricas">📐</button>
         <button type="button" class="qd-btn" id="qd-btn-mindmaps" title="Mapas Mentais (10 Formatos)">🧠</button>
+        <button type="button" class="qd-btn" id="qd-btn-img" title="Inserir Imagem ou Colar Print (Ctrl+V)">🖼️</button>
         <div class="qd-divider"></div>
         <button type="button" class="qd-btn" id="qd-undo" title="Desfazer (Ctrl+Z)">↩</button>
         <button type="button" class="qd-btn" id="qd-redo" title="Refazer (Ctrl+Y)">↪</button>
         <button type="button" class="qd-btn qd-danger" id="qd-clear" title="Limpar Tela">🧹</button>
+        <div class="qd-divider"></div>
+        <span id="qd-save-status" class="qd-save-status saved" title="Status de salvamento na nuvem">☁️ Salvo</span>
       </div>
 
       <canvas id="lousa-canvas" width="1280" height="720"></canvas>
@@ -741,9 +760,17 @@
       }
       let lousaSSE = null;
       let roomIdAtivo = roomIdOriginal;
+      let roomNomeAtivo = '';
       let isAllowed = (role !== 'aluno');
       let isReadonly = (role === 'aluno');
       let initialLoadDone = false;
+      let needsResave = false;
+      let hasPendingLocalChanges = false;
+      let lastLaserStreamTime = 0;
+      const undoByScreen = new Map();
+      const redoByScreen = new Map();
+      const activeTouchPointers = new Map();
+      let pinchStartState = null;
 
       // ⚙️ PARÂMETROS AJUSTÁVEIS DA LOUSA
       const LASER_TRAIL_LIFE_MS = 480;   // Tempo (ms) que o rastro do laser leva para sumir
@@ -941,9 +968,19 @@
         if (!screens[activeScreenIndex]) {
           screens[activeScreenIndex] = { id: 'tela_' + (activeScreenIndex + 1), bgType: currentBg, shapes: [], cam: { x: 0, y: 0, zoom: 1 } };
         }
+        const sc = screens[activeScreenIndex];
         const listaDeFormas = activeShape ? [...shapes, activeShape] : [...shapes];
-        screens[activeScreenIndex].bgType = currentBg;
-        screens[activeScreenIndex].shapes = listaDeFormas;
+        sc.bgType = currentBg;
+        sc.shapes = listaDeFormas;
+        sc.cam = {
+          x: Math.round((camera.x || 0) * 10) / 10,
+          y: Math.round((camera.y || 0) * 10) / 10,
+          zoom: Math.round((camera.zoom || 1) * 1000) / 1000
+        };
+        if (sc.id) {
+          undoByScreen.set(sc.id, undoStack);
+          redoByScreen.set(sc.id, redoStack);
+        }
       }
 
       function atualizarBarraNumeracaoTelas() {
@@ -966,10 +1003,17 @@
         const sc = screens[activeScreenIndex];
         shapes = Array.isArray(sc.shapes) ? sc.shapes : [];
         currentBg = sc.bgType || 'bg-grade';
+        if (sc.cam && Number.isFinite(sc.cam.zoom)) {
+          camera = { x: Number(sc.cam.x) || 0, y: Number(sc.cam.y) || 0, zoom: Number(sc.cam.zoom) || 1 };
+        } else {
+          camera = { x: 0, y: 0, zoom: 1 };
+        }
         if (selectFundo) selectFundo.value = currentBg;
-        redoStack = [];
-        undoStack = [ ];
+        undoStack = (sc.id && undoByScreen.get(sc.id)) ? undoByScreen.get(sc.id) : [];
+        redoStack = (sc.id && redoByScreen.get(sc.id)) ? redoByScreen.get(sc.id) : [];
         hoveredShape = null;
+        selectedShape = null;
+        atualizarVisorZoom();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
         if (dispararSave) agendarSalvamentoNuvem(10);
@@ -1122,7 +1166,11 @@
 
       function desenharFundoCanvas(c, width, height) {
         c.save();
-        c.fillStyle = currentBg === 'bg-pauta' ? '#fffef7' : '#ffffff';
+        const ehFundoEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
+        c.fillStyle = currentBg === 'bg-pauta' ? '#fffef7'
+          : currentBg === 'bg-escuro' ? '#0f172a'
+          : currentBg === 'bg-verde' ? '#14532d'
+          : '#ffffff';
         c.fillRect(0, 0, width, height);
 
         c.save();
@@ -1149,8 +1197,12 @@
           c.moveTo(64, startY);
           c.lineTo(64, endY);
           c.stroke();
-        } else if (currentBg === 'bg-grade') {
-          c.strokeStyle = '#e2e8f0';
+        } else if (currentBg === 'bg-grade' || ehFundoEscuro) {
+          c.strokeStyle = currentBg === 'bg-escuro'
+            ? 'rgba(148, 163, 184, 0.14)'
+            : currentBg === 'bg-verde'
+              ? 'rgba(255, 255, 255, 0.08)'
+              : '#e2e8f0';
           c.lineWidth = 1 / camera.zoom;
           c.beginPath();
           for (let x = startX; x <= endX; x += step) {
@@ -1173,7 +1225,7 @@
         }
         c.restore();
 
-        c.fillStyle = 'rgba(100, 116, 139, 0.72)';
+        c.fillStyle = ehFundoEscuro ? 'rgba(226, 232, 240, 0.72)' : 'rgba(100, 116, 139, 0.72)';
         c.font = '800 12.5px "Segoe UI", sans-serif';
         c.textAlign = 'left';
         c.textBaseline = 'bottom';
@@ -2172,13 +2224,14 @@
           return;
         }
         if (s.tool === 'image' && s.dataUrl) {
-          let img = imageCache[s.id || s.dataUrl];
-          if (!img) {
-            img = new Image();
-            img.onload = () => desenharQuadro();
-            img.src = s.dataUrl;
-            imageCache[s.id || s.dataUrl] = img;
-          }
+                           let img = imageCache[s.id || s.dataUrl];
+                     if (!img) {
+                              img = new Image();
+                             img.crossOrigin = 'anonymous';
+                             img.onload = () => desenharQuadro();
+                             img.src = s.dataUrl;
+                             imageCache[s.id || s.dataUrl] = img;
+                      }
           if (img.complete && img.naturalWidth > 0) {
             const sc = s.scale || 1;
             const w = (s.w || 320) * sc;
@@ -2794,6 +2847,27 @@
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
         fecharPopoversFlutuantes();
 
+        if (e.pointerType === 'touch') {
+          activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activeTouchPointers.size === 2) {
+            const pts = Array.from(activeTouchPointers.values());
+            activeShape = null;
+            movingShape = null;
+            resizingShape = null;
+            isPointerDown = false;
+            pinchStartState = {
+              dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+              midX: (pts[0].x + pts[1].x) / 2,
+              midY: (pts[0].y + pts[1].y) / 2,
+              camX: camera.x,
+              camY: camera.y,
+              zoom: camera.zoom
+            };
+            desenharQuadro();
+            return;
+          }
+        }
+
         // Se estiver digitando direto na lousa e clicar fora no quadro, fixa o texto automaticamente!
         if (textEditorBox && textEditorBox.style.display === 'flex') {
           confirmarEditorTexto();
@@ -2890,13 +2964,13 @@
           return;
         }
 
-        // 4. Ferramenta Laser
-        if (currentTool === 'laser') {
-          isPointerDown = true;
-          atualizarLaserNoPonto(pt);
-          transmitirQuadroAoVivo();
-          return;
-        }
+        // 4. Ferramenta Laser (canal leve SSE, sem gravar no MongoDB)
+                   if (currentTool === 'laser') {
+                        isPointerDown = true;
+                        atualizarLaserNoPonto(pt);
+                       transmitirLaserAoVivo();
+                       return;
+                     }
 
         // 5. Ferramenta Borracha Vetorial Real (remove de verdade já no toque!)
         if (currentTool === 'eraser') {
@@ -2970,6 +3044,35 @@
       window.addEventListener('pointermove', (e) => {
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
 
+        if (e.pointerType === 'touch' && activeTouchPointers.has(e.pointerId)) {
+          activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activeTouchPointers.size === 2 && pinchStartState) {
+            const pts = Array.from(activeTouchPointers.values());
+            const novaDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+            const novoMidX = (pts[0].x + pts[1].x) / 2;
+            const novoMidY = (pts[0].y + pts[1].y) / 2;
+
+            const rect = canvas.getBoundingClientRect();
+            const fatorX = 1280 / Math.max(1, rect.width);
+            const fatorY = 720 / Math.max(1, rect.height);
+            const startCx = (pinchStartState.midX - rect.left) * fatorX;
+            const startCy = (pinchStartState.midY - rect.top) * fatorY;
+            const worldMidX = (startCx - pinchStartState.camX) / pinchStartState.zoom;
+            const worldMidY = (startCy - pinchStartState.camY) / pinchStartState.zoom;
+
+            const novoZoom = Math.max(0.4, Math.min(3.2, pinchStartState.zoom * (novaDist / pinchStartState.dist)));
+            const curCx = (novoMidX - rect.left) * fatorX;
+            const curCy = (novoMidY - rect.top) * fatorY;
+
+            camera.zoom = Math.round(novoZoom * 100) / 100;
+            camera.x = curCx - worldMidX * camera.zoom;
+            camera.y = curCy - worldMidY * camera.zoom;
+            atualizarVisorZoom();
+            desenharQuadro();
+            return;
+          }
+        }
+
         // 1. Panorâmica da tela
         if (isPanningBoard && panStartScreenPt && panStartCam) {
           const rect = canvas.getBoundingClientRect();
@@ -3020,13 +3123,13 @@
           return;
         }
 
-        // 4. 🔴 LASER AUTOMÁTICO
-        if (currentTool === 'laser' && !editorOuModalAberto() && (e.target === canvas || isPointerDown)) {
-          lastFocusPoint = pt;
-          atualizarLaserNoPonto(pt);
-          transmitirQuadroAoVivo();
-          return;
-        }
+        // 4. 🔴 LASER AUTOMÁTICO (canal leve SSE, sem tocar no banco)
+                   if (currentTool === 'laser' && !editorOuModalAberto() && (e.target === canvas || isPointerDown)) {
+                       lastFocusPoint = pt;
+                      atualizarLaserNoPonto(pt);
+                     transmitirLaserAoVivo();
+                     return;
+                   }
 
         // 5. 🧽 BORRACHA VETORIAL EM MOVIMENTO
         if (isPointerDown && currentTool === 'eraser') {
@@ -3049,7 +3152,11 @@
           if (activeShape.tool === 'highlighter' && activeShape.rectMode) {
             activeShape.x2 = pt.x;
           } else if (activeShape.points) {
-            activeShape.points.push(pt);
+            const ultimoPt = activeShape.points[activeShape.points.length - 1];
+            const distMin = 2.5 / (camera.zoom || 1);
+            if (!ultimoPt || Math.hypot(pt.x - ultimoPt.x, pt.y - ultimoPt.y) >= distMin) {
+              activeShape.points.push({ x: Math.round(pt.x * 10) / 10, y: Math.round(pt.y * 10) / 10 });
+            }
           } else {
             activeShape.x2 = pt.x;
             activeShape.y2 = pt.y;
@@ -3103,13 +3210,27 @@
         if (currentTool === 'laser' && laserHead) {
           laserHead = null;
           iniciarAnimacaoLaser();
-          agendarSalvamentoNuvem(120);
+          transmitirLaserAoVivo(true);
           precisaRedesenhar = true;
         }
         if (precisaRedesenhar) desenharQuadro();
       });
 
-      window.addEventListener('pointerup', () => {
+      const limparPincaToque = (e) => {
+        if (e && activeTouchPointers.has(e.pointerId)) {
+          activeTouchPointers.delete(e.pointerId);
+        }
+        if (pinchStartState && activeTouchPointers.size < 2) {
+          pinchStartState = null;
+          agendarSalvamentoNuvem(120);
+          return true;
+        }
+        return false;
+      };
+      window.addEventListener('pointercancel', limparPincaToque);
+
+      window.addEventListener('pointerup', (e) => {
+        if (limparPincaToque(e)) return;
         if (isPanningBoard) {
           isPanningBoard = false;
           panStartScreenPt = null;
@@ -3146,11 +3267,11 @@
           return;
         }
         if (currentTool === 'laser' && isPointerDown) {
-          isPointerDown = false;
-          iniciarAnimacaoLaser();
-          agendarSalvamentoNuvem(80);
-          return;
-        }
+                          isPointerDown = false;
+                         iniciarAnimacaoLaser();
+                        transmitirLaserAoVivo(true);
+                       return;
+                     }
         if (currentTool === 'eraser' && isPointerDown) {
           isPointerDown = false;
           eraserLastPt = null;
@@ -4423,6 +4544,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       // =========================================================================
       selectFundo.onchange = (e) => {
         currentBg = e.target.value;
+        const ehEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
+        if (ehEscuro && currentColor.toLowerCase() === '#0f172a') {
+          aplicarCorAtivaGlobal('#ffffff');
+        } else if (!ehEscuro && currentColor.toLowerCase() === '#ffffff') {
+          aplicarCorAtivaGlobal('#0f172a');
+        }
         guardarEstadoNaTelaAtual();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
@@ -4584,12 +4711,144 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       document.getElementById('btn-clear').onclick = executarLimparTela;
       document.getElementById('qd-clear').onclick = executarLimparTela;
 
+      function renderizarTelaParaDataUrl(sc, idxTela) {
+        const off = document.createElement('canvas');
+        off.width = 1280;
+        off.height = 720;
+        const offCtx = off.getContext('2d');
+
+        const bgOrig = currentBg;
+        const camOrig = { ...camera };
+        const idxOrig = activeScreenIndex;
+        try {
+          currentBg = sc.bgType || 'bg-grade';
+          camera = (sc.cam && Number.isFinite(sc.cam.zoom)) ? { ...sc.cam } : { x: 0, y: 0, zoom: 1 };
+          activeScreenIndex = idxTela;
+          desenharFundoCanvas(offCtx, 1280, 720);
+
+          const offInk = document.createElement('canvas');
+          offInk.width = 1280;
+          offInk.height = 720;
+          const offInkCtx = offInk.getContext('2d');
+          offInkCtx.save();
+          offInkCtx.translate(camera.x, camera.y);
+          offInkCtx.scale(camera.zoom, camera.zoom);
+          (sc.shapes || []).forEach(s => desenharForma(offInkCtx, s));
+          offInkCtx.restore();
+          offCtx.drawImage(offInk, 0, 0);
+        } finally {
+          currentBg = bgOrig;
+          camera = camOrig;
+          activeScreenIndex = idxOrig;
+        }
+        return off.toDataURL('image/png');
+      }
+
       document.getElementById('btn-download').onclick = () => {
         const link = document.createElement('a');
         link.download = `Lousa_Tela_${activeScreenIndex + 1}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
       };
+
+      const btnPdfEl = document.getElementById('btn-download-pdf');
+      if (btnPdfEl) {
+        btnPdfEl.onclick = () => {
+          guardarEstadoNaTelaAtual();
+          const imagens = screens.map((sc, idx) => renderizarTelaParaDataUrl(sc, idx));
+          const win = window.open('', '_blank');
+          if (!win) return;
+          win.document.write(`<!DOCTYPE html><html><head><title>Lousa Digital (${imagens.length} telas)</title><style>
+            @page { size: landscape; margin: 0; }
+            html, body { margin: 0; padding: 0; background: #0f172a; }
+            .page { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; page-break-after: always; }
+            .page:last-child { page-break-after: auto; }
+            img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+          </style></head><body>${imagens.map(src => `<div class="page"><img src="${src}"></div>`).join('')}</body></html>`);
+          win.document.close();
+          setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 400);
+        };
+      }
+
+      // 🖼️ INSERIR OU COLAR IMAGEM (Ctrl+V) COM UPLOAD PARA CLOUDINARY
+      async function inserirImagemNaLousa(file) {
+        if (!file || (role === 'aluno' && isReadonly) || !isAllowed) return;
+        atualizarBadgeSalvamento('saving', '⏳ Enviando imagem...');
+        let urlImagem = '';
+        try {
+          const fd = new FormData();
+          fd.append('anexos', file, file.name || `print_${Date.now()}.png`);
+          const upRes = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: fd });
+          const upData = await upRes.json().catch(() => ({}));
+          if (upRes.ok && upData.success && upData.anexos && upData.anexos[0]?.url) {
+            urlImagem = upData.anexos[0].url;
+          }
+        } catch (e) {}
+
+        if (!urlImagem) {
+          atualizarBadgeSalvamento('offline', '⚠️ Falha no upload');
+          return;
+        }
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const maxW = 520, maxH = 380;
+          const ratio = Math.min(maxW / (img.naturalWidth || 400), maxH / (img.naturalHeight || 300), 1);
+          const w = Math.round((img.naturalWidth || 400) * ratio);
+          const h = Math.round((img.naturalHeight || 300) * ratio);
+          const centro = telaParaQuadro(window.innerWidth / 2, window.innerHeight / 2);
+
+          registrarHistoricoUndo();
+          const novaImg = {
+            id: 'img_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+            tool: 'image',
+            dataUrl: urlImagem,
+            x: Math.max(20, Math.round(centro.x - w / 2)),
+            y: Math.max(20, Math.round(centro.y - h / 2)),
+            w,
+            h,
+            scale: 1
+          };
+          imageCache[novaImg.id] = img;
+          shapes.push(novaImg);
+          hoveredShape = novaImg;
+          selectedShape = novaImg;
+          guardarEstadoNaTelaAtual();
+          atualizarBarraNumeracaoTelas();
+          desenharQuadro();
+          agendarSalvamentoNuvem(20);
+        };
+        img.src = urlImagem;
+      }
+
+      const inputLousaImg = document.getElementById('input-lousa-img');
+      const abrirSeletorImagem = () => { if (inputLousaImg) inputLousaImg.click(); };
+      document.getElementById('btn-insert-image')?.addEventListener('click', abrirSeletorImagem);
+      document.getElementById('qd-btn-img')?.addEventListener('click', abrirSeletorImagem);
+      if (inputLousaImg) {
+        inputLousaImg.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (f) inserirImagemNaLousa(f);
+          e.target.value = '';
+        };
+      }
+
+      window.addEventListener('paste', (e) => {
+        if ((role === 'aluno' && isReadonly) || !isAllowed || editorOuModalAberto()) return;
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) {
+            const file = it.getAsFile();
+            if (file) {
+              e.preventDefault();
+              inserirImagemNaLousa(file);
+              break;
+            }
+          }
+        }
+      });
 
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -4652,11 +4911,66 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       });
 
       // =========================================================================
-      // ☁️ SINCRONIZAÇÃO EM TEMPO REAL COM O BACKEND DO WORKSPACE
+      // ☁️ SINCRONIZAÇÃO BLINDADA, BACKUP OFFLINE, LASER LEVE E ISOLAMENTO MULTI-TURMA
       // =========================================================================
+      const saveStatusEl = document.getElementById('qd-save-status');
+
+      function atualizarBadgeSalvamento(estado, textoCustom = '') {
+        if (!saveStatusEl) return;
+        saveStatusEl.classList.remove('saved', 'saving', 'offline');
+        if (estado === 'saving') {
+          saveStatusEl.classList.add('saving');
+          saveStatusEl.textContent = textoCustom || '⏳ Salvando...';
+        } else if (estado === 'offline') {
+          saveStatusEl.classList.add('offline');
+          saveStatusEl.textContent = textoCustom || '⚠️ Offline (salvo local)';
+        } else {
+          saveStatusEl.classList.add('saved');
+          saveStatusEl.textContent = textoCustom || '☁️ Salvo';
+        }
+      }
+
+      function chaveBackupLocal(salaId) {
+        return `ws_lousa_backup_${escolaIdParam || 'DEFAULT'}_${salaId || roomIdAtivo || 'nenhuma'}`;
+      }
+
+      function salvarBackupLocal(records, pendingSync = true) {
+        if (!roomIdAtivo || roomIdAtivo === 'nenhuma') return;
+        try {
+          localStorage.setItem(chaveBackupLocal(roomIdAtivo), JSON.stringify({
+            records,
+            pendingSync,
+            savedAt: Date.now()
+          }));
+        } catch (e) {}
+      }
+
+      function carregarBackupLocal(salaId) {
+        try {
+          const raw = localStorage.getItem(chaveBackupLocal(salaId));
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.records)) return null;
+          return parsed;
+        } catch (e) { return null; }
+      }
+
+      function mesmaTurmaLousa(turmaEventoId, turmaEventoNome) {
+        const norm = (v) => String(v || '').trim().toLowerCase();
+        const candidatosLocais = new Set([norm(roomIdAtivo), norm(roomIdOriginal), norm(roomNomeAtivo)].filter(Boolean));
+        if (candidatosLocais.size === 0 || candidatosLocais.has('nenhuma')) return false;
+        const evId = norm(turmaEventoId);
+        const evNome = norm(turmaEventoNome);
+        return (evId && candidatosLocais.has(evId)) || (evNome && candidatosLocais.has(evNome));
+      }
+
+      function confirmarEditoresAbertosAntesDeSalvar() {
+        if (textEditorBox && textEditorBox.style.display === 'flex') confirmarEditorTexto();
+        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+      }
+
       function empacotarRecordsParaServidor() {
         guardarEstadoNaTelaAtual();
-        const trailLimpo = laserTrail.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
         const metaRecord = {
           id: 'shape:meta_multitelas_v6',
           typeName: 'shape',
@@ -4665,8 +4979,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           activeScreenIndex: activeScreenIndex,
           screens: screens,
           profView: role === 'professor' ? obterEstadoCameraProfessor() : null,
-          laserHead: laserHead ? { x: Math.round(laserHead.x * 10) / 10, y: Math.round(laserHead.y * 10) / 10 } : null,
-          laserTrail: trailLimpo
+          savedAt: Date.now()
         };
         return [metaRecord];
       }
@@ -4678,8 +4991,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (Array.isArray(meta.screens) && meta.screens.length > 0) {
             screens = meta.screens;
             activeScreenIndex = Math.max(0, Math.min(screens.length - 1, Number(meta.activeScreenIndex) || 0));
-            shapes = Array.isArray(screens[activeScreenIndex].shapes) ? screens[activeScreenIndex].shapes : [];
-            currentBg = screens[activeScreenIndex].bgType || meta.bgType || 'bg-grade';
+            const scAtual = screens[activeScreenIndex];
+            shapes = Array.isArray(scAtual.shapes) ? scAtual.shapes : [];
+            currentBg = scAtual.bgType || meta.bgType || 'bg-grade';
+            if (role !== 'aluno' && scAtual.cam && Number.isFinite(scAtual.cam.zoom)) {
+              camera = { x: Number(scAtual.cam.x) || 0, y: Number(scAtual.cam.y) || 0, zoom: Number(scAtual.cam.zoom) || 1 };
+            }
           } else {
             currentBg = meta.bgType || 'bg-grade';
             shapes = records.filter(r => r && r.tool && r.tool !== 'meta_bg');
@@ -4689,34 +5006,56 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (role === 'aluno' && meta.profView) {
             aplicarCameraDoProfessorNoAluno(meta.profView, true);
           }
-          laserHead = meta.laserHead || null;
-          laserTrail = Array.isArray(meta.laserTrail) ? meta.laserTrail : [];
         } else {
           shapes = records.filter(r => r && r.tool && r.tool !== 'meta_bg');
-          screens[activeScreenIndex] = { id: 'tela_' + (activeScreenIndex + 1), bgType: currentBg, shapes, cam: camera };
+          screens[activeScreenIndex] = { id: 'tela_' + (activeScreenIndex + 1), bgType: currentBg, shapes, cam: { ...camera } };
         }
+        atualizarVisorZoom();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
       }
 
       async function salvarDadosNuvem() {
         if ((role === 'aluno' && isReadonly) || !roomIdAtivo || roomIdAtivo === 'nenhuma') return;
-        if (isSaving) return;
+        const records = empacotarRecordsParaServidor();
+        salvarBackupLocal(records, true);
+        hasPendingLocalChanges = true;
+
+        if (isSaving) {
+          needsResave = true;
+          return;
+        }
         isSaving = true;
+        needsResave = false;
+        atualizarBadgeSalvamento('saving');
         try {
-          const records = empacotarRecordsParaServidor();
-          await fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(roomIdAtivo)}`, {
+          const res = await fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(roomIdAtivo)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
             body: JSON.stringify({ records, senderId: CLIENT_ID })
           });
-        } catch (e) {} finally {
+          if (res.ok) {
+            hasPendingLocalChanges = false;
+            salvarBackupLocal(records, false);
+            atualizarBadgeSalvamento('saved');
+          } else {
+            atualizarBadgeSalvamento('offline');
+          }
+        } catch (e) {
+          atualizarBadgeSalvamento('offline');
+        } finally {
           isSaving = false;
+          if (needsResave) {
+            needsResave = false;
+            salvarDadosNuvem();
+          }
         }
       }
 
       function agendarSalvamentoNuvem(delay = 80) {
+        hasPendingLocalChanges = true;
+        atualizarBadgeSalvamento('saving');
         clearTimeout(saveTimer);
         saveTimer = setTimeout(salvarDadosNuvem, delay);
       }
@@ -4728,30 +5067,68 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         salvarDadosNuvem();
       }
 
+      function transmitirLaserAoVivo(forcar = false) {
+        if ((role === 'aluno' && isReadonly) || !roomIdAtivo || roomIdAtivo === 'nenhuma') return;
+        const agora = Date.now();
+        if (!forcar && agora - lastLaserStreamTime < 110) return;
+        lastLaserStreamTime = agora;
+        const trailLimpo = laserTrail.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
+        fetch(`/api/workspace/sala/workspace-lousa/laser/${encodeURIComponent(roomIdAtivo)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            senderId: CLIENT_ID,
+            turmaNome: roomNomeAtivo || roomIdAtivo,
+            activeScreenIndex,
+            laserHead: laserHead ? { x: Math.round(laserHead.x * 10) / 10, y: Math.round(laserHead.y * 10) / 10 } : null,
+            laserTrail: trailLimpo
+          })
+        }).catch(() => {});
+      }
+
       async function carregarDadosNuvem(turmaAlvo) {
         const idBusca = turmaAlvo || roomIdAtivo;
         if (!idBusca || idBusca === 'nenhuma') {
           screens = [{ id: 'tela_1', bgType: 'bg-grade', shapes: [], cam: { x: 0, y: 0, zoom: 1 } }];
           activeScreenIndex = 0;
           shapes = [];
+          undoStack = [];
+          redoStack = [];
           atualizarBarraNumeracaoTelas();
           desenharQuadro();
           return;
         }
+        const backupLocal = (role !== 'aluno') ? carregarBackupLocal(idBusca) : null;
         try {
           const res = await fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(idBusca)}?_t=${Date.now()}`, {
             credentials: 'include'
           });
           const data = await res.json();
           if (data && data.success && Array.isArray(data.records)) {
-            aplicarRecordsRecebidos(data.records);
+            const metaSrv = data.records.find(r => r && r.tool === 'meta_bg');
+            const srvSavedAt = Number(metaSrv?.savedAt) || 0;
+            // Se havia alterações locais pendentes mais recentes que o servidor (ex.: queda de rede), recupera e reenvia
+            if (backupLocal && backupLocal.pendingSync && backupLocal.savedAt > srvSavedAt) {
+              aplicarRecordsRecebidos(backupLocal.records);
+              agendarSalvamentoNuvem(150);
+            } else {
+              aplicarRecordsRecebidos(data.records);
+              atualizarBadgeSalvamento('saved');
+            }
           }
-        } catch (e) {}
+        } catch (e) {
+          if (backupLocal && Array.isArray(backupLocal.records)) {
+            aplicarRecordsRecebidos(backupLocal.records);
+            atualizarBadgeSalvamento('offline');
+          }
+        }
       }
 
       async function verificarStatusPermissoes() {
         if (String(roomIdOriginal).startsWith('PlayClass_') || String(roomIdOriginal).startsWith('live_')) {
           roomIdAtivo = roomIdOriginal;
+          roomNomeAtivo = roomIdOriginal;
           isAllowed = true;
           isReadonly = (role === 'aluno');
           atualizarPermissoesUI();
@@ -4771,9 +5148,17 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           });
           const data = await res.json();
           if (data && data.success) {
+            roomNomeAtivo = data.nomeTurma || roomNomeAtivo || '';
             if (role === 'aluno') {
               isAllowed = !!data.ativa;
               isReadonly = !data.recursos;
+              try {
+                window.parent?.postMessage({
+                  type: 'LOUSA_TIMER_SYNC',
+                  ativa: !!data.ativa,
+                  ativadaEm: data.ativadaEm || null
+                }, '*');
+              } catch (e) {}
               if (data.salaAtivaId && data.salaAtivaId !== roomIdAtivo) {
                 roomIdAtivo = data.salaAtivaId;
                 await carregarDadosNuvem(roomIdAtivo);
@@ -4794,6 +5179,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const msg = e.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'FORCE_SAVE_DADOS') {
+          confirmarEditoresAbertosAntesDeSalvar();
+          clearTimeout(saveTimer);
           await salvarDadosNuvem();
           return;
         }
@@ -4803,12 +5190,48 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (!mudouTurma && msg.type === 'STATUS_LOUSA_PROF') {
             return;
           }
+          // Salva qualquer alteração pendente na turma anterior antes de trocar!
+          if (mudouTurma && roomIdAtivo && roomIdAtivo !== 'nenhuma') {
+            confirmarEditoresAbertosAntesDeSalvar();
+            clearTimeout(saveTimer);
+            if (hasPendingLocalChanges) await salvarDadosNuvem();
+          }
           roomIdOriginal = novaTurma;
           roomIdAtivo = roomIdOriginal;
+          roomNomeAtivo = '';
           initialLoadDone = false;
+          undoByScreen.clear();
+          redoByScreen.clear();
+          undoStack = [];
+          redoStack = [];
           await verificarStatusPermissoes();
           await carregarDadosNuvem(roomIdAtivo);
         }
+      });
+
+      function enviarSalvamentoEmergenciaSaida() {
+        if ((role === 'aluno' && isReadonly) || !roomIdAtivo || roomIdAtivo === 'nenhuma') return;
+        confirmarEditoresAbertosAntesDeSalvar();
+        if (!hasPendingLocalChanges && !saveTimer) return;
+        clearTimeout(saveTimer);
+        const records = empacotarRecordsParaServidor();
+        salvarBackupLocal(records, true);
+        try {
+          fetch(`/api/workspace/sala/workspace-lousa/dados/${encodeURIComponent(roomIdAtivo)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            keepalive: true,
+            body: JSON.stringify({ records, senderId: CLIENT_ID })
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
+      window.addEventListener('online', () => {
+        if (hasPendingLocalChanges) salvarDadosNuvem();
+      });
+      window.addEventListener('offline', () => {
+        atualizarBadgeSalvamento('offline');
       });
 
       function iniciarStreamTempoReal() {
@@ -4824,19 +5247,32 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               if (data.type === 'LOUSA_STATUS_CHANGED') {
                 await verificarStatusPermissoes();
               } else if (data.type === 'LOUSA_DADOS_CHANGED' && data.senderId !== CLIENT_ID) {
+                if (!mesmaTurmaLousa(data.turmaId, data.turmaNome)) return;
                 if (!isPointerDown && !editorOuModalAberto() && Array.isArray(data.records)) {
                   aplicarRecordsRecebidos(data.records);
                 } else {
                   pendingRemoteRecords = data.records;
                 }
+              } else if (data.type === 'LOUSA_LASER_MOVE' && data.senderId !== CLIENT_ID) {
+                if (!mesmaTurmaLousa(data.turmaId, data.turmaNome)) return;
+                if (Number(data.activeScreenIndex) === activeScreenIndex) {
+                  laserHead = data.laserHead || null;
+                  const agoraPerf = performance.now();
+                  laserTrail = Array.isArray(data.laserTrail)
+                    ? data.laserTrail.map((p, idx, arr) => ({ ...p, t: agoraPerf - (arr.length - 1 - idx) * 14 }))
+                    : [];
+                  iniciarAnimacaoLaser();
+                  desenharQuadro();
+                }
               }
             } catch (err) {}
           };
-          const fecharSSE = () => {
+          const aoSairDaPagina = () => {
+            enviarSalvamentoEmergenciaSaida();
             if (lousaSSE) { try { lousaSSE.close(); } catch (e) {} lousaSSE = null; }
           };
-          window.addEventListener('beforeunload', fecharSSE);
-          window.addEventListener('pagehide', fecharSSE);
+          window.addEventListener('beforeunload', aoSairDaPagina);
+          window.addEventListener('pagehide', aoSairDaPagina);
         } catch (e) {}
       }
 

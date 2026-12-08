@@ -3719,6 +3719,14 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
     },
 
     fecharLousaProfessor: async () => {
+        const modal = document.getElementById('ws-modal-lousa-prof');
+        const iframe = document.getElementById('iframeLousaProf');
+        if (iframe && iframe.contentWindow) {
+            try {
+                iframe.contentWindow.postMessage({ type: 'FORCE_SAVE_DADOS' }, '*');
+                await new Promise(r => setTimeout(r, 220));
+            } catch (e) {}
+        }
         try {
             await Workspace.api('/workspace/sala/workspace-lousa/status', 'PUT', {
                 turmaId: 'nenhuma',
@@ -3729,8 +3737,6 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             });
         } catch (e) {}
         Workspace.Avaliacoes.gerirRelogioUsoLousa(false, null);
-        const modal = document.getElementById('ws-modal-lousa-prof');
-        const iframe = document.getElementById('iframeLousaProf');
         if (modal) modal.style.display = 'none';
         if (iframe) iframe.src = '';
         document.body.style.overflow = '';
