@@ -3551,7 +3551,8 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         }
         if (iframe) {
             const vBuild = typeof __APP_BUILD_VERSION__ !== 'undefined' ? __APP_BUILD_VERSION__ : Date.now();
-            iframe.setAttribute('src', `/workspace-lousa.html?role=professor&room=nenhuma&_v=${encodeURIComponent(vBuild)}&_t=${Date.now()}`);
+            const escId = encodeURIComponent(Workspace.usuario?.escolaId || 'DEFAULT');
+            iframe.setAttribute('src', `/workspace-lousa.html?role=professor&room=nenhuma&escolaId=${escId}&_v=${encodeURIComponent(vBuild)}&_t=${Date.now()}`);
         }
 
         await Workspace.Avaliacoes.carregarTurmasLousaProf();
@@ -3775,7 +3776,8 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
 
         const iframe = document.getElementById('iframeLousaAluno');
         const vBuild = typeof __APP_BUILD_VERSION__ !== 'undefined' ? __APP_BUILD_VERSION__ : Date.now();
-        const urlMagica = `/workspace-lousa.html?role=aluno&room=${encodeURIComponent(turmaId)}&userId=${encodeURIComponent(userId)}&alunoRefId=${encodeURIComponent(alunoRefId)}&_v=${encodeURIComponent(vBuild)}&_t=${Date.now()}`;
+        const escId = encodeURIComponent(Workspace.usuario?.escolaId || 'DEFAULT');
+        const urlMagica = `/workspace-lousa.html?role=aluno&room=${encodeURIComponent(turmaId)}&userId=${encodeURIComponent(userId)}&alunoRefId=${encodeURIComponent(alunoRefId)}&escolaId=${escId}&_v=${encodeURIComponent(vBuild)}&_t=${Date.now()}`;
         if (iframe) {
             iframe.setAttribute('src', urlMagica);
         }

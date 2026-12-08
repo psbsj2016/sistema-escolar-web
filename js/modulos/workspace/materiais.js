@@ -256,7 +256,7 @@ Workspace.Materiais = {
             const dataFormatada = new Date(mat.dataCriacao).toLocaleDateString('pt-BR');
             
    // 🚀 TRADUTOR DE ARRAYS: Se for uma lista de turmas, junta com vírgulas.
-          let nomesDestinoFinal = Array.isArray(mat.destinoNome) ? mat.destinoNome.join(', ') : mat.destinoNome;
+          let nomesDestinoFinal = Array.isArray(mat.destinoNome) ? mat.destinoNome.join(', ') : String(mat.destinoNome || 'Todas as Turmas');
           // Se o professor marcou muitas turmas, cortamos o texto para não esticar o design!
          if (nomesDestinoFinal.length > 40) nomesDestinoFinal = nomesDestinoFinal.substring(0, 40) + '...';
 

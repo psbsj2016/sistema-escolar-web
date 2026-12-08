@@ -344,9 +344,20 @@ Workspace.Ingles = {
             const statsNuvem = res?.dados?.statsAluno || null;
 
             try {
+                const coinsLocal = JSON.parse(localStorage.getItem(`${userK}_coins`) || 'null');
+                const coinsNuvem = statsNuvem?.coins && typeof statsNuvem.coins === 'object' ? statsNuvem.coins : null;
+                this.state.coins = coinsNuvem || coinsLocal || { bronze: 0, prata: 0, ouro: 0 };
+                if (window.DOVRYX && typeof window.DOVRYX.setBalance === 'function') {
+                    window.DOVRYX.setBalance(Number(this.state.coins.bronze) || 0);
+                }
+            } catch {
+                this.state.coins = { bronze: 0, prata: 0, ouro: 0 };
+            }
+
+            try {
                 const cofreLocal = JSON.parse(localStorage.getItem(`${userK}_cofre`) || '{"saldo":0,"ultimoRendimento":""}');
-                const cofreNuvem = statsNuvem?.cofre || { saldo: 0, ultimoRendimento: '' };
-                this.state.cofre = (Number(cofreNuvem.saldo) >= Number(cofreLocal.saldo || 0)) ? cofreNuvem : cofreLocal;
+                const cofreNuvem = statsNuvem?.cofre && typeof statsNuvem.cofre === 'object' ? statsNuvem.cofre : null;
+                this.state.cofre = cofreNuvem || cofreLocal || { saldo: 0, ultimoRendimento: '' };
             } catch {
                 this.state.cofre = { saldo: 0, ultimoRendimento: '' };
             }

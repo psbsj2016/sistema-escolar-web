@@ -293,7 +293,8 @@ Workspace.Alertas = {
         const sse = Workspace.Alertas.conexaoSSE; 
 
         sse.onmessage = (event) => {
-            const data = JSON.parse(event.data);
+            let data;
+            try { data = JSON.parse(event.data); } catch (e) { return; }
             
             // 📡 BARRAMENTO INTERNO UNIFICADO: Partilha o evento com Feed, Arena e Chat usando 1 única conexão SSE!
             window.dispatchEvent(new CustomEvent('ws-sse-message', { detail: data }));
