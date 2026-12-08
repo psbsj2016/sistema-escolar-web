@@ -3442,29 +3442,182 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
     _lousaSSE: null,
     _lousaProfState: { ativa: false, recursos: false, turmaId: 'global', ativadaEm: null },
 
-    // ⏱️ Injeta e atualiza o cronómetro ao lado do botão X na barra superior do Professor e do Aluno
-    garantirElementoCronometroLousa: () => {
-        const modalProfHeader = document.querySelector('#ws-modal-lousa-prof > div:first-child');
-        if (modalProfHeader && !document.getElementById('ws-lousa-timer-prof')) {
-            const btnCloseProf = modalProfHeader.querySelector('button[onclick*="fecharLousaProfessor"]');
-            const badgeProf = document.createElement('div');
-            badgeProf.id = 'ws-lousa-timer-prof';
-            badgeProf.style.cssText = 'background: rgba(15, 23, 42, 0.75); border: 1px solid #334155; color: #94a3b8; padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 12px; white-space: nowrap;';
-            badgeProf.innerHTML = '⏱️ 00:00:00';
-            if (btnCloseProf) modalProfHeader.insertBefore(badgeProf, btnCloseProf);
-            else modalProfHeader.appendChild(badgeProf);
+    // ⛶ CSS e Controles do Modo Tela Cheia (deixa apenas [ ] à esquerda do ✕)
+    injetarCSSFullscreenLousa: () => {
+        if (document.getElementById('ws-lousa-fs-css')) return;
+        const style = document.createElement('style');
+        style.id = 'ws-lousa-fs-css';
+        style.innerHTML = `
+            .ws-lousa-fs-btn {
+                background: rgba(30, 41, 59, 0.88);
+                border: 1px solid #475569;
+                color: #f8fafc;
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                margin-right: 8px;
+                transition: all 0.16s ease;
+                flex-shrink: 0;
+            }
+            .ws-lousa-fs-btn:hover {
+                background: #2563eb;
+                border-color: #60a5fa;
+                transform: scale(1.05);
+            }
+            .ws-lousa-modal-fs {
+                padding: 0 !important;
+                margin: 0 !important;
+                inset: 0 !important;
+                width: 100vw !important;
+                height: 100dvh !important;
+                max-width: none !important;
+                max-height: none !important;
+                background: #ffffff !important;
+            }
+            .ws-lousa-modal-fs > div:first-child {
+                position: fixed !important;
+                top: 6px !important;
+                right: 10px !important;
+                left: auto !important;
+                width: auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                padding: 4px 6px !important;
+                margin: 0 !important;
+                background: rgba(15, 23, 42, 0.78) !important;
+                backdrop-filter: blur(10px) !important;
+                border: 1px solid rgba(255, 255, 255, 0.18) !important;
+                border-radius: 11px !important;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                z-index: 2147483647 !important;
+            }
+            .ws-lousa-modal-fs > div:first-child *:not([data-lousa-fs-keep="1"]):not([data-lousa-fs-keep-wrap="1"]):not([data-lousa-fs-keep="1"] *) {
+                display: none !important;
+            }
+            .ws-lousa-modal-fs > div:first-child [data-lousa-fs-keep-wrap="1"] {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .ws-lousa-modal-fs .ws-lousa-fs-btn {
+                margin-right: 0 !important;
+                width: 30px !important;
+                height: 30px !important;
+                background: rgba(37, 99, 235, 0.92) !important;
+                border-color: #60a5fa !important;
+            }
+            .ws-lousa-modal-fs > div:not(:first-child) {
+                width: 100vw !important;
+                height: 100dvh !important;
+                flex: 1 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            .ws-lousa-modal-fs iframe {
+                width: 100vw !important;
+                height: 100dvh !important;
+                flex: 1 !important;
+                border: none !important;
+                border-radius: 0 !important;
+            }
+        `;
+        document.head.appendChild(style);
+    },
+
+    obterIconeFullscreenLousa: (expandido) => expandido
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`,
+
+    alternarTelaCheiaLousa: async (tipo, forcarEstado = null) => {
+        const ehProf = (tipo === 'prof');
+        const modal = document.getElementById(ehProf ? 'ws-modal-lousa-prof' : 'ws-modal-lousa-aluno-fullscreen');
+        const iframe = document.getElementById(ehProf ? 'iframeLousaProf' : 'iframeLousaAluno');
+        const btnFs = document.getElementById(ehProf ? 'ws-lousa-fs-prof' : 'ws-lousa-fs-aluno');
+        if (!modal) return;
+
+        const estaAtivo = modal.classList.contains('ws-lousa-modal-fs');
+        const ativar = forcarEstado !== null ? !!forcarEstado : !estaAtivo;
+
+        modal.classList.toggle('ws-lousa-modal-fs', ativar);
+
+        if (btnFs) {
+            btnFs.innerHTML = Workspace.Avaliacoes.obterIconeFullscreenLousa(ativar);
+            btnFs.title = ativar ? 'Voltar ao tamanho padrão' : 'Ampliar lousa em tela cheia';
         }
 
-        const modalAlunoHeader = document.querySelector('#ws-modal-lousa-aluno-fullscreen > div:first-child');
-        if (modalAlunoHeader && !document.getElementById('ws-lousa-timer-aluno')) {
-            const btnCloseAluno = modalAlunoHeader.querySelector('button[onclick*="fecharLousaFullscreen"]');
-            const badgeAluno = document.createElement('div');
-            badgeAluno.id = 'ws-lousa-timer-aluno';
-            badgeAluno.style.cssText = 'background: rgba(15, 23, 42, 0.75); border: 1px solid #10b981; color: #34d399; padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 12px; white-space: nowrap;';
-            badgeAluno.innerHTML = '⏱️ 00:00:00';
-            if (btnCloseAluno) modalAlunoHeader.insertBefore(badgeAluno, btnCloseAluno);
-            else modalAlunoHeader.appendChild(badgeAluno);
+        try {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (ativar && !fsEl) {
+                const reqFs = modal.requestFullscreen || modal.webkitRequestFullscreen;
+                if (reqFs) await reqFs.call(modal).catch(() => {});
+            } else if (!ativar && fsEl) {
+                const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+                if (exitFs) await exitFs.call(document).catch(() => {});
+            }
+        } catch (e) {}
+
+        if (iframe && iframe.contentWindow) {
+            try {
+                iframe.contentWindow.postMessage({ type: 'LOUSA_FULLSCREEN_SYNC', ativo: ativar }, '*');
+            } catch (e) {}
         }
+    },
+
+    // ⏱️ Injeta o cronómetro e o botão [ ] (Tela Cheia) ao lado esquerdo do botão ✕
+    garantirElementoCronometroLousa: () => {
+        Workspace.Avaliacoes.injetarCSSFullscreenLousa();
+
+        const configurarBarraModal = (modalId, closeSelector, timerId, fsBtnId, tipo, corTimer) => {
+            const modalHeader = document.querySelector(`#${modalId} > div:first-child`);
+            if (!modalHeader) return;
+            const btnClose = modalHeader.querySelector(closeSelector);
+            const paiBotao = btnClose ? btnClose.parentElement : modalHeader;
+
+            if (btnClose) {
+                btnClose.setAttribute('data-lousa-fs-keep', '1');
+                let ancestral = btnClose.parentElement;
+                while (ancestral && ancestral !== modalHeader) {
+                    ancestral.setAttribute('data-lousa-fs-keep-wrap', '1');
+                    ancestral = ancestral.parentElement;
+                }
+            }
+
+            if (!document.getElementById(timerId)) {
+                const badge = document.createElement('div');
+                badge.id = timerId;
+                badge.style.cssText = `background: rgba(15, 23, 42, 0.75); border: 1px solid ${corTimer.border}; color: ${corTimer.color}; padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; white-space: nowrap;`;
+                badge.innerHTML = '⏱️ 00:00:00';
+                if (btnClose) paiBotao.insertBefore(badge, btnClose);
+                else modalHeader.appendChild(badge);
+            }
+
+            if (!document.getElementById(fsBtnId)) {
+                const btnFs = document.createElement('button');
+                btnFs.type = 'button';
+                btnFs.id = fsBtnId;
+                btnFs.className = 'ws-lousa-fs-btn';
+                btnFs.setAttribute('data-lousa-fs-keep', '1');
+                btnFs.title = 'Ampliar lousa em tela cheia';
+                btnFs.innerHTML = Workspace.Avaliacoes.obterIconeFullscreenLousa(false);
+                btnFs.onclick = () => Workspace.Avaliacoes.alternarTelaCheiaLousa(tipo);
+                if (btnClose) paiBotao.insertBefore(btnFs, btnClose);
+                else modalHeader.appendChild(btnFs);
+            }
+        };
+
+        configurarBarraModal('ws-modal-lousa-prof', 'button[onclick*="fecharLousaProfessor"]', 'ws-lousa-timer-prof', 'ws-lousa-fs-prof', 'prof', { border: '#334155', color: '#94a3b8' });
+        configurarBarraModal('ws-modal-lousa-aluno-fullscreen', 'button[onclick*="fecharLousaFullscreen"]', 'ws-lousa-timer-aluno', 'ws-lousa-fs-aluno', 'aluno', { border: '#10b981', color: '#34d399' });
 
         if (!Workspace.Avaliacoes._listenerMsgTimerLousa) {
             window.addEventListener('message', (e) => {
@@ -3473,6 +3626,22 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                     Workspace.Avaliacoes.gerirRelogioUsoLousa(!!d.ativa, d.ativadaEm || null);
                 }
             });
+            // Se o utilizador sair da tela cheia pela tecla ESC, restaura automaticamente a barra padrão
+            const sincronizarEscFullscreen = () => {
+                const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+                if (!fsEl) {
+                    const mProf = document.getElementById('ws-modal-lousa-prof');
+                    const mAluno = document.getElementById('ws-modal-lousa-aluno-fullscreen');
+                    if (mProf && mProf.classList.contains('ws-lousa-modal-fs')) {
+                        Workspace.Avaliacoes.alternarTelaCheiaLousa('prof', false);
+                    }
+                    if (mAluno && mAluno.classList.contains('ws-lousa-modal-fs')) {
+                        Workspace.Avaliacoes.alternarTelaCheiaLousa('aluno', false);
+                    }
+                }
+            };
+            document.addEventListener('fullscreenchange', sincronizarEscFullscreen);
+            document.addEventListener('webkitfullscreenchange', sincronizarEscFullscreen);
             Workspace.Avaliacoes._listenerMsgTimerLousa = true;
         }
     },
@@ -3737,6 +3906,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             });
         } catch (e) {}
         Workspace.Avaliacoes.gerirRelogioUsoLousa(false, null);
+        await Workspace.Avaliacoes.alternarTelaCheiaLousa('prof', false);
         if (modal) modal.style.display = 'none';
         if (iframe) iframe.src = '';
         document.body.style.overflow = '';
@@ -3753,6 +3923,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
     },
 
     fecharLousaFullscreen: () => {
+        Workspace.Avaliacoes.alternarTelaCheiaLousa('aluno', false);
         const modal = document.getElementById('ws-modal-lousa-aluno-fullscreen');
         if (modal) { modal.style.display = 'none'; document.body.style.overflow = ''; }
         if (Workspace.Avaliacoes._lousaTimerInterval) {

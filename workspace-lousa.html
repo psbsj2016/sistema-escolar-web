@@ -460,15 +460,27 @@
     #badge-somente-leitura { display: none; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px); color: #f1f5f9; padding: 7px 15px; border-radius: 999px; font-size: 12px; font-weight: 700; z-index: 30; border: 1px solid rgba(255,255,255,0.12); white-space: nowrap; pointer-events: none; }
 
     /* Responsividade Mobile / Tablet */
+    body.lousa-modo-fullscreen #canvas-stage {
+      padding: 42px 0 0 0 !important;
+    }
+    body.lousa-modo-fullscreen #lousa-canvas {
+      border-radius: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
     @media (max-width: 900px) {
       .sidebar-left {
         position: fixed; left: 0; top: 0; bottom: 0; z-index: 55;
         box-shadow: 12px 0 36px rgba(15,23,42,0.28);
       }
-      #canvas-stage { padding: 44px 6px 8px 6px; }
+      #canvas-stage { padding: 44px 4px 4px 4px; }
       #floating-quick-dock {
         left: 6px; right: 6px; transform: none; width: calc(100% - 12px);
         max-width: none; justify-content: flex-start;
+      }
+      body.lousa-modo-fullscreen #floating-quick-dock {
+        right: 92px;
+        width: calc(100% - 98px);
       }
     }
   </style>
@@ -800,6 +812,8 @@
       let currentTool = 'pen';
       let currentColor = '#0f172a';
       let currentSize = 6;
+      let viewW = 1280;
+      let viewH = 720;
       let camera = { x: 0, y: 0, zoom: 1 };
       let targetStudentCamera = null;
       let animFrameCamera = null;
@@ -1114,18 +1128,29 @@
 
       function ajustarTamanhoCanvas() {
         const dpr = window.devicePixelRatio || 1;
-        const padTop = (role === 'aluno' && isReadonly) ? 16 : 54;
-        const stageW = Math.max(100, (stageEl.clientWidth || window.innerWidth) - 18);
+        const emFs = document.body.classList.contains('lousa-modo-fullscreen');
+        const somenteLeitura = (role === 'aluno' && isReadonly);
+        const padX = emFs ? 0 : (window.innerWidth <= 900 ? 8 : 14);
+        const padTop = somenteLeitura ? (emFs ? 0 : 12) : (emFs ? 42 : 48);
+
+        const stageW = Math.max(100, (stageEl.clientWidth || window.innerWidth) - padX);
         const stageH = Math.max(100, (stageEl.clientHeight || window.innerHeight) - padTop);
 
-        const escalaFit = Math.min(stageW / 1280, stageH / 720);
-        const cssW = Math.floor(1280 * escalaFit);
-        const cssH = Math.floor(720 * escalaFit);
-        canvas.style.width = cssW + 'px';
-        canvas.style.height = cssH + 'px';
+        // Preenche 100% da tela sem bordas cinzas e sem distorcer círculos ou textos
+        const aspect = stageW / stageH;
+        if (aspect >= 1280 / 720) {
+          viewH = 720;
+          viewW = Math.round(720 * aspect);
+        } else {
+          viewW = 1280;
+          viewH = Math.round(1280 / aspect);
+        }
 
-        const physW = Math.max(1, Math.floor(1280 * dpr));
-        const physH = Math.max(1, Math.floor(720 * dpr));
+        canvas.style.width = stageW + 'px';
+        canvas.style.height = stageH + 'px';
+
+        const physW = Math.max(1, Math.floor(viewW * dpr));
+        const physH = Math.max(1, Math.floor(viewH * dpr));
         canvas.width = physW;
         canvas.height = physH;
         inkCanvas.width = physW;
@@ -1145,8 +1170,8 @@
       function telaParaQuadro(clientX, clientY) {
         validarCameraSegura();
         const rect = canvas.getBoundingClientRect();
-        const canvasX = (clientX - rect.left) * (1280 / Math.max(1, rect.width));
-        const canvasY = (clientY - rect.top) * (720 / Math.max(1, rect.height));
+        const canvasX = (clientX - rect.left) * (viewW / Math.max(1, rect.width));
+        const canvasY = (clientY - rect.top) * (viewH / Math.max(1, rect.height));
         return {
           x: (canvasX - camera.x) / camera.zoom,
           y: (canvasY - camera.y) / camera.zoom
@@ -1159,8 +1184,8 @@
         const canvasX = worldX * camera.zoom + camera.x;
         const canvasY = worldY * camera.zoom + camera.y;
         return {
-          x: rect.left + canvasX * (rect.width / 1280),
-          y: rect.top + canvasY * (rect.height / 720)
+          x: rect.left + canvasX * (rect.width / viewW),
+          y: rect.top + canvasY * (rect.height / viewH)
         };
       }
 
@@ -2483,8 +2508,8 @@
       function desenharQuadro() {
         validarCameraSegura();
 
-        // CAMADA 1: Fundo limpo (Grade, Pauta, Pontilhado ou Branco)
-        desenharFundoCanvas(ctx, 1280, 720);
+        // CAMADA 1: Fundo limpo ocupando toda a área visível
+                     desenharFundoCanvas(ctx, viewW, viewH);
 
         // CAMADA 2: Tinta e Objetos na camada transparente (inkCanvas)
         inkCtx.save();
@@ -3053,8 +3078,8 @@
             const novoMidY = (pts[0].y + pts[1].y) / 2;
 
             const rect = canvas.getBoundingClientRect();
-            const fatorX = 1280 / Math.max(1, rect.width);
-            const fatorY = 720 / Math.max(1, rect.height);
+            const fatorX = viewW / Math.max(1, rect.width);
+           const fatorY = viewH / Math.max(1, rect.height);
             const startCx = (pinchStartState.midX - rect.left) * fatorX;
             const startCy = (pinchStartState.midY - rect.top) * fatorY;
             const worldMidX = (startCx - pinchStartState.camX) / pinchStartState.zoom;
@@ -3075,9 +3100,9 @@
 
         // 1. Panorâmica da tela
         if (isPanningBoard && panStartScreenPt && panStartCam) {
-          const rect = canvas.getBoundingClientRect();
-          const fatorX = 1280 / Math.max(1, rect.width);
-          const fatorY = 720 / Math.max(1, rect.height);
+                           const rect = canvas.getBoundingClientRect();
+                           const fatorX = viewW / Math.max(1, rect.width);
+                           const fatorY = viewH / Math.max(1, rect.height);
           camera.x = panStartCam.x + (e.clientX - panStartScreenPt.x) * fatorX;
           camera.y = panStartCam.y + (e.clientY - panStartScreenPt.y) * fatorY;
           desenharQuadro();
@@ -3328,10 +3353,10 @@
       }, { passive: false });
 
       function aplicarZoomNoPonto(fator, clientX = null, clientY = null) {
-        validarCameraSegura();
-        const rect = canvas.getBoundingClientRect();
-        const cx = clientX !== null ? (clientX - rect.left) * (1280 / Math.max(1, rect.width)) : 640;
-        const cy = clientY !== null ? (clientY - rect.top) * (720 / Math.max(1, rect.height)) : 360;
+                     validarCameraSegura();
+                     const rect = canvas.getBoundingClientRect();
+                     const cx = clientX !== null ? (clientX - rect.left) * (viewW / Math.max(1, rect.width)) : viewW / 2;
+                     const cy = clientY !== null ? (clientY - rect.top) * (viewH / Math.max(1, rect.height)) : viewH / 2;
 
         const worldX = (cx - camera.x) / camera.zoom;
         const worldY = (cy - camera.y) / camera.zoom;
@@ -3381,12 +3406,12 @@
       }
 
       function selecionarFerramenta(novaTool) {
-        // Se saiu do laser, limpa a bolinha vermelha
-        if (currentTool === 'laser' && novaTool !== 'laser') {
-          laserHead = null;
-          laserTrail = [];
-          agendarSalvamentoNuvem(60);
-        }
+        // Se saiu do laser, limpa a bolinha vermelha também na tela do aluno
+                      if (currentTool === 'laser' && novaTool !== 'laser') {
+                      laserHead = null;
+                      laserTrail = [];
+                      transmitirLaserAoVivo(true);
+                 }
         if (novaTool !== 'eraser') eraserHoverPt = null;
         if (novaTool !== 'highlighter') highlighterHoverSnap = null;
 
@@ -3670,9 +3695,9 @@
       }
 
       function obterFatorTelaPorMundo() {
-        const rect = canvas.getBoundingClientRect();
-        return (Math.max(1, rect.width) / 1280) * (camera.zoom || 1);
-      }
+                    const rect = canvas.getBoundingClientRect();
+                    return (Math.max(1, rect.width) / viewW) * (camera.zoom || 1);
+                 }
 
       function alinharToolbarFlutuanteTexto() {
         if (!textFloatingToolbar || textEditorBox.style.display !== 'flex') return;
@@ -5182,6 +5207,18 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           confirmarEditoresAbertosAntesDeSalvar();
           clearTimeout(saveTimer);
           await salvarDadosNuvem();
+          return;
+        }
+       if (msg.type === 'LOUSA_FULLSCREEN_SYNC') {
+          const emFs = !!msg.ativo;
+          document.body.classList.toggle('lousa-modo-fullscreen', emFs);
+          if (emFs) {
+            alternarMenuLateral(true);
+          } else if (window.innerWidth > 900) {
+            alternarMenuLateral(false);
+          }
+          setTimeout(ajustarTamanhoCanvas, 50);
+          setTimeout(ajustarTamanhoCanvas, 260);
           return;
         }
         if (msg.type === 'MUDAR_TURMA_LOUSA' || msg.turmaId !== undefined) {
