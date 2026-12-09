@@ -3649,6 +3649,11 @@
       if (!manterCronometro) {
         pararCronometroDuracaoLive();
       }
+      if (activeSpeakerTimer) { clearInterval(activeSpeakerTimer); activeSpeakerTimer = null; }
+      activeSpeakerAnalysers.clear();
+      if (activeSpeakerCtx) { try { activeSpeakerCtx.close(); } catch (e) {} activeSpeakerCtx = null; }
+      streamsPorParticipantId.clear();
+      spotlightParticipantId = null;
       const poolAudio = document.getElementById('live-remote-audio-pool');
       if (poolAudio) poolAudio.innerHTML = '';
       if (!manterCronometro) {
@@ -5985,6 +5990,8 @@
       const nomePessoa = String(infoPessoa?.nome || 'Participante').trim();
       const cargoPessoa = String(infoPessoa?.role || 'aluno').toLowerCase();
 
+      streamsPorParticipantId.set(pId, remoteStream);
+
       // 🔊 Áudio remoto vai SEMPRE para o pool fora das áreas ocultáveis (alunos se ouvem em qualquer tela!)
       anexarAudioRemotoNoPool(pId, remoteStream);
 
@@ -5992,8 +5999,19 @@
       if (!IS_GESTOR_OU_PROF && cargoPessoa === 'professor') {
         professorPrincipalPeerId = remotePeerId;
         professorPrincipalNome = nomePessoa;
-        const videoMain = document.getElementById('video-prof-main');
-        if (videoMain) {
+        if (!spotlightParticipantId) {
+          const videoMain = document.getElementById('video-prof-main');
+          if (videoMain) {
+            videoMain.muted = true;
+            videoMain.volume = 0;
+            if (videoMain.srcObject !== remoteStream) {
+              videoMain.srcObject = remoteStream;
+            }
+            videoMain.play().catch(() => {});
+          }
+          atualizarFundoCamaraPrincipal();
+        }
+       
           videoMain.muted = true;
           videoMain.volume = 0;
           if (videoMain.srcObject !== remoteStream) {
@@ -7522,7 +7540,8 @@ function estaEmModoTelaCheiaOuHorizontal() {
           } else if (data.type === 'VIDEO_AULA_NOVA') {
             if (!estaEmLiveOuAtividadeCriticaPlayClass()) {
               carregarCatalogo(false);
-            } else if (data.type === 'VIDEO_LIVE_EVENTO') {
+            }
+          } else if (data.type === 'VIDEO_LIVE_EVENTO') {
             if (liveAtivaObj && data.salaCodigo && data.salaCodigo !== liveAtivaObj.codigoSala) return;
 
             if (data.subtipo === 'PEDIDO_ENTRADA') {
