@@ -1123,10 +1123,70 @@
     .vc-input:focus, .vc-select:focus, .vc-textarea:focus { border-color: var(--primary); background: #fff; }
     .vc-label { font-size: 12px; font-weight: 800; color: #334155; display: block; margin-top: 12px; }
 
+    /* Progresso na miniatura + Velocidade do Player + Active Speaker + Spotlight + Enquete */
+    .thumb-progress-track {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 4px;
+      background: rgba(15, 23, 42, 0.55); z-index: 4;
+    }
+    .thumb-progress-fill {
+      height: 100%; background: linear-gradient(90deg, #38bdf8, #2563eb); transition: width 0.2s;
+    }
+    .speed-pills-wrap {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #f1f5f9; border: 1px solid #cbd5e1; padding: 3px; border-radius: 999px;
+    }
+    .speed-pill-btn {
+      border: none; background: transparent; color: #475569;
+      padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .speed-pill-btn.active { background: #1d7dfa; color: #fff; }
+    .participant-tile { cursor: pointer; }
+    .participant-tile.speaking-active {
+      border-color: #22c55e !important;
+      box-shadow: 0 0 0 2.5px rgba(34, 197, 94, 0.65), 0 0 16px rgba(34, 197, 94, 0.35) !important;
+    }
+    .participant-tile.pinned-tile {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.7) !important;
+    }
+    .tile-mod-actions {
+      position: absolute; top: 4px; right: 4px; z-index: 8;
+      display: flex; gap: 3px; opacity: 0.92;
+    }
+    .tile-mod-btn {
+      width: 22px; height: 22px; border-radius: 6px; border: none;
+      background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 11px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .tile-mod-btn:hover { background: #2563eb; }
+    .tile-mod-btn.kick:hover { background: #e11d48; }
+
+    #live-poll-overlay {
+      display: none; position: absolute; left: 14px; bottom: 82px; z-index: 44;
+      width: 310px; max-width: calc(100% - 28px);
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid #3b82f6; border-radius: 14px; padding: 13px;
+      color: #fff; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6);
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .poll-opt-btn {
+      width: 100%; position: relative; overflow: hidden; text-align: left;
+      background: #1e293b; border: 1px solid #334155; color: #f8fafc;
+      border-radius: 9px; padding: 8px 10px; margin-top: 6px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .poll-opt-btn:hover { border-color: #60a5fa; }
+    .poll-opt-btn.voted { border-color: #10b981; background: rgba(16, 185, 129, 0.14); }
+    .poll-opt-bar {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: rgba(59, 130, 246, 0.28); pointer-events: none; transition: width 0.28s ease;
+    }
+
     #vc-toast {
       position: fixed; bottom: 24px; right: 24px; background: #10b981; color: #fff;
       padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 13px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4); z-index: 200; display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4); z-index: 2147483647; display: none;
     }
   </style>
 </head>
@@ -1226,8 +1286,21 @@
             <h2 id="player-titulo" style="margin: 6px 0 6px 0; font-size: 20px; color: #0f172a; font-weight: 800; letter-spacing: -0.3px;">Título da Aula</h2>
             <p id="player-descricao" style="color: #475569; font-size: 13.5px; line-height: 1.55; margin: 0; white-space: pre-wrap;"></p>
 
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px;">
+              <div class="speed-pills-wrap" id="player-speed-bar" title="Velocidade de reprodução">
+                <span style="font-size:11px; font-weight:800; color:#64748b; padding:0 6px;">⚡ Velocidade:</span>
+                <button type="button" class="speed-pill-btn active" data-rate="1" onclick="alterarVelocidadeVideo(1)">1x</button>
+                <button type="button" class="speed-pill-btn" data-rate="1.25" onclick="alterarVelocidadeVideo(1.25)">1.25x</button>
+                <button type="button" class="speed-pill-btn" data-rate="1.5" onclick="alterarVelocidadeVideo(1.5)">1.5x</button>
+                <button type="button" class="speed-pill-btn" data-rate="2" onclick="alterarVelocidadeVideo(2)">2x</button>
+              </div>
+              <a id="btn-material-apoio-video" href="#" target="_blank" rel="noopener noreferrer" class="vc-btn" style="display:none; background:#ecfdf5; color:#047857; border-color:#a7f3d0; padding:7px 14px; font-size:12.5px;">
+                <span>📎</span> <span id="lbl-material-apoio-video">Material de Apoio</span>
+              </a>
+            </div>
+
             <div class="info-actions-row">
-              <button type="button" class="vc-btn primary" id="btn-like-video" onclick="interagirVideoAtual('like')">
+              <button type="button" class="vc-btn" id="btn-like-video" onclick="interagirVideoAtual('like')">
                 <span>👍</span>
                 <span>Curtir ( <span id="count-likes">0</span> )</span>
               </button>
@@ -1471,6 +1544,13 @@
       <label class="vc-label">OU 2. Colar Link Direto / YouTube (Opcional)</label>
       <input type="url" id="up-url-direta" class="vc-input" placeholder="https://...">
 
+      <div style="margin-top:14px; padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px;">
+        <label class="vc-label" style="margin-top:0; color:#047857;">📎 Material de Apoio da Aula (PDF, Slide, Exercício — Opcional)</label>
+        <input type="file" id="up-material-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.zip" class="vc-input" style="padding:7px;">
+        <input type="url" id="up-material-url" class="vc-input" placeholder="Ou cole um link de apoio (Drive, PDF, exercício...)">
+        <input type="text" id="up-material-nome" class="vc-input" placeholder="Nome exibido no botão (Ex: PDF de Exercícios)">
+      </div>
+
       <div id="up-progress-wrap" style="display: none; margin-top: 14px;">
         <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px;">
           <span id="up-progress-label">A enviar vídeo para a nuvem...</span>
@@ -1520,8 +1600,62 @@
         </div>
       </div>
 
+      <div style="background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+          <div style="font-weight: 800; font-size: 13.5px; color: #f8fafc;">🎚️ Dispositivos de Áudio e Vídeo</div>
+          <div>
+            <label style="font-size: 11px; color: #94a3b8; font-weight: 700;">🎤 Microfone</label>
+            <select id="sel-device-mic" class="vc-select" style="background:#1e293b; color:#fff; border-color:#334155; font-size:12px; padding:8px;" onchange="trocarDispositivoMidiaLive('audioinput', this.value)"></select>
+          </div>
+          <div>
+            <label style="font-size: 11px; color: #94a3b8; font-weight: 700;">📷 Câmara</label>
+            <select id="sel-device-cam" class="vc-select" style="background:#1e293b; color:#fff; border-color:#334155; font-size:12px; padding:8px;" onchange="trocarDispositivoMidiaLive('videoinput', this.value)"></select>
+          </div>
+          <div id="wrap-device-speaker">
+            <label style="font-size: 11px; color: #94a3b8; font-weight: 700;">🔊 Saída de Áudio (Fone / Caixa)</label>
+            <select id="sel-device-speaker" class="vc-select" style="background:#1e293b; color:#fff; border-color:#334155; font-size:12px; padding:8px;" onchange="trocarDispositivoMidiaLive('audiooutput', this.value)"></select>
+          </div>
+        </div>
+
       <div style="display: flex; justify-content: flex-end; margin-top: 18px;">
         <button type="button" class="vc-btn primary" onclick="fecharModalConfigLive()">Concluído</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📊 MODAL CRIAR ENQUETE RELÂMPAGO NA LIVE (EXCLUSIVO PROFESSOR) -->
+  <div class="vc-modal" id="modal-enquete-live" style="z-index: 2147483647;">
+    <div class="vc-modal-card" style="max-width: 440px; background: #0f172a; color: #fff; border-color: #334155;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin: 0; font-size: 17px; color: #fff;">📊 Criar Enquete Relâmpago</h3>
+        <button type="button" class="vc-btn" style="background:#1e293b; color:#fff; border-color:#334155;" onclick="fecharModalEnqueteLive()">✕</button>
+      </div>
+      <label class="vc-label" style="color:#cbd5e1; margin-top:0;">Pergunta *</label>
+      <input type="text" id="poll-input-pergunta" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" placeholder="Ex: Qual forma está correta?">
+      <label class="vc-label" style="color:#cbd5e1;">Opções (mínimo 2, máximo 4)</label>
+      <input type="text" id="poll-input-op1" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" placeholder="Opção 1">
+      <input type="text" id="poll-input-op2" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" placeholder="Opção 2">
+      <input type="text" id="poll-input-op3" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" placeholder="Opção 3 (opcional)">
+      <input type="text" id="poll-input-op4" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" placeholder="Opção 4 (opcional)">
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="vc-btn" style="background:#1e293b; color:#cbd5e1; border-color:#334155;" onclick="fecharModalEnqueteLive()">Cancelar</button>
+        <button type="button" class="vc-btn primary" onclick="publicarEnqueteRelampagoLive()">🚀 Lançar na Tela</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 👥 MODAL LISTA DE PRESENÇA DO HISTÓRICO DE LIVES -->
+  <div class="vc-modal" id="modal-presenca-live" style="z-index: 2147483647;">
+    <div class="vc-modal-card" style="max-width: 520px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <h3 style="margin: 0; font-size: 17px; color: #0f172a;">👥 Lista de Presença da Aula</h3>
+          <div id="presenca-live-subtitulo" style="font-size:12px; color:#64748b; margin-top:2px;"></div>
+        </div>
+        <button type="button" class="vc-btn" onclick="document.getElementById('modal-presenca-live').style.display='none'">✕</button>
+      </div>
+      <div id="presenca-live-lista" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="vc-btn primary" onclick="copiarListaPresencaLiveAtual()">📋 Copiar Chamada</button>
       </div>
     </div>
   </div>
@@ -2038,6 +2172,86 @@
       }
 
       modal.style.display = 'flex';
+      carregarDispositivosMidiaLive();
+    }
+
+    let selectedMicDeviceId = '';
+    let selectedCamDeviceId = '';
+    let selectedSpeakerDeviceId = '';
+
+    async function carregarDispositivosMidiaLive() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devs = await navigator.mediaDevices.enumerateDevices();
+        const mics = devs.filter(d => d.kind === 'audioinput');
+        const cams = devs.filter(d => d.kind === 'videoinput');
+        const spks = devs.filter(d => d.kind === 'audiooutput');
+
+        const selMic = document.getElementById('sel-device-mic');
+        const selCam = document.getElementById('sel-device-cam');
+        const selSpk = document.getElementById('sel-device-speaker');
+        const wrapSpk = document.getElementById('wrap-device-speaker');
+
+        if (selMic) {
+          selMic.innerHTML = mics.length
+            ? mics.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === selectedMicDeviceId ? 'selected' : ''}>${esc(d.label || `Microfone ${i + 1}`)}</option>`).join('')
+            : '<option value="">Padrão do sistema</option>';
+        }
+        if (selCam) {
+          selCam.innerHTML = cams.length
+            ? cams.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === selectedCamDeviceId ? 'selected' : ''}>${esc(d.label || `Câmara ${i + 1}`)}</option>`).join('')
+            : '<option value="">Padrão do sistema</option>';
+        }
+        const suportaSink = typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
+        if (wrapSpk) wrapSpk.style.display = (suportaSink && spks.length > 0) ? 'block' : 'none';
+        if (selSpk && suportaSink) {
+          selSpk.innerHTML = spks.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === selectedSpeakerDeviceId ? 'selected' : ''}>${esc(d.label || `Saída ${i + 1}`)}</option>`).join('');
+        }
+      } catch (e) {}
+    }
+
+    async function trocarDispositivoMidiaLive(kind, deviceId) {
+      if (!deviceId) return;
+      try {
+        if (kind === 'audiooutput') {
+          selectedSpeakerDeviceId = deviceId;
+          const audios = document.querySelectorAll('#live-remote-audio-pool audio');
+          for (const a of audios) {
+            if (typeof a.setSinkId === 'function') await a.setSinkId(deviceId).catch(() => {});
+          }
+          mostrarToast('🔊 Saída de áudio alterada!');
+          return;
+        }
+        if (kind === 'audioinput') {
+          selectedMicDeviceId = deviceId;
+          const st = await navigator.mediaDevices.getUserMedia({ audio: { ...OPCOES_AUDIO_ANTI_ECO, deviceId: { exact: deviceId } }, video: false });
+          const novaTrilha = st.getAudioTracks()[0];
+          if (novaTrilha && meuStreamLocal) {
+            meuStreamLocal.getAudioTracks().forEach(t => { meuStreamLocal.removeTrack(t); try { t.stop(); } catch (e) {} });
+            novaTrilha.enabled = micAtivo;
+            meuStreamLocal.addTrack(novaTrilha);
+            await substituirTrilhaEmTodasChamadas('audio', novaTrilha);
+            mostrarToast('🎤 Microfone trocado com sucesso!');
+          }
+        } else if (kind === 'videoinput') {
+          selectedCamDeviceId = deviceId;
+          const st = await navigator.mediaDevices.getUserMedia({ video: { ...obterOpcoesVideoLocal(), deviceId: { exact: deviceId } }, audio: false });
+          const novaTrilha = st.getVideoTracks()[0];
+          if (novaTrilha && meuStreamLocal) {
+            meuStreamLocal.getVideoTracks().forEach(t => { meuStreamLocal.removeTrack(t); try { t.stop(); } catch (e) {} });
+            novaTrilha.enabled = camAtiva;
+            meuStreamLocal.addTrack(novaTrilha);
+            if (!profTelaPartilhadaAtiva) {
+              streamTransmissaoAtual = meuStreamLocal;
+              atualizarPreviewVideoLocal();
+              await substituirTrilhaEmTodasChamadas('video', novaTrilha);
+            }
+            mostrarToast('📷 Câmara trocada com sucesso!');
+          }
+        }
+      } catch (e) {
+        mostrarToast('⚠️ Não foi possível trocar o dispositivo selecionado.', '#f59e0b');
+      }
     }
 
     function fecharModalConfigLive() {
@@ -2308,6 +2522,45 @@
       renderizarGrelhaCatalogo();
     }
 
+    // 💾 PROGRESSO LOCAL + NUVEM ("CONTINUAR DE ONDE PAROU")
+    function obterMapaProgressoLocal() {
+      try { return JSON.parse(localStorage.getItem(`ws_vid_prog_${USER_ID || 'anon'}`) || '{}'); }
+      catch (e) { return {}; }
+    }
+    function obterProgressoVideo(v) {
+      if (!v) return { seg: 0, duracao: 0 };
+      const local = obterMapaProgressoLocal()[v.id];
+      const chaveUser = String(USER_ID || '').replace(/\./g, '_');
+      const remoto = v.progressoPorAluno ? v.progressoPorAluno[chaveUser] : null;
+      const seg = Math.max(Number(local?.seg) || 0, Number(remoto?.seg) || 0);
+      const dur = Number(v.duracaoSegundos) || Number(local?.duracao) || Number(remoto?.duracao) || 0;
+      return { seg, duracao: dur };
+    }
+    let ultimoEnvioProgressoMs = 0;
+    function salvarProgressoVideo(videoId, segAtual, durTotal, forcarNuvem = false) {
+      if (!videoId || !Number.isFinite(segAtual)) return;
+      const seg = Math.floor(segAtual);
+      const dur = Math.floor(durTotal || 0);
+      const mapa = obterMapaProgressoLocal();
+      mapa[videoId] = { seg, duracao: dur, ts: Date.now() };
+      try { localStorage.setItem(`ws_vid_prog_${USER_ID || 'anon'}`, JSON.stringify(mapa)); } catch (e) {}
+
+      const agora = Date.now();
+      if (!forcarNuvem && (agora - ultimoEnvioProgressoMs) < 12000) return;
+      ultimoEnvioProgressoMs = agora;
+      fetch(`/api/workspace/video-aulas/videos/${encodeURIComponent(videoId)}/interagir`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ acao: 'progresso', userId: USER_ID, tempoAtual: seg, duracaoTotal: dur })
+      }).catch(() => {});
+    }
+
+    function extrairMiniaturaYoutubeLocal(url) {
+      const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+      return m ? `https://img.youtube.com/vi/${m[1]}/hqdefault.jpg` : null;
+    }
+
     function renderizarGrelhaCatalogo() {
       const grid = document.getElementById('catalogo-grid');
       const termo = (document.getElementById('input-search').value || '').trim().toLowerCase();
@@ -2338,9 +2591,14 @@
       grid.innerHTML = lista.map(v => {
         const concluido = Array.isArray(v.concluidosPor) && v.concluidosPor.includes(USER_ID);
         const qtdLikes = Array.isArray(v.likes) ? v.likes.length : 0;
-        const capaImg = v.miniatura
-          ? `<img src="${esc(v.miniatura)}" alt="Capa" onerror="this.style.display='none'">`
+        const capaUrl = v.miniatura || extrairMiniaturaYoutubeLocal(v.urlVideo);
+        const capaImg = capaUrl ? `<img src="${esc(capaUrl)}" alt="Capa" onerror="this.style.display='none'">` : '';
+        const prog = obterProgressoVideo(v);
+        const pctProg = concluido ? 100 : (prog.duracao > 0 ? Math.min(100, Math.round((prog.seg / prog.duracao) * 100)) : 0);
+        const barraProgHtml = pctProg > 2
+          ? `<div class="thumb-progress-track"><div class="thumb-progress-fill" style="width:${pctProg}%;"></div></div>`
           : '';
+
         return `
           <div class="video-card" onclick="reproduzirVideo('${esc(v.id)}')">
             <div class="video-thumb">
@@ -2349,6 +2607,7 @@
               ${v.isGravacaoLive ? `<div class="thumb-badge-live">🔴 LIVE GRAVADA</div>` : ''}
               <div class="thumb-play-icon">▶</div>
               <div class="thumb-badge-duration">${formatarDuracao(v.duracaoSegundos)}</div>
+              ${barraProgHtml}
             </div>
             <div class="video-card-body">
               <div>
@@ -2357,6 +2616,7 @@
                   ${concluido ? `<span style="font-size:11px; color:#10b981; font-weight:800;">✓ Concluída</span>` : `<span style="font-size:11px; color:#64748b; font-weight:700;">🏫 ${esc(v.destinoNome || 'Turma')}</span>`}
                 </div>
                 <div style="font-weight: 800; font-size: 15.5px; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">${esc(v.titulo)}</div>
+                ${v.materialUrl ? `<div style="font-size:11px; color:#047857; font-weight:700; margin-bottom:4px;">📎 Com Material de Apoio</div>` : ''}
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid #f1f5f9; font-size: 12px; color: #64748b; font-weight: 600;">
                 <span>▶ ${v.visualizacoes || 0} visualizações &nbsp;|&nbsp; 👍 ${qtdLikes}</span>
@@ -2373,7 +2633,18 @@
 
     document.getElementById('input-search').addEventListener('input', renderizarGrelhaCatalogo);
 
-    // 3. REPRODUTOR COM SEQUÊNCIA AUTOMÁTICA (PLAYLIST)
+    let velocidadeVideoAtual = Number(localStorage.getItem('ws_video_speed') || '1') || 1;
+    function alterarVelocidadeVideo(rate) {
+      velocidadeVideoAtual = Number(rate) || 1;
+      localStorage.setItem('ws_video_speed', String(velocidadeVideoAtual));
+      const vidEl = document.getElementById('active-html5-video');
+      if (vidEl) vidEl.playbackRate = velocidadeVideoAtual;
+      document.querySelectorAll('#player-speed-bar .speed-pill-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.rate) === velocidadeVideoAtual);
+      });
+    }
+
+    // 3. REPRODUTOR COM SEQUÊNCIA AUTOMÁTICA, VELOCIDADE, MATERIAL DE APOIO E RETOMADA DE PROGRESSO
     function reproduzirVideo(videoId) {
       const video = catalogoVideos.find(v => v.id === videoId);
       if (!video || !itemPermitidoParaMinhaTurma(video)) return;
@@ -2397,12 +2668,33 @@
       const urlBruta = String(video.urlVideo || '').trim();
       const url = /^(https?:\/\/|\/)/i.test(urlBruta) ? urlBruta : '';
       const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+      const speedBar = document.getElementById('player-speed-bar');
 
       if (ytMatch) {
+        if (speedBar) speedBar.style.display = 'none';
         stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${esc(ytMatch[1])}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
       } else {
-stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls autoplay playsinline></video>`;
+        if (speedBar) speedBar.style.display = 'inline-flex';
+        stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls autoplay playsinline></video>`;
         const vidEl = document.getElementById('active-html5-video');
+        const progSalvo = obterProgressoVideo(video);
+
+        vidEl.addEventListener('loadedmetadata', () => {
+          vidEl.playbackRate = velocidadeVideoAtual;
+          if (progSalvo.seg > 5 && vidEl.duration && progSalvo.seg < vidEl.duration * 0.95) {
+            vidEl.currentTime = progSalvo.seg;
+            mostrarToast(`⏩ Retomando a aula de ${formatarDuracao(progSalvo.seg)}...`);
+          }
+        });
+        vidEl.addEventListener('timeupdate', () => {
+          if (vidEl.currentTime > 3) {
+            salvarProgressoVideo(video.id, vidEl.currentTime, vidEl.duration, false);
+          }
+        });
+        vidEl.addEventListener('pause', () => {
+          salvarProgressoVideo(video.id, vidEl.currentTime, vidEl.duration, true);
+        });
+
         const tratarTelaCheiaVideoGravado = () => {
           const fsAtivo = Boolean(document.fullscreenElement === vidEl || document.webkitFullscreenElement === vidEl);
           if (fsAtivo) {
@@ -2418,21 +2710,32 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         vidEl.addEventListener('fullscreenchange', tratarTelaCheiaVideoGravado);
         vidEl.addEventListener('webkitfullscreenchange', tratarTelaCheiaVideoGravado);
         vidEl.onended = () => {
+          salvarProgressoVideo(video.id, vidEl.duration || 0, vidEl.duration || 0, true);
           const idxAtual = sequenciaAtualLista.findIndex(x => x.id === video.id);
           if (idxAtual !== -1 && idxAtual + 1 < sequenciaAtualLista.length) {
             mostrarToast('⏭️ A iniciar próxima aula da sequência...');
             setTimeout(() => reproduzirVideo(sequenciaAtualLista[idxAtual + 1].id), 1200);
           }
         };
+        alterarVelocidadeVideo(velocidadeVideoAtual);
       }
 
- const totalViewsAgora = (video.visualizacoes || 0) + 1;
+      const btnMat = document.getElementById('btn-material-apoio-video');
+      const lblMat = document.getElementById('lbl-material-apoio-video');
+      if (btnMat) {
+        if (video.materialUrl && /^(https?:\/\/|\/)/i.test(video.materialUrl)) {
+          btnMat.href = video.materialUrl;
+          btnMat.style.display = 'inline-flex';
+          if (lblMat) lblMat.innerText = video.materialNome || 'Baixar Material de Apoio';
+        } else {
+          btnMat.style.display = 'none';
+        }
+      }
+
+      const totalViewsAgora = (video.visualizacoes || 0) + 1;
       document.getElementById('player-assunto-badge').innerText = video.assunto;
       document.getElementById('player-ordem-badge').innerText = `Aula ${video.ordem || 1} de ${sequenciaAtualLista.length}`;
       document.getElementById('player-views-badge').innerText = `👁 ${totalViewsAgora} visualizações`;
-      const mirrorViews = document.getElementById('stage-views-mirror');
-      if (mirrorViews) mirrorViews.innerText = `${totalViewsAgora} visualizações`;
-
       document.getElementById('player-titulo').innerText = video.titulo;
       document.getElementById('player-descricao').innerText = video.descricao || 'Sem descrição adicional.';
 
@@ -2442,7 +2745,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
       document.getElementById('btn-delete-video').style.display = IS_GESTOR_OU_PROF ? 'inline-flex' : 'none';
       const btnEditVid = document.getElementById('btn-edit-video');
-                if (btnEditVid) btnEditVid.style.display = IS_GESTOR_OU_PROF ? 'inline-flex' : 'none';
+      if (btnEditVid) btnEditVid.style.display = IS_GESTOR_OU_PROF ? 'inline-flex' : 'none';
 
       fetch(`/api/workspace/video-aulas/videos/${encodeURIComponent(video.id)}/interagir`, {
         method: 'POST',
@@ -2463,10 +2766,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         const tocando = v.id === videoAtualObj.id;
         const concluido = Array.isArray(v.concluidosPor) && v.concluidosPor.includes(USER_ID);
         const numeroAula = v.ordem || (idx + 1);
-        const subtituloItem = tocando
-          ? 'Aula atual'
-          : (concluido ? 'Aula concluída ✓' : 'Próxima aula');
-
+        const subtituloItem = tocando ? 'Aula atual' : (concluido ? 'Aula concluída ✓' : 'Próxima aula');
         const iconeDireita = (tocando || concluido)
           ? `<div class="pl-status-right done">✓</div>`
           : `<div class="pl-status-right">&gt;</div>`;
@@ -2489,6 +2789,10 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
     }
 
     function fecharPlayerVoltarCatalogo() {
+      const vidEl = document.getElementById('active-html5-video');
+      if (vidEl && videoAtualObj) {
+        salvarProgressoVideo(videoAtualObj.id, vidEl.currentTime, vidEl.duration, true);
+      }
       const stage = document.getElementById('player-stage');
       if (stage) stage.innerHTML = '';
       videoAtualObj = null;
@@ -2519,22 +2823,11 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       });
     }
 
-    function copiarLinkVideoAtual() {
-      if (!videoAtualObj) return;
-      copiarLinkDireto('video', videoAtualObj.id);
-    }
+    function copiarLinkVideoAtual() { if (videoAtualObj) copiarLinkDireto('video', videoAtualObj.id); }
+    function copiarLinkSequenciaAtual() { if (videoAtualObj) copiarLinkDireto('playlist', videoAtualObj.assuntoSlug); }
+    function copiarLinkAssuntoSelecionado() { if (assuntoFiltroAtual !== 'TODOS') copiarLinkDireto('playlist', assuntoFiltroAtual); }
 
-    function copiarLinkSequenciaAtual() {
-      if (!videoAtualObj) return;
-      copiarLinkDireto('playlist', videoAtualObj.assuntoSlug);
-    }
-
-    function copiarLinkAssuntoSelecionado() {
-      if (assuntoFiltroAtual === 'TODOS') return;
-      copiarLinkDireto('playlist', assuntoFiltroAtual);
-    }
-
-    // 5. LIKES, CONCLUSÃO E COMENTÁRIOS
+    // 5. LIKES, CONCLUSÃO E COMENTÁRIOS COM SELO DO PROFESSOR E MODERAÇÃO
     function atualizarBotoesInteracaoPlayer() {
       if (!videoAtualObj) return;
       const likes = Array.isArray(videoAtualObj.likes) ? videoAtualObj.likes : [];
@@ -2542,8 +2835,9 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
       document.getElementById('count-likes').innerText = likes.length;
       const btnLike = document.getElementById('btn-like-video');
+      const jaCurtiu = likes.includes(USER_ID);
       if (btnLike) {
-        btnLike.classList.add('primary');
+        btnLike.classList.toggle('primary', jaCurtiu);
       }
 
       const btnConc = document.getElementById('btn-concluir-video');
@@ -2575,6 +2869,31 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       } catch (e) {}
     }
 
+    function responderComentarioVideo(nomeAutor) {
+      const inp = document.getElementById('input-comentario-video');
+      if (!inp) return;
+      inp.value = `@${nomeAutor} `;
+      inp.focus();
+    }
+
+    async function apagarComentarioVideo(comentarioId) {
+      if (!videoAtualObj || !comentarioId) return;
+      try {
+        const res = await fetch(`/api/workspace/video-aulas/videos/${encodeURIComponent(videoAtualObj.id)}/interagir`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ acao: 'apagar_comentario', comentarioId })
+        });
+        const data = await res.json();
+        if (data && data.success) {
+          videoAtualObj.comentarios = (videoAtualObj.comentarios || []).filter(c => String(c.id) !== String(comentarioId));
+          renderizarComentariosPlayer();
+          mostrarToast('🗑️ Comentário removido.');
+        }
+      } catch (e) {}
+    }
+
     function renderizarComentariosPlayer() {
       const box = document.getElementById('lista-comentarios-video');
       const coms = (videoAtualObj && Array.isArray(videoAtualObj.comentarios)) ? videoAtualObj.comentarios : [];
@@ -2582,15 +2901,27 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         box.innerHTML = `<div style="color: var(--text-muted); font-size: 12.5px;">Nenhuma dúvida publicada ainda nesta aula.</div>`;
         return;
       }
-      box.innerHTML = coms.slice().reverse().map(c => `
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 14px; border-radius: 10px;">
-          <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #1d4ed8; font-weight: 800; margin-bottom: 4px;">
-            <span>👤 ${esc(c.autorNome)}</span>
-            <span style="color: #64748b;">${new Date(c.data).toLocaleDateString('pt-BR')}</span>
+      box.innerHTML = coms.slice().reverse().map(c => {
+        const ehProfCom = c.autorRole === 'professor';
+        const podeApagar = IS_GESTOR_OU_PROF || (c.autorId && String(c.autorId) === String(USER_ID));
+        const nomeJs = String(c.autorNome || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <div style="background: ${ehProfCom ? '#eff6ff' : '#f8fafc'}; border: 1px solid ${ehProfCom ? '#93c5fd' : '#e2e8f0'}; padding: 10px 14px; border-radius: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items:center; gap:8px; font-size: 11.5px; color: #1d4ed8; font-weight: 800; margin-bottom: 4px;">
+              <span style="display:inline-flex; align-items:center; gap:6px;">
+                <span>${ehProfCom ? '🎓' : '👤'} ${esc(c.autorNome)}</span>
+                ${ehProfCom ? `<span style="background:#2563eb; color:#fff; padding:1px 7px; border-radius:99px; font-size:10px;">Professor</span>` : ''}
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:8px; color:#64748b; font-weight:600;">
+                <span>${new Date(c.data).toLocaleDateString('pt-BR')}</span>
+                <button type="button" onclick="responderComentarioVideo('${nomeJs}')" style="border:none; background:transparent; color:#2563eb; font-size:11px; font-weight:700; cursor:pointer; padding:0;">↩ Responder</button>
+                ${podeApagar ? `<button type="button" onclick="apagarComentarioVideo('${esc(c.id)}')" style="border:none; background:transparent; color:#e11d48; font-size:12px; cursor:pointer; padding:0;" title="Apagar comentário">🗑️</button>` : ''}
+              </span>
+            </div>
+            <div style="font-size: 13px; color: #1e293b; line-height:1.45;">${esc(c.texto)}</div>
           </div>
-          <div style="font-size: 13px; color: #1e293b;">${esc(c.texto)}</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     async function enviarComentarioVideo() {
@@ -2631,7 +2962,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       } catch (e) {}
     }
 
-    // 6. UPLOAD DE NOVA VÍDEO-AULA COM BARRA DE PROGRESSO REAL
+    // 6. UPLOAD E EDIÇÃO DE VÍDEO-AULA (COM MATERIAL DE APOIO E MINIATURA YOUTUBE)
     let editandoVideoId = null;
 
     function abrirModalUpload() {
@@ -2648,6 +2979,9 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       document.getElementById('up-descricao').value = '';
       document.getElementById('up-file').value = '';
       document.getElementById('up-url-direta').value = '';
+      const fMat = document.getElementById('up-material-file'); if (fMat) fMat.value = '';
+      const uMat = document.getElementById('up-material-url'); if (uMat) uMat.value = '';
+      const nMat = document.getElementById('up-material-nome'); if (nMat) nMat.value = '';
       const wrap = document.getElementById('up-progress-wrap');
       if (wrap) wrap.style.display = 'none';
 
@@ -2678,13 +3012,15 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       document.getElementById('up-descricao').value = video.descricao || '';
       document.getElementById('up-file').value = '';
       document.getElementById('up-url-direta').value = video.urlVideo || '';
+      const fMat = document.getElementById('up-material-file'); if (fMat) fMat.value = '';
+      const uMat = document.getElementById('up-material-url'); if (uMat) uMat.value = video.materialUrl || '';
+      const nMat = document.getElementById('up-material-nome'); if (nMat) nMat.value = video.materialNome || '';
 
       const selDest = document.getElementById('up-destino');
       if (selDest) {
         const existePorId = Array.from(selDest.options).some(o => o.value === (video.destino || 'global'));
-        if (existePorId) {
-          selDest.value = video.destino || 'global';
-        } else {
+        if (existePorId) selDest.value = video.destino || 'global';
+        else {
           const optPorNome = Array.from(selDest.options).find(o => normalizarStr(o.getAttribute('data-nome')) === normalizarStr(video.destinoNome));
           selDest.value = optPorNome ? optPorNome.value : 'global';
         }
@@ -2724,8 +3060,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
           xhr.upload.onprogress = (e) => {
             if (e.lengthComputable && onProgress) {
-              const pct = Math.round((e.loaded / e.total) * 100);
-              onProgress(pct);
+              onProgress(Math.round((e.loaded / e.total) * 100));
             }
           };
 
@@ -2761,10 +3096,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         xhr.withCredentials = true;
 
         xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable && onProgress) {
-            const pct = Math.round((e.loaded / e.total) * 100);
-            onProgress(pct);
-          }
+          if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
         };
 
         xhr.onload = () => {
@@ -2773,7 +3105,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
             if (xhr.status >= 200 && xhr.status < 300 && resp.success) resolve(resp);
             else reject(new Error(resp.error || `Falha no servidor (Status ${xhr.status}).`));
           } catch (err) {
-            reject(new Error(`O servidor demorou a responder ou excedeu o limite.`));
+            reject(new Error('O servidor demorou a responder ou excedeu o limite.'));
           }
         };
         xhr.onerror = () => reject(new Error('Falha de rede durante o envio do vídeo.'));
@@ -2791,6 +3123,10 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const descricao = document.getElementById('up-descricao').value.trim();
       const fileInput = document.getElementById('up-file');
       let urlVideo = document.getElementById('up-url-direta').value.trim();
+
+      const matFileInput = document.getElementById('up-material-file');
+      let materialUrl = (document.getElementById('up-material-url')?.value || '').trim();
+      let materialNome = (document.getElementById('up-material-nome')?.value || '').trim();
 
       const ehEdicao = Boolean(editandoVideoId);
       const idAlvoEdicao = editandoVideoId;
@@ -2833,6 +3169,23 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
           urlVideo = videoOriginal.urlVideo || '';
         }
 
+        if (!miniatura && urlVideo) {
+          miniatura = extrairMiniaturaYoutubeLocal(urlVideo);
+        }
+
+        if (matFileInput && matFileInput.files[0]) {
+          wrap.style.display = 'block';
+          labelProg.innerText = '📎 A enviar Material de Apoio...';
+          const fdMat = new FormData();
+          fdMat.append('anexos', matFileInput.files[0]);
+          const upMatRes = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: fdMat });
+          const upMatData = await upMatRes.json().catch(() => null);
+          if (upMatRes.ok && upMatData?.success && upMatData.anexos?.[0]?.url) {
+            materialUrl = upMatData.anexos[0].url;
+            if (!materialNome) materialNome = matFileInput.files[0].name;
+          }
+        }
+
         const endpoint = ehEdicao
           ? `/api/workspace/video-aulas/videos/${encodeURIComponent(idAlvoEdicao)}`
           : '/api/workspace/video-aulas/videos';
@@ -2847,6 +3200,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
             escolaId: ESCOLA_ID,
             titulo, assunto, ordem, descricao,
             urlVideo, miniatura, duracaoSegundos,
+            materialUrl: materialUrl || null,
+            materialNome: materialNome || (materialUrl ? 'Material de Apoio' : null),
             destino, destinoNome,
             autorId: USER_ID, autorNome: USER_NAME
           })
@@ -2858,12 +3213,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         const urlAnterior = estavaAssistindoEste ? (videoAtualObj.urlVideo || '') : '';
 
         mostrarToast(ehEdicao ? '✅ Configurações da vídeo-aula atualizadas!' : '🎉 Vídeo-aula publicada com sucesso!');
-        document.getElementById('up-titulo').value = '';
-        document.getElementById('up-descricao').value = '';
-        document.getElementById('up-file').value = '';
-        document.getElementById('up-url-direta').value = '';
         fecharModalUpload();
-
         await carregarCatalogo(false);
 
         if (assuntoFiltroAtual !== 'TODOS' && !catalogoSequencias.some(s => s.slug === assuntoFiltroAtual)) {
@@ -2875,18 +3225,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         if (estavaAssistindoEste) {
           const atualizado = catalogoVideos.find(v => v.id === idAlvoEdicao);
           if (atualizado) {
-            if (atualizado.urlVideo !== urlAnterior) {
-              reproduzirVideo(atualizado.id);
-            } else {
-              videoAtualObj = atualizado;
-              const seqObj = catalogoSequencias.find(s => s.slug === atualizado.assuntoSlug);
-              sequenciaAtualLista = seqObj ? seqObj.videos : [atualizado];
-              document.getElementById('player-assunto-badge').innerText = atualizado.assunto;
-              document.getElementById('player-ordem-badge').innerText = `Aula ${atualizado.ordem || 1} de ${sequenciaAtualLista.length}`;
-              document.getElementById('player-titulo').innerText = atualizado.titulo;
-              document.getElementById('player-descricao').innerText = atualizado.descricao || 'Sem descrição adicional.';
-              renderizarFilaSequenciaSidebar();
-            }
+            if (atualizado.urlVideo !== urlAnterior) reproduzirVideo(atualizado.id);
+            else reproduzirVideo(atualizado.id);
           }
         }
       } catch (err) {
@@ -2999,7 +3339,6 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         const inputLink = document.getElementById('live-crypto-link-input');
         if (inputLink) inputLink.value = linkCripto;
 
-        // ⚡ SUGESTÃO 3: Se a opção estiver marcada, publica automaticamente o cartão na Sala de Acessos com o link exato!
         if (publicarNaSalaAcessos) {
           const dataHoraFinal = dataAgendada || new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
           await fetch('/api/workspace/avaliacoes', {
@@ -3022,8 +3361,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
         navigator.clipboard.writeText(linkCripto).then(() => {
           mostrarToast(publicarNaSalaAcessos
-            ? '📅 Link copiado e sessão publicada automaticamente na Sala de Acessos!'
-            : '🔐 Link Criptografado agendado e copiado para a área de transferência!');
+            ? '📅 Link copiado e sessão publicada na Sala de Acessos!'
+            : '🔐 Link Criptografado agendado e copiado!');
         }).catch(() => {
           prompt('Copie o link direto da aula agendada:', linkCripto);
         });
@@ -3034,19 +3373,14 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
     function copiarLinkLiveCriptografado() {
       const inp = document.getElementById('live-crypto-link-input');
-      if (!inp || !inp.value) {
-        gerarLinkUnicoAntesDaLive();
-        return;
-      }
+      if (!inp || !inp.value) { gerarLinkUnicoAntesDaLive(); return; }
       navigator.clipboard.writeText(inp.value).then(() => {
         mostrarToast('🔐 Link Criptografado copiado para a área de transferência!');
       });
     }
 
-   function toggleSelecionarTodosHistorico(marcar) {
-      document.querySelectorAll('.chk-hist-live').forEach(chk => {
-        chk.checked = Boolean(marcar);
-      });
+    function toggleSelecionarTodosHistorico(marcar) {
+      document.querySelectorAll('.chk-hist-live').forEach(chk => { chk.checked = Boolean(marcar); });
       atualizarBotaoExclusaoMassaHistorico();
     }
 
@@ -3055,20 +3389,63 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const marcados = todos.filter(c => c.checked);
       const btnMassa = document.getElementById('btn-excluir-hist-massa');
       const chkMaster = document.getElementById('chk-hist-todos');
-
       if (chkMaster) {
         chkMaster.checked = todos.length > 0 && marcados.length === todos.length;
         chkMaster.indeterminate = marcados.length > 0 && marcados.length < todos.length;
       }
-
       if (btnMassa) {
-        if (marcados.length > 0) {
-          btnMassa.style.display = 'inline-flex';
-          btnMassa.innerText = `🗑️ Excluir Selecionados (${marcados.length})`;
-        } else {
-          btnMassa.style.display = 'none';
-        }
+        btnMassa.style.display = marcados.length > 0 ? 'inline-flex' : 'none';
+        if (marcados.length > 0) btnMassa.innerText = `🗑️ Excluir Selecionados (${marcados.length})`;
       }
+    }
+
+    let presencaLiveModalAtual = null;
+    function abrirModalPresencaLive(liveId) {
+      const item = (historicoLivesCache || []).find(x => x.id === liveId);
+      if (!item) return;
+      presencaLiveModalAtual = item;
+      const sub = document.getElementById('presenca-live-subtitulo');
+      const box = document.getElementById('presenca-live-lista');
+      if (sub) sub.innerText = `${item.titulo} • ${item.destinoNome || 'Todas as Turmas'}`;
+
+      const registros = item.historicoPresenca && typeof item.historicoPresenca === 'object'
+        ? Object.values(item.historicoPresenca)
+        : [];
+      registros.sort((a, b) => (b.tempoTotalSeg || 0) - (a.tempoTotalSeg || 0));
+
+      if (!registros.length) {
+        box.innerHTML = `<div style="text-align:center; padding:26px; color:#64748b; font-size:13px;">Nenhum registo de presença gravado para esta transmissão.</div>`;
+      } else {
+        box.innerHTML = registros.map(r => {
+          const min = Math.max(1, Math.round((Number(r.tempoTotalSeg) || 0) / 60));
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+              <div>
+                <div style="font-weight:800; font-size:13.5px; color:#0f172a;">${r.role === 'professor' ? '🎓' : '✅'} ${esc(r.nome || 'Participante')}</div>
+                <div style="font-size:11.5px; color:#64748b;">Entrou: ${formatarDataHoraBR(r.entrouEm).slice(11, 16)} • Último sinal: ${formatarDataHoraBR(r.ultimaVezEm).slice(11, 16)}</div>
+              </div>
+              <span style="background:#dcfce7; color:#15803d; padding:4px 10px; border-radius:99px; font-size:11.5px; font-weight:800;">⏱️ ~${min} min</span>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('modal-presenca-live').style.display = 'flex';
+    }
+
+    function copiarListaPresencaLiveAtual() {
+      const item = presencaLiveModalAtual;
+      if (!item) return;
+      const registros = item.historicoPresenca ? Object.values(item.historicoPresenca) : [];
+      const linhas = [
+        `📋 *PRESENÇA - PLAYCLASS & MEET*`,
+        `🖥️ *Aula:* ${item.titulo}`,
+        `🏫 *Turma:* ${item.destinoNome || 'Todas as Turmas'}`,
+        `📅 *Início:* ${formatarDataHoraBR(item.inicioUsoEm || item.criadaEm)}`,
+        ``,
+        `👥 *PARTICIPANTES (${registros.length}):*`,
+        ...registros.map(r => `✅ ${r.nome} (~${Math.max(1, Math.round((r.tempoTotalSeg || 0) / 60))} min)`)
+      ].join('\n');
+      navigator.clipboard.writeText(linhas).then(() => mostrarToast('📋 Lista de presença copiada!')).catch(() => {});
     }
 
     async function carregarHistoricoLives() {
@@ -3102,6 +3479,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         tbody.innerHTML = historicoLivesCache.map(item => {
           const token = item.tokenCriptografado || item.codigoSala || item.id;
           const aguardandoInicio = !item.ativa && !item.encerradaEm;
+          const qtdPresencas = item.historicoPresenca ? Object.keys(item.historicoPresenca).length : 0;
           const txtAgendamento = item.dataAgendada && item.dataAgendada.includes('T')
             ? `<div style="font-size:11px; color:#0284c7; font-weight:700; margin-top:2px;">📅 Agendada: ${esc(item.dataAgendada.split('T')[0].split('-').reverse().join('/') + ' às ' + item.dataAgendada.split('T')[1].slice(0, 5))}</div>`
             : '';
@@ -3113,7 +3491,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
                 : `<span style="background:#fef3c7; color:#b45309; padding:4px 10px; border-radius:99px; font-size:11px; font-weight:800;">📅 Link Agendado</span>`);
 
           const btnUsarEstudio = aguardandoInicio
-            ? `<button type="button" class="vc-btn success" style="padding:6px 10px; font-size:11.5px;" onclick="carregarAgendamentoDoHistoricoNoEstudio('${esc(item.id)}')" title="Carregar este link no Estúdio para iniciar a transmissão">📡 Iniciar</button>`
+            ? `<button type="button" class="vc-btn success" style="padding:6px 10px; font-size:11.5px;" onclick="carregarAgendamentoDoHistoricoNoEstudio('${esc(item.id)}')">📡 Iniciar</button>`
             : '';
 
           return `
@@ -3134,7 +3512,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
               <td style="text-align:right; white-space:nowrap;">
                 <div style="display:inline-flex; gap:6px; align-items:center;">
                   ${btnUsarEstudio}
-                  <button type="button" class="vc-btn primary" style="padding:6px 10px; font-size:11.5px;" onclick="copiarLinkDireto('live', '${esc(token)}')">🔐 Copiar Link</button>
+                  <button type="button" class="vc-btn" style="padding:6px 10px; font-size:11.5px; background:#ecfdf5; color:#047857; border-color:#a7f3d0;" onclick="abrirModalPresencaLive('${esc(item.id)}')" title="Ver lista de presença">👥 (${qtdPresencas})</button>
+                  <button type="button" class="vc-btn primary" style="padding:6px 10px; font-size:11.5px;" onclick="copiarLinkDireto('live', '${esc(token)}')">🔐 Link</button>
                   <button type="button" class="vc-btn danger" style="padding:6px 9px; font-size:11.5px;" onclick="excluirItemHistoricoLive('${esc(item.id)}')" title="Apagar registo">🗑️</button>
                 </div>
               </td>
@@ -3149,15 +3528,9 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
     async function excluirItemHistoricoLive(id) {
       if (!id || !confirm('Deseja remover este registo do histórico de lives?')) return;
       try {
-        const res = await fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-          credentials: 'include'
-        });
+        const res = await fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
         const data = await res.json();
-        if (data && data.success) {
-          mostrarToast('🗑️ Registo removido do histórico.');
-          carregarHistoricoLives();
-        }
+        if (data && data.success) { mostrarToast('🗑️ Registo removido do histórico.'); carregarHistoricoLives(); }
       } catch (e) {}
     }
 
@@ -3165,24 +3538,14 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const ids = Array.from(document.querySelectorAll('.chk-hist-live:checked')).map(c => c.value).filter(Boolean);
       if (ids.length === 0) return;
       if (!confirm(`Deseja excluir permanentemente ${ids.length} registo(s) selecionado(s) do histórico?`)) return;
-
       const btnMassa = document.getElementById('btn-excluir-hist-massa');
-      if (btnMassa) {
-        btnMassa.disabled = true;
-        btnMassa.innerText = `⏳ Excluindo ${ids.length}...`;
-      }
-
+      if (btnMassa) { btnMassa.disabled = true; btnMassa.innerText = `⏳ Excluindo ${ids.length}...`; }
       try {
         const resultados = await Promise.allSettled(
-          ids.map(id =>
-            fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, {
-              method: 'DELETE',
-              credentials: 'include'
-            }).then(r => r.json())
-          )
+          ids.map(id => fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' }).then(r => r.json()))
         );
         const removidos = resultados.filter(r => r.status === 'fulfilled' && r.value && r.value.success).length;
-        mostrarToast(`🗑️ ${removidos} de ${ids.length} registo(s) excluído(s) do histórico!`);
+        mostrarToast(`🗑️ ${removidos} de ${ids.length} registo(s) excluído(s)!`);
         await carregarHistoricoLives();
       } catch (e) {
         mostrarToast('Erro ao excluir registos selecionados.', '#e11d48');
@@ -3199,6 +3562,11 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         const data = await res.json();
         if (!res.ok || !data || !data.success) {
           mostrarToast(data?.error || '🚫 Acesso bloqueado: esta Live pertence exclusivamente a outra turma.', '#e11d48');
+          alternarAba('catalogo');
+          return;
+        }
+        if (data.encerrada) {
+          mostrarToast('⏹️ Esta transmissão ao vivo já foi encerrada. Confira a gravação no Catálogo!', '#f59e0b');
           alternarAba('catalogo');
           return;
         }
@@ -3829,10 +4197,16 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       if (stage.dataset.salaMontada === `${codigoSala}_${modoMotorLive}`) return;
       stage.dataset.salaMontada = `${codigoSala}_${modoMotorLive}`;
 
-      // Exclusivo para o Professor/Gestor no Menu ⋯: Projetar Lousa + Gravar Ecrã e Câmara logo abaixo
+      // Exclusivo para o Professor/Gestor no Menu ⋯: Lousa, Enquete, Silenciar Todos e Gravação
       const itensExclusivosProfMenuHTML = IS_GESTOR_OU_PROF ? `
         <button type="button" class="more-menu-item" id="menu-item-projetar-lousa" onclick="fecharMenuTresPontos(); alternarProjecaoLousaNaLive();">
           <span>🖍️</span> <span id="label-projetar-lousa">Projetar Lousa</span>
+        </button>
+        <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); abrirModalEnqueteLive();">
+          <span>📊</span> <span>Enquete Relâmpago</span>
+        </button>
+        <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); silenciarTodosAlunosLive();">
+          <span>🔇</span> <span>Silenciar Todos os Alunos</span>
         </button>
         <div style="height:1px; background:#334155; margin:4px 0;"></div>
         <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); alternarGravacaoAula('screen');">
@@ -3901,8 +4275,9 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
                   <span class="camera-avatar-label" id="main-camera-avatar-label">Câmara desligada</span>
                 </div>
                 <video id="video-prof-main" autoplay playsinline controlsList="nodownload nofullscreen noremoteplayback" style="position:relative; z-index:2; max-width:100%; max-height:100%; width:100%; height:100%; object-fit:contain !important; background:transparent;"></video>
-                <div style="position:absolute; bottom:10px; left:12px; background:rgba(15,23,42,0.82); color:#fff; padding:4px 10px; border-radius:8px; font-size:11.5px; font-weight:700; pointer-events:none; z-index:5;">
-                  👨‍🏫 ${IS_GESTOR_OU_PROF ? `${esc(USER_NAME)} (Você - Professor)` : `Tela Principal da Aula`}
+                <div id="main-stage-caption" style="position:absolute; bottom:10px; left:12px; background:rgba(15,23,42,0.82); color:#fff; padding:4px 10px; border-radius:8px; font-size:11.5px; font-weight:700; z-index:5; display:inline-flex; align-items:center; gap:8px;">
+                  <span id="main-stage-caption-text">👨‍🏫 ${IS_GESTOR_OU_PROF ? `${esc(USER_NAME)} (Você - Professor)` : `Tela Principal da Aula`}</span>
+                  <button type="button" id="btn-unpin-spotlight" style="display:none; background:#334155; color:#fff; border:none; border-radius:6px; padding:2px 8px; font-size:10.5px; font-weight:800; cursor:pointer;" onclick="event.stopPropagation(); soltarSpotlightPalco();">✕ Soltar</button>
                 </div>
 
                 <!-- 🖍️ CAMADA DE PROJEÇÃO DA LOUSA -->
@@ -4003,6 +4378,9 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
             </div>
           </div>
 
+          <!-- 📊 ENQUETE RELÂMPAGO AO VIVO -->
+          <div id="live-poll-overlay"></div>
+
           <!-- 💬 MENSAGENS DO MINI CHAT EXIBIDAS DIRETAMENTE NA TELA -->
           <div id="live-onscreen-overlay"></div>
 
@@ -4049,6 +4427,9 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       configurarGestoArrastePainelMonitoramento();
       atualizarRotuloBotaoTelaCheia();
 
+      if (liveAtivaObj && liveAtivaObj.enqueteAtiva) {
+        renderizarEnqueteNaTela(liveAtivaObj.enqueteAtiva);
+      }
       iniciarConexaoWebRTCSala(codigoSala);
     }
 
@@ -4124,8 +4505,16 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       if (removidos === 0 && chaveAluno) {
         document.querySelectorAll(`[data-aluno-chave="${CSS.escape(chaveAluno)}"]`).forEach(el => el.remove());
       }
-      if (idLimpo) delete estadoMicsParticipantes[idLimpo];
-      else if (chaveAluno) delete estadoMicsParticipantes[chaveAluno];
+      if (idLimpo) {
+        delete estadoMicsParticipantes[idLimpo];
+        if (maosLevantadasMap.has(idLimpo)) {
+          maosLevantadasMap.delete(idLimpo);
+          renderizarPainelMaosLevantadas();
+        }
+        if (spotlightParticipantId === idLimpo) soltarSpotlightPalco();
+      } else if (chaveAluno) {
+        delete estadoMicsParticipantes[chaveAluno];
+      }
 
       const summary = document.getElementById('webrtc-mics-summary');
       if (summary) {
@@ -4427,6 +4816,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         subtipo: 'REACAO',
         salaCodigo: liveAtivaObj?.codigoSala || '',
         escolaId: ESCOLA_ID,
+        autorId: obterMeuParticipantId(),
         autorNome: USER_NAME,
         texto: emoji,
         emoji: emoji
@@ -4442,12 +4832,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
           body: JSON.stringify(payload)
         });
       } catch (e) {
-        conexoesAlunos.forEach(conn => {
-          try { if (conn && conn.open) conn.send(payload); } catch (err) {}
-        });
-        if (window._conexaoComProf && window._conexaoComProf.open) {
-          try { window._conexaoComProf.send(payload); } catch (err) {}
-        }
+        enviarDadosParaTodosPeers(payload);
       } finally {
         setTimeout(() => { enviandoReacaoAgora = false; }, 220);
       }
@@ -4457,12 +4842,11 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       const emojiTexto = dados?.texto || dados?.emoji;
       if (!dados || !emojiTexto) return;
 
-      if (!isMinha && String(dados.autorNome || '').trim() === String(USER_NAME).trim()) {
-        return;
-      }
+      if (!isMinha && dados.autorId && String(dados.autorId) === obterMeuParticipantId()) return;
+      if (!isMinha && !dados.autorId && String(dados.autorNome || '').trim() === String(USER_NAME).trim()) return;
 
       const agora = Date.now();
-      const chaveAssinatura = `${String(dados.autorNome).trim()}_${String(emojiTexto).trim()}`;
+      const chaveAssinatura = `${dados.id || ''}_${String(dados.autorId || dados.autorNome).trim()}_${String(emojiTexto).trim()}`;
       const ultimoTempo = reacoesProcessadas.get(chaveAssinatura) || 0;
       if (agora - ultimoTempo < 2200) return;
       if (reacoesProcessadas.size > 60) {
@@ -4610,6 +4994,10 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       audioEl.volume = somSaidaAtivo ? 1 : 0;
       if (audioEl.srcObject !== remoteStream) {
         audioEl.srcObject = remoteStream;
+        monitorarActiveSpeaker(idUnico, remoteStream);
+      }
+      if (selectedSpeakerDeviceId && typeof audioEl.setSinkId === 'function') {
+        audioEl.setSinkId(selectedSpeakerDeviceId).catch(() => {});
       }
 
       if (somSaidaAtivo) {
@@ -5041,8 +5429,52 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         return true;
       }
 
-      mostrarToast('⚠️ Este navegador não permitiu abrir janela flutuante externa. Use Chrome ou Edge atualizado.', '#f59e0b');
-      return false;
+      // 3️⃣ FALLBACK INTERNO MÓVEL E REDIMENSIONÁVEL (Firefox / iOS dentro de iframe)
+      document.body.classList.remove('modo-cinema-live', 'modo-minimizado-pip');
+      document.body.classList.add('modo-pip-interno');
+      document.getElementById('view-live').style.display = 'block';
+      document.getElementById('view-catalogo').style.display = 'block';
+      configurarArrasteERedimensionamentoPipInterno();
+      mostrarToast('🪟 Janela flutuante interna ativa! Arraste ou redimensione pelo canto ⤡.');
+      return true;
+    }
+
+    function configurarArrasteERedimensionamentoPipInterno() {
+      const box = document.getElementById('view-live');
+      const bar = document.getElementById('pip-restore-bar');
+      const handle = document.getElementById('pip-resize-handle');
+      if (!box || !bar || !handle || box.dataset.pipDragOk === '1') return;
+      box.dataset.pipDragOk = '1';
+
+      let modo = null, sx = 0, sy = 0, sl = 0, st = 0, sw = 0, sh = 0;
+      bar.addEventListener('pointerdown', (e) => {
+        if (!document.body.classList.contains('modo-pip-interno') || e.target.closest('button')) return;
+        const r = box.getBoundingClientRect();
+        modo = 'drag'; sx = e.clientX; sy = e.clientY; sl = r.left; st = r.top;
+        box.style.right = 'auto'; box.style.bottom = 'auto';
+        box.style.left = r.left + 'px'; box.style.top = r.top + 'px';
+        e.preventDefault();
+      });
+      handle.addEventListener('pointerdown', (e) => {
+        if (!document.body.classList.contains('modo-pip-interno')) return;
+        const r = box.getBoundingClientRect();
+        modo = 'resize'; sx = e.clientX; sy = e.clientY; sw = r.width; sh = r.height;
+        box.style.right = 'auto'; box.style.bottom = 'auto';
+        box.style.left = r.left + 'px'; box.style.top = r.top + 'px';
+        e.preventDefault(); e.stopPropagation();
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!modo) return;
+        if (modo === 'drag') {
+          const nl = Math.max(6, Math.min(window.innerWidth - box.offsetWidth - 6, sl + (e.clientX - sx)));
+          const nt = Math.max(6, Math.min(window.innerHeight - box.offsetHeight - 6, st + (e.clientY - sy)));
+          box.style.left = nl + 'px'; box.style.top = nt + 'px';
+        } else if (modo === 'resize') {
+          box.style.width = Math.max(255, Math.min(window.innerWidth - 16, sw + (e.clientX - sx))) + 'px';
+          box.style.height = Math.max(185, Math.min(window.innerHeight - 16, sh + (e.clientY - sy))) + 'px';
+        }
+      });
+      window.addEventListener('pointerup', () => { modo = null; });
     }
 
     function maximizarChamadaAoVivo() {
@@ -5132,7 +5564,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
 
       if (lousaProjetadaAtiva) {
         const salaLousaId = liveAtivaObj?.codigoSala || 'live_lousa_ativa';
-        const urlLousa = `/workspace-lousa.html?role=professor&room=${encodeURIComponent(salaLousaId)}&userId=${encodeURIComponent(USER_ID)}&escolaId=${encodeURIComponent(ESCOLA_ID)}&_t=${Date.now()}`;
+        const papelLousa = IS_GESTOR_OU_PROF ? 'professor' : 'aluno';
+        const urlLousa = `/workspace-lousa.html?role=${papelLousa}&room=${encodeURIComponent(salaLousaId)}&userId=${encodeURIComponent(USER_ID)}&alunoRefId=${encodeURIComponent(ALUNO_REF_ID)}&escolaId=${encodeURIComponent(ESCOLA_ID)}&_t=${Date.now()}`;
         if (!iframe.src || !iframe.src.includes(salaLousaId)) {
           iframe.src = urlLousa;
         }
@@ -5232,6 +5665,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         subtipo: 'CHAT',
         salaCodigo: liveAtivaObj?.codigoSala || '',
         escolaId: ESCOLA_ID,
+        autorId: obterMeuParticipantId(),
         autorNome: USER_NAME,
         autorRole: IS_GESTOR_OU_PROF ? 'professor' : 'aluno',
         texto: texto
@@ -5247,12 +5681,7 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
           body: JSON.stringify(payload)
         });
       } catch (e) {
-        conexoesAlunos.forEach(conn => {
-          try { if (conn && conn.open) conn.send(payload); } catch (err) {}
-        });
-        if (window._conexaoComProf && window._conexaoComProf.open) {
-          try { window._conexaoComProf.send(payload); } catch (err) {}
-        }
+        enviarDadosParaTodosPeers(payload);
       } finally {
         setTimeout(() => { enviandoChatAgora = false; }, 250);
       }
@@ -5261,9 +5690,8 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
     const mensagensLiveProcessadas = new Map();
     function desenharMensagemMiniChat(dados, isMinha = false) {
       if (!dados || !dados.texto) return;
-      if (!isMinha && String(dados.autorNome || '').trim() === String(USER_NAME).trim()) {
-        return;
-      }
+      if (!isMinha && dados.autorId && String(dados.autorId) === obterMeuParticipantId()) return;
+      if (!isMinha && !dados.autorId && String(dados.autorNome || '').trim() === String(USER_NAME).trim()) return;
 
       const agora = Date.now();
       const assinaturaConteudo = `${String(dados.autorNome).trim()}_${String(dados.texto).trim()}`;
@@ -5917,15 +6345,281 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
       }
     }
 
-    // 🛡️ CARTÃO DE PARTICIPANTE POR ID ÚNICO (Permite alunos homônimos + Mostra todos na tela de todos!)
+    // 🎙️ ACTIVE SPEAKER (Destaca com borda verde luminosa quem está falando!)
+    const activeSpeakerAnalysers = new Map();
+    let activeSpeakerCtx = null;
+    let activeSpeakerTimer = null;
+
+    function monitorarActiveSpeaker(participantId, stream) {
+      try {
+        if (!stream || stream.getAudioTracks().length === 0) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!activeSpeakerCtx || activeSpeakerCtx.state === 'closed') activeSpeakerCtx = new AudioCtx();
+        const src = activeSpeakerCtx.createMediaStreamSource(stream);
+        const analyser = activeSpeakerCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        activeSpeakerAnalysers.set(String(participantId), { analyser, data: new Uint8Array(analyser.frequencyBinCount) });
+
+        if (!activeSpeakerTimer) {
+          activeSpeakerTimer = setInterval(() => {
+            if (!liveAtivaObj || !liveAtivaObj.ativa) return;
+            activeSpeakerAnalysers.forEach(({ analyser: an, data }, pId) => {
+              an.getByteFrequencyData(data);
+              let soma = 0;
+              for (let i = 0; i < data.length; i++) soma += data[i];
+              const falando = (soma / data.length) > 16;
+              const card = document.querySelector(`#webrtc-video-grid [data-participant-id="${CSS.escape(pId)}"]`);
+              if (card) card.classList.toggle('speaking-active', falando);
+            });
+          }, 220);
+        }
+      } catch (e) {}
+    }
+
+    // 📌 SPOTLIGHT / FIXAR PARTICIPANTE NA TELA PRINCIPAL
+    let spotlightParticipantId = null;
+    const streamsPorParticipantId = new Map();
+
+    function fixarSpotlightParticipante(participantId, nomePessoa) {
+      const pId = String(participantId || '').trim();
+      if (!pId) return;
+      if (spotlightParticipantId === pId) {
+        soltarSpotlightPalco();
+        return;
+      }
+      spotlightParticipantId = pId;
+      const streamAlvo = streamsPorParticipantId.get(pId) || null;
+      const videoMain = document.getElementById('video-prof-main');
+      const capTxt = document.getElementById('main-stage-caption-text');
+      const btnUnpin = document.getElementById('btn-unpin-spotlight');
+      const layer = document.getElementById('main-camera-avatar-layer');
+      const circle = document.getElementById('main-camera-avatar-circle');
+      const label = document.getElementById('main-camera-avatar-label');
+
+      if (videoMain && streamAlvo) {
+        videoMain.muted = true;
+        videoMain.volume = 0;
+        videoMain.srcObject = streamAlvo;
+        videoMain.play().catch(() => {});
+      }
+      const camLigadaAlvo = Boolean(estadoCamsPorId[pId]);
+      if (layer) layer.style.display = (streamAlvo && camLigadaAlvo) ? 'none' : 'flex';
+      if (videoMain) videoMain.style.opacity = (streamAlvo && camLigadaAlvo) ? '1' : '0';
+      if (circle) circle.innerHTML = gerarHtmlAvatarCentro(nomePessoa);
+      if (label) label.textContent = nomePessoa;
+      if (capTxt) capTxt.textContent = `📌 Em Destaque: ${nomePessoa}`;
+      if (btnUnpin) btnUnpin.style.display = 'inline-flex';
+
+      document.querySelectorAll('#webrtc-video-grid .participant-tile').forEach(c => {
+        c.classList.toggle('pinned-tile', c.getAttribute('data-participant-id') === pId);
+      });
+    }
+
+    function soltarSpotlightPalco() {
+      spotlightParticipantId = null;
+      const capTxt = document.getElementById('main-stage-caption-text');
+      const btnUnpin = document.getElementById('btn-unpin-spotlight');
+      if (capTxt) capTxt.textContent = `👨‍🏫 ${IS_GESTOR_OU_PROF ? `${USER_NAME} (Você - Professor)` : 'Tela Principal da Aula'}`;
+      if (btnUnpin) btnUnpin.style.display = 'none';
+      document.querySelectorAll('#webrtc-video-grid .participant-tile').forEach(c => c.classList.remove('pinned-tile'));
+
+      if (IS_GESTOR_OU_PROF) {
+        atualizarPreviewVideoLocal();
+      } else {
+        const profInfo = Array.from(participantesSalaMap.values()).find(p => p.role === 'professor');
+        const profStream = profInfo ? streamsPorParticipantId.get(String(profInfo.userId || profInfo.peerId)) : null;
+        const videoMain = document.getElementById('video-prof-main');
+        if (videoMain && profStream) {
+          videoMain.srcObject = profStream;
+          videoMain.play().catch(() => {});
+        }
+        atualizarFundoCamaraPrincipal();
+      }
+    }
+
+    // 🛡️ MODERAÇÃO DO PROFESSOR (Silenciar Todos, Silenciar Aluno, Remover Aluno)
+    async function enviarEventoModeracaoProf(subtipo, alvoId = null, alvoNome = null) {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      const payload = {
+        id: 'mod_' + Date.now(),
+        tipo: subtipo,
+        subtipo: subtipo,
+        salaCodigo: liveAtivaObj.codigoSala,
+        escolaId: ESCOLA_ID,
+        autorNome: USER_NAME,
+        alvoId,
+        alvoNome
+      };
+      enviarDadosParaTodosPeers(payload);
+      try {
+        await fetch('/api/workspace/video-aulas/live/evento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {}
+    }
+
+    async function silenciarTodosAlunosLive() {
+      await enviarEventoModeracaoProf('SILENCIAR_TODOS');
+      mostrarToast('🔇 Todos os alunos da sala foram silenciados.');
+    }
+
+    async function silenciarAlunoEspecificoLive(alvoId, alvoNome) {
+      await enviarEventoModeracaoProf('SILENCIAR_ALUNO', alvoId, alvoNome);
+      mostrarToast(`🔇 Microfone de ${alvoNome} silenciado.`);
+    }
+
+    async function removerAlunoEspecificoLive(alvoId, alvoNome) {
+      if (!confirm(`Remover "${alvoNome}" desta transmissão ao vivo?`)) return;
+      await enviarEventoModeracaoProf('REMOVER_ALUNO', alvoId, alvoNome);
+      removerParticipanteDaGrelha(alvoNome, alvoId);
+      mostrarToast(`🚫 ${alvoNome} foi removido da aula.`);
+    }
+
+    function aplicarSilenciamentoRemotoForcado(motivo) {
+      if (IS_GESTOR_OU_PROF) return;
+      if (micAtivo) {
+        micAtivo = false;
+        if (meuStreamLocal) meuStreamLocal.getAudioTracks().forEach(t => { t.enabled = false; });
+        sincronizarBotoesMicECamUI();
+        transmitirMeuStatusMicrofone();
+      }
+      mostrarToast(motivo || '🔇 O professor silenciou o seu microfone.', '#f59e0b');
+    }
+
+    // 📊 ENQUETE RELÂMPAGO AO VIVO
+    function abrirModalEnqueteLive() {
+      if (!IS_GESTOR_OU_PROF) return;
+      const m = document.getElementById('modal-enquete-live');
+      if (!m) return;
+      const host = document.fullscreenElement || document.getElementById('meet-stage-container') || document.body;
+      if (m.parentElement !== host) host.appendChild(m);
+      ['poll-input-pergunta', 'poll-input-op1', 'poll-input-op2', 'poll-input-op3', 'poll-input-op4'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      m.style.display = 'flex';
+    }
+
+    function fecharModalEnqueteLive() {
+      const m = document.getElementById('modal-enquete-live');
+      if (!m) return;
+      m.style.display = 'none';
+      if (m.parentElement !== document.body) document.body.appendChild(m);
+    }
+
+    async function publicarEnqueteRelampagoLive() {
+      const pergunta = (document.getElementById('poll-input-pergunta')?.value || '').trim();
+      const opcoes = [1, 2, 3, 4].map(n => (document.getElementById(`poll-input-op${n}`)?.value || '').trim()).filter(Boolean);
+      if (!pergunta || opcoes.length < 2) {
+        return mostrarToast('⚠️ Escreva a pergunta e pelo menos 2 opções.', '#f59e0b');
+      }
+      fecharModalEnqueteLive();
+      try {
+        const res = await fetch('/api/workspace/video-aulas/live/evento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            subtipo: 'ENQUETE_NOVA',
+            salaCodigo: liveAtivaObj?.codigoSala || '',
+            escolaId: ESCOLA_ID,
+            autorNome: USER_NAME,
+            enquete: { pergunta, opcoes }
+          })
+        });
+        const data = await res.json();
+        if (data?.success && data.enquete) renderizarEnqueteNaTela(data.enquete);
+      } catch (e) {}
+    }
+
+    async function votarEnqueteRelampago(opcaoIndex) {
+      try {
+        await fetch('/api/workspace/video-aulas/live/evento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            subtipo: 'ENQUETE_VOTO',
+            salaCodigo: liveAtivaObj?.codigoSala || '',
+            escolaId: ESCOLA_ID,
+            autorNome: USER_NAME,
+            opcaoIndex
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function encerrarEnqueteRelampagoLive() {
+      if (!IS_GESTOR_OU_PROF) return;
+      renderizarEnqueteNaTela(null);
+      try {
+        await fetch('/api/workspace/video-aulas/live/evento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            subtipo: 'ENQUETE_ENCERRAR',
+            salaCodigo: liveAtivaObj?.codigoSala || '',
+            escolaId: ESCOLA_ID
+          })
+        });
+      } catch (e) {}
+    }
+
+    function renderizarEnqueteNaTela(enquete) {
+      const box = document.getElementById('live-poll-overlay');
+      if (!box) return;
+      if (liveAtivaObj) liveAtivaObj.enqueteAtiva = enquete || null;
+      if (!enquete || !Array.isArray(enquete.opcoes)) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      const votosObj = enquete.votos || {};
+      const todosVotos = Object.values(votosObj);
+      const total = todosVotos.length;
+      const meuVoto = votosObj[String(USER_ID)];
+
+      const opcoesHtml = enquete.opcoes.map((txt, idx) => {
+        const qtd = todosVotos.filter(v => Number(v) === idx).length;
+        const pct = total > 0 ? Math.round((qtd / total) * 100) : 0;
+        const votado = Number(meuVoto) === idx;
+        return `
+          <button type="button" class="poll-opt-btn ${votado ? 'voted' : ''}" onclick="votarEnqueteRelampago(${idx})">
+            <div class="poll-opt-bar" style="width:${pct}%;"></div>
+            <span style="position:relative; z-index:2;">${votado ? '✅ ' : ''}${esc(txt)}</span>
+            <span style="position:relative; z-index:2; font-size:11px; color:#93c5fd;">${pct}% (${qtd})</span>
+          </button>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <span style="font-size:11px; font-weight:800; color:#38bdf8;">📊 ENQUETE AO VIVO • ${total} voto(s)</span>
+          ${IS_GESTOR_OU_PROF ? `<button type="button" onclick="encerrarEnqueteRelampagoLive()" style="background:#e11d48; color:#fff; border:none; border-radius:6px; padding:2px 8px; font-size:10.5px; font-weight:800; cursor:pointer;">Encerrar</button>` : ''}
+        </div>
+        <div style="font-size:13.5px; font-weight:800; line-height:1.35; margin-bottom:4px;">${esc(enquete.pergunta)}</div>
+        ${opcoesHtml}
+      `;
+      box.style.display = 'block';
+    }
+
+    // 🛡️ CARTÃO DE PARTICIPANTE POR ID ÚNICO (COM SPOTLIGHT AO CLICAR + MODERAÇÃO DO PROFESSOR)
     function adicionarVideoParticipanteNaGrelha(participantId, nomePessoa, stream, isLocal = false, micInicial = false, camInicial = false) {
       const grid = document.getElementById('webrtc-video-grid');
       if (!grid) return;
       grid.style.display = 'flex';
 
       const idUnico = String(participantId || normalizarStr(nomePessoa) || ('p_' + Date.now())).trim();
+      if (stream) streamsPorParticipantId.set(idUnico, stream);
       const idDom = limparIdDom(idUnico);
       const nomeLimpo = String(nomePessoa || 'Aluno').trim();
+      const nomeJs = nomeLimpo.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const idJs = idUnico.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       const chaveAluno = normalizarStr(nomeLimpo);
 
       const estaAtivo = estadoMicsPorId[idUnico] !== undefined ? estadoMicsPorId[idUnico] : Boolean(micInicial);
@@ -5939,15 +6633,25 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         card.className = 'participant-tile';
         card.setAttribute('data-participant-id', idUnico);
         card.setAttribute('data-aluno-chave', chaveAluno);
+        card.title = 'Clique para destacar na tela principal';
+        card.onclick = () => fixarSpotlightParticipante(idUnico, nomeLimpo);
         card.style.cssText = 'background:#090d16; border-radius:10px; overflow:hidden; position:relative; border:1px solid #334155; display:flex; align-items:center; justify-content:center;';
         const rotuloExibido = isLocal ? `${nomeLimpo} (Você)` : nomeLimpo;
 
+        const modButtonsHtml = (IS_GESTOR_OU_PROF && !isLocal) ? `
+          <div class="tile-mod-actions">
+            <button type="button" class="tile-mod-btn" onclick="event.stopPropagation(); silenciarAlunoEspecificoLive('${idJs}', '${nomeJs}')" title="Silenciar microfone deste aluno">🔇</button>
+            <button type="button" class="tile-mod-btn kick" onclick="event.stopPropagation(); removerAlunoEspecificoLive('${idJs}', '${nomeJs}')" title="Remover da aula">🚫</button>
+          </div>
+        ` : '';
+
         card.innerHTML = `
+          ${modButtonsHtml}
           <span class="tile-hand-badge" style="display:none; position:absolute; top:5px; left:6px; z-index:6; background:#f59e0b; color:#0f172a; padding:2px 7px; border-radius:99px; font-size:10px; font-weight:900; box-shadow:0 3px 10px rgba(0,0,0,0.45);">✋ Mão</span>
           <div class="camera-avatar-backdrop tile-avatar-backdrop" data-tile-avatar="${esc(nomeLimpo)}" style="display:${camEstaAtiva ? 'none' : 'flex'}; gap:0;">
             <div class="tile-avatar-circle">${gerarHtmlAvatarCentro(nomeLimpo)}</div>
           </div>
-          <video class="${isLocal ? 'local-participant-video' : 'remote-participant-video'}" autoplay playsinline disablePictureInPicture ${isLocal || !somSaidaAtivo ? 'muted' : ''} style="position:relative; z-index:2; width:100%; height:100%; object-fit:contain; background:transparent; opacity:${camEstaAtiva ? '1' : '0'}; transition:opacity 0.2s ease;"></video>
+          <video class="${isLocal ? 'local-participant-video' : 'remote-participant-video'}" autoplay playsinline disablePictureInPicture muted style="position:relative; z-index:2; width:100%; height:100%; object-fit:contain; background:transparent; opacity:${camEstaAtiva ? '1' : '0'}; transition:opacity 0.2s ease;"></video>
           <div style="position:absolute; bottom:4px; left:6px; right:6px; z-index:4; display:flex; justify-content:space-between; align-items:center; gap:4px; pointer-events:none;">
             <span data-chip-nome="${esc(nomeLimpo)}" style="background:rgba(15,23,42,0.88); color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:700; display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:96px; overflow:hidden;">
               ${gerarHtmlAvatarPequeno(nomeLimpo)}
@@ -5961,13 +6665,21 @@ stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls aut
         grid.appendChild(card);
       }
 
-     const v = card.querySelector('video');
+      const v = card.querySelector('video');
       if (v) {
         v.muted = true;
         v.volume = 0;
         if (stream && v.srcObject !== stream) {
           v.srcObject = stream;
           v.play().catch(() => {});
+        }
+      }
+
+      if (spotlightParticipantId === idUnico && stream) {
+        const videoMain = document.getElementById('video-prof-main');
+        if (videoMain && videoMain.srcObject !== stream) {
+          videoMain.srcObject = stream;
+          videoMain.play().catch(() => {});
         }
       }
 
@@ -6448,8 +7160,12 @@ function estaEmModoTelaCheiaOuHorizontal() {
 
     async function iniciarSalaAoVivo() {
       if (!permissaoMidiaConfirmadaNaSessao) {
-               await preAutorizarMidiaNoClique('ambos');
-                 }
+        const respPerm = await preAutorizarMidiaNoClique('ambos');
+        if (!respPerm.ok) {
+          mostrarToast('⚠️ Microfone/Câmara não autorizados agora. Iniciando em modo silencioso (você pode liberar depois).', '#f59e0b');
+          await preAutorizarMidiaNoClique('ouvinte');
+        }
+      }
       const titulo = document.getElementById('live-titulo-input').value.trim() || `Aula Ao Vivo - ${new Date().toLocaleDateString('pt-BR')}`;
       const assunto = document.getElementById('live-assunto-input').value.trim() || 'Aulas Ao Vivo Gravadas';
       const sel = document.getElementById('live-destino-select');
@@ -6485,7 +7201,7 @@ function estaEmModoTelaCheiaOuHorizontal() {
     async function encerrarSalaAoVivo() {
       try {
         fecharJanelaPipFlutuanteSemRestaurar();
-                     maximizarChamadaAoVivo();
+        maximizarChamadaAoVivo();
         limparConexoesWebRTC();
         await fetch('/api/workspace/video-aulas/live/encerrar', {
           method: 'POST',
@@ -6495,11 +7211,13 @@ function estaEmModoTelaCheiaOuHorizontal() {
         });
         liveAtivaObj = null;
         atualizarBannerLive();
-        mostrarToast('⏹️ Transmissão encerrada e horário de término salvo no Histórico!');
+        mostrarToast('⏹️ Transmissão encerrada e lista de presença salva no Histórico!');
       } catch (e) {}
     }
 
-    // ⏺️ GRAVADOR AUTOMÁTICO DE AULA (ACIONADO PELO MENU ⋯ ABAIXO DE PROJETAR LOUSA)
+    // ⏺️ GRAVADOR HD COM MIXAGEM REAL DE ÁUDIO (Microfone + Áudio da Aba + Voz de Todos os Alunos!)
+    let recAudioMixCtx = null;
+
     async function alternarGravacaoAula(modo) {
       if (mediaRecorderLive && mediaRecorderLive.state === 'recording') {
         pararGravacaoEPublicar();
@@ -6507,21 +7225,58 @@ function estaEmModoTelaCheiaOuHorizontal() {
       }
 
       try {
-        let streamFinal = null;
+        let videoTracks = [];
+        const audioStreamsParaMixar = [];
+        const streamsExtrasParaParar = [];
+
         if (modo === 'screen') {
-          const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-          let micStream = null;
-          try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) {}
-          const tracks = [...displayStream.getVideoTracks()];
-          if (micStream && micStream.getAudioTracks().length > 0) {
-            tracks.push(micStream.getAudioTracks()[0]);
-          } else if (displayStream.getAudioTracks().length > 0) {
-            tracks.push(displayStream.getAudioTracks()[0]);
+          const displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 24 } },
+            audio: true
+          });
+          streamsExtrasParaParar.push(displayStream);
+          videoTracks = [...displayStream.getVideoTracks()];
+          if (displayStream.getAudioTracks().length > 0) {
+            audioStreamsParaMixar.push(new MediaStream(displayStream.getAudioTracks()));
           }
-          streamFinal = new MediaStream(tracks);
+          try {
+            const micSt = await navigator.mediaDevices.getUserMedia({ audio: OPCOES_AUDIO_ANTI_ECO });
+            streamsExtrasParaParar.push(micSt);
+            audioStreamsParaMixar.push(micSt);
+          } catch (e) {}
         } else {
-          streamFinal = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          const camSt = await navigator.mediaDevices.getUserMedia({ video: true, audio: OPCOES_AUDIO_ANTI_ECO });
+          streamsExtrasParaParar.push(camSt);
+          videoTracks = [...camSt.getVideoTracks()];
+          audioStreamsParaMixar.push(camSt);
         }
+
+        // Inclui também o áudio de TODOS os alunos conectados na chamada!
+        document.querySelectorAll('#live-remote-audio-pool audio').forEach(a => {
+          if (a.srcObject && a.srcObject.getAudioTracks().length > 0) {
+            audioStreamsParaMixar.push(a.srcObject);
+          }
+        });
+
+        let trilhaAudioMixada = null;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx && audioStreamsParaMixar.length > 0) {
+            recAudioMixCtx = new AudioCtx();
+            const dest = recAudioMixCtx.createMediaStreamDestination();
+            audioStreamsParaMixar.forEach(st => {
+              try {
+                const src = recAudioMixCtx.createMediaStreamSource(st);
+                src.connect(dest);
+              } catch (err) {}
+            });
+            trilhaAudioMixada = dest.stream.getAudioTracks()[0] || null;
+          }
+        } catch (e) {}
+
+        const tracksFinais = [...videoTracks];
+        if (trilhaAudioMixada) tracksFinais.push(trilhaAudioMixada);
+        const streamFinal = new MediaStream(tracksFinais);
 
         streamGravacaoAtiva = streamFinal;
         recordedChunksLive = [];
@@ -6529,7 +7284,12 @@ function estaEmModoTelaCheiaOuHorizontal() {
           ? 'video/webm;codecs=vp9,opus'
           : 'video/webm';
 
-        mediaRecorderLive = new MediaRecorder(streamFinal, { mimeType: mime, videoBitsPerSecond: 450000, audioBitsPerSecond: 64000 });
+        // 1.2 Mbps para tela/slides nítidos (850 kbps para câmara)
+        mediaRecorderLive = new MediaRecorder(streamFinal, {
+          mimeType: mime,
+          videoBitsPerSecond: modo === 'screen' ? 1200000 : 850000,
+          audioBitsPerSecond: 96000
+        });
         mediaRecorderLive.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) recordedChunksLive.push(ev.data);
         };
@@ -6538,10 +7298,9 @@ function estaEmModoTelaCheiaOuHorizontal() {
           clearInterval(recTimerInterval);
           const recBox = document.getElementById('recording-status-box');
           if (recBox) recBox.style.display = 'none';
-          if (streamGravacaoAtiva) {
-            streamGravacaoAtiva.getTracks().forEach(t => t.stop());
-            streamGravacaoAtiva = null;
-          }
+          streamsExtrasParaParar.forEach(st => st.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }));
+          if (recAudioMixCtx) { try { recAudioMixCtx.close(); } catch (e) {} recAudioMixCtx = null; }
+          streamGravacaoAtiva = null;
 
           if (recordedChunksLive.length === 0) return;
           mostrarToast('⏳ A processar e publicar a gravação da aula no catálogo...', '#1d6bf3');
@@ -6564,7 +7323,7 @@ function estaEmModoTelaCheiaOuHorizontal() {
                 escolaId: ESCOLA_ID,
                 titulo: `🔴 ${tituloGravacao}`,
                 assunto: assuntoGravacao,
-                descricao: 'Aula ao vivo gravada e disponibilizada automaticamente na plataforma.',
+                descricao: 'Aula ao vivo gravada em HD com áudio da turma e disponibilizada automaticamente.',
                 urlVideo: upRes.url,
                 miniatura: upRes.miniatura,
                 duracaoSegundos: upRes.duracaoSegundos || recSeconds,
@@ -6593,7 +7352,7 @@ function estaEmModoTelaCheiaOuHorizontal() {
           if (timerEl) timerEl.innerText = `${m}:${s}`;
         }, 1000);
 
-        mostrarToast('🔴 Gravação iniciada! Use o botão no topo da chamada para Parar e Publicar.');
+        mostrarToast('🔴 Gravação HD iniciada com áudio da sala! Clique em Parar no topo quando concluir.');
       } catch (err) {
         mostrarToast('Permissão de gravação cancelada.', '#f59e0b');
       }
@@ -6748,8 +7507,9 @@ function estaEmModoTelaCheiaOuHorizontal() {
             }
             atualizarBannerLive();
           } else if (data.type === 'VIDEO_AULA_NOVA') {
-            carregarCatalogo(false);
-          } else if (data.type === 'VIDEO_LIVE_EVENTO') {
+            if (!estaEmLiveOuAtividadeCriticaPlayClass()) {
+              carregarCatalogo(false);
+            } else if (data.type === 'VIDEO_LIVE_EVENTO') {
             if (liveAtivaObj && data.salaCodigo && data.salaCodigo !== liveAtivaObj.codigoSala) return;
 
             if (data.subtipo === 'PEDIDO_ENTRADA') {
@@ -6805,6 +7565,23 @@ function estaEmModoTelaCheiaOuHorizontal() {
                                     aplicarEstadoMaoParticipante(data, !ehMinha);
             } else if (data.subtipo === 'PROJETAR_LOUSA') {
               aplicarProjecaoLousaVisual(data.lousaAtiva);
+            } else if (data.subtipo === 'SILENCIAR_TODOS') {
+              aplicarSilenciamentoRemotoForcado('🔇 O professor silenciou todos os microfones da turma.');
+            } else if (data.subtipo === 'SILENCIAR_ALUNO') {
+              if (data.alvoId && meusIdsVinculados.includes(String(data.alvoId))) {
+                aplicarSilenciamentoRemotoForcado('🔇 O professor silenciou o seu microfone.');
+              }
+            } else if (data.subtipo === 'REMOVER_ALUNO') {
+              if (data.alvoId && meusIdsVinculados.includes(String(data.alvoId))) {
+                mostrarToast('🚫 Você foi removido desta transmissão pelo professor.', '#e11d48');
+                sairDaChamadaAluno();
+              } else if (data.alvoId) {
+                removerParticipanteDaGrelha(data.alvoNome, data.alvoId);
+              }
+            } else if (data.subtipo === 'ENQUETE_NOVA' || data.subtipo === 'ENQUETE_VOTO') {
+              renderizarEnqueteNaTela(data.enquete);
+            } else if (data.subtipo === 'ENQUETE_ENCERRAR') {
+              renderizarEnqueteNaTela(null);
             }
           }
         } catch (e) {}

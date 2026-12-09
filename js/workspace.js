@@ -1619,9 +1619,7 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
                                           Workspace.alternarMinimizarVideos(Boolean(ev.data.minimizar), Boolean(ev.data.ocultarDomExterno));
                                          } else if (ev.data.type === 'MODO_CINEMA_LIVE') {
                     const headerModal = modalAtual ? modalAtual.firstElementChild : null;
-                    if (headerModal && modalAtual.dataset.minimizado !== 'true') {
-                        headerModal.style.display = ev.data.ativo ? 'none' : 'flex';
-                    }
+                    if (headerModal) headerModal.style.display = 'none';
                 } else if (ev.data.type === 'FECHAR_VIDEO_AULAS') {
                     Workspace.fecharPlataformaVideos();
                 } else if (ev.data.type === 'SOLICITAR_ORIENTACAO_VIDEO') {
@@ -1877,6 +1875,7 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
 
         localStorage.removeItem('ws_usuario_logado');
         sessionStorage.removeItem('ws_rascunho_global');
+        sessionStorage.removeItem('ws_live_em_andamento_lock');
 
         const chavesDeNavegacao = [
             'ws_ultima_tela_global',
@@ -1886,7 +1885,9 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
             'ws_estado_profundo',
             'ws_tarefas_prof_subtela',
             'ws_english_spaces_estado',
-            'ws_english_spaces_3d_estado'
+            'ws_english_spaces_3d_estado',
+            'ws_playclass_estado',
+            'ws_playclass_estado_interno'
         ];
         chavesDeNavegacao.forEach(chave => localStorage.removeItem(chave));
 
