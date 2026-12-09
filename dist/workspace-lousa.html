@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
-  <style>:root{--bg:#f8fafc;--bg-soft:#f1f5f9;--surface:#fff;--slate-950:#020617;--slate-900:#0f172a;--slate-800:#1e293b;--slate-700:#334155;--slate-600:#475569;--slate-500:#64748b;--slate-300:#cbd5e1;--slate-200:#e2e8f0;--slate-100:#f1f5f9;--blue-600:#2563eb;--blue-500:#3b82f6;--blue-50:#eff6ff;--sidebar-w:274px}*,:before,:after{box-sizing:border-box}*{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}html,body{background:var(--bg-soft);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;width:100%;height:100%;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}#lousa-app{background:#eef2f7;flex-direction:row;align-items:stretch;width:100vw;height:100dvh;display:flex;position:relative;overflow:hidden}.sidebar-left{width:var(--sidebar-w);min-width:var(--sidebar-w);max-width:var(--sidebar-w);z-index:35;background:#fff;border-right:1px solid #e2e8f0;flex-direction:column;flex-shrink:0;height:100dvh;transition:margin-left .24s cubic-bezier(.4,0,.2,1),opacity .18s;display:flex;overflow:hidden;box-shadow:4px 0 22px #0f172a0f}#lousa-app.sidebar-collapsed .sidebar-left{margin-left:calc(var(--sidebar-w) * -1);opacity:0;pointer-events:none}.sidebar-top-minimal{background:#fff;border-bottom:1px solid #f1f5f9;flex:none;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;display:flex}.sidebar-top-label{color:#475569;text-transform:uppercase;letter-spacing:.06em;align-items:center;gap:6px;font-size:11.5px;font-weight:800;display:inline-flex}.btn-collapse-sidebar{color:#334155;cursor:pointer;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;align-items:center;gap:5px;height:30px;padding:0 10px;font-size:11.5px;font-weight:700;transition:all .16s;display:inline-flex}.btn-collapse-sidebar:hover{color:#fff;background:#0f172a;border-color:#0f172a}.sidebar-scroll{touch-action:pan-y;flex-direction:column;flex:1;gap:10px;padding:10px 12px 18px;display:flex;overflow:hidden auto}.sidebar-scroll::-webkit-scrollbar{width:5px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}.sidebar-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;flex-direction:column;gap:8px;width:100%;padding:10px;display:flex}.sidebar-section-title{letter-spacing:.06em;text-transform:uppercase;color:#64748b;justify-content:space-between;align-items:center;margin:0;font-size:10px;font-weight:800;display:flex}.tools-grid-compact{grid-template-columns:repeat(2,1fr);gap:6px;width:100%;display:grid}.tool-btn{color:#334155;cursor:pointer;white-space:nowrap;text-overflow:ellipsis;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:flex-start;align-items:center;gap:6px;height:36px;padding:0 9px;font-size:12px;font-weight:700;transition:all .15s;display:inline-flex;overflow:hidden}.tool-btn:hover{color:#0f172a;background:#f1f5f9;border-color:#cbd5e1}.tool-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 4px 10px #0f172a29}.tool-btn.full-row{grid-column:span 2;justify-content:center}.screens-group{background:#fff;border:1px solid #e2e8f0;border-radius:10px;flex-wrap:wrap;align-items:center;gap:5px;width:100%;padding:6px;display:flex}.screen-nav-btn{color:#334155;cursor:pointer;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;justify-content:center;align-items:center;gap:3px;min-width:30px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700;display:flex}.screen-nav-btn:hover{color:#0f172a;background:#e2e8f0}.screen-nav-btn.add{color:#fff;background:linear-gradient(#10b981 0%,#059669 100%);border-color:#059669;font-weight:800}.screen-nav-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}#select-screen-number{color:#0f172a;cursor:pointer;background:#fff;border:1px solid #cbd5e1;border-radius:8px;outline:none;flex:1;min-width:105px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700}.picker-trigger-btn{color:#0f172a;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:space-between;align-items:center;width:100%;height:34px;padding:0 10px;font-size:12px;font-weight:700;display:flex}.picker-trigger-btn:hover{border-color:#94a3b8}.color-preview-circle{border:2px solid #fff;border-radius:50%;flex-shrink:0;width:17px;height:17px;display:inline-block;box-shadow:0 0 0 1px #cbd5e1}.size-btn{color:#475569;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;height:31px;padding:0 8px;font-size:11.5px;font-weight:700}.size-btn.active{color:#fff;background:#0f172a;border-color:#0f172a}#select-fundo{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;outline:none;width:100%;height:33px;padding:0 10px;font-size:12px;font-weight:700}.action-pill{color:#334155;cursor:pointer;white-space:nowrap;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;justify-content:center;align-items:center;gap:4px;height:31px;padding:0 8px;font-size:11.5px;font-weight:700;display:inline-flex}.action-pill:hover{background:#f1f5f9;border-color:#cbd5e1}.action-pill.danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}#canvas-stage{background:radial-gradient(#94a3b838 1.2px,#0000 1.2px) 0 0/22px 22px,linear-gradient(#f8fafc 0%,#eef2ff 100%);flex-direction:column;flex:1;justify-content:center;align-items:center;width:100%;height:100dvh;min-height:0;padding:46px 10px 10px;display:flex;position:relative;overflow:hidden}#lousa-canvas{z-index:2;touch-action:none;background:#fff;border:1px solid #cbd5e1e6;border-radius:14px;display:block;position:relative;box-shadow:0 4px 12px #0f172a0f,0 18px 42px #0f172a17}#floating-quick-dock{z-index:40;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);scrollbar-width:none;background:#fffffff2;border:1px solid #cbd5e1;border-radius:12px;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:4px 8px;display:flex;position:absolute;top:6px;left:50%;overflow-x:auto;transform:translate(-50%);box-shadow:0 6px 20px #0f172a1a}#floating-quick-dock::-webkit-scrollbar{display:none}.qd-btn{color:#1e293b;cursor:pointer;white-space:nowrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;flex-shrink:0;justify-content:center;align-items:center;gap:4px;min-width:32px;height:30px;padding:0 7px;font-size:13.5px;font-weight:700;transition:all .14s;display:inline-flex}.qd-btn:hover{color:#1d4ed8;background:#eff6ff;border-color:#93c5fd}.qd-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 2px 8px #0f172a40}.qd-btn.qd-menu-btn{color:#fff;background:#2563eb;border-color:#2563eb;padding:0 9px;font-size:11.5px}.qd-btn.qd-menu-btn:hover{color:#fff;background:#1d4ed8;border-color:#1d4ed8}.qd-btn.qd-danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}.qd-btn.qd-danger:hover{background:#fee2e2;border-color:#fca5a5}.qd-divider{background:#cbd5e1;flex-shrink:0;width:1px;height:18px;margin:0 2px}.qd-color-dot{border:2px solid #fff;border-radius:50%;width:15px;height:15px;display:inline-block;box-shadow:0 0 0 1.5px #64748b}.qd-save-status{white-space:nowrap;color:#475569;background:#f8fafc;border:1px solid #cbd5e1;border-radius:999px;flex-shrink:0;align-items:center;gap:4px;height:26px;padding:0 9px;font-size:11px;font-weight:800;transition:all .2s;display:inline-flex}.qd-save-status.saved{color:#047857;background:#ecfdf5;border-color:#a7f3d0}.qd-save-status.saving{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}.qd-save-status.offline{color:#dc2626;background:#fef2f2;border-color:#fecaca}@keyframes popIn{0%{opacity:0;transform:translateY(8px)scale(.96)}to{opacity:1;transform:translateY(0)scale(1)}}.floating-popover{z-index:60;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);background:#fffffffa;border:1px solid #cbd5e1;border-radius:16px;flex-direction:column;gap:10px;min-width:256px;padding:13px;animation:.16s popIn;display:none;position:fixed;box-shadow:0 24px 64px #0f172a38}.color-grid{grid-template-columns:repeat(6,1fr);gap:8px;display:grid}.color-swatch{cursor:pointer;border:3px solid #fff;border-radius:50%;width:32px;height:32px;transition:all .15s;box-shadow:0 0 0 1px #cbd5e1}.color-swatch.active{transform:scale(1.08);box-shadow:0 0 0 2.5px #0f172a,0 0 0 5px #2563eb33}.shape-grid{grid-template-columns:repeat(2,1fr);gap:7px;display:grid}.shape-option-btn{color:#1e293b;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;align-items:center;gap:6px;padding:8px 10px;font-size:12px;font-weight:700;display:flex}.shape-option-btn:hover{background:#eff6ff;border-color:#93c5fd}#text-editor-box{z-index:68;box-shadow:none;touch-action:auto;background:0 0;border:none;flex-direction:column;width:auto;min-width:110px;max-width:90vw;height:auto;padding:0;display:none;position:fixed;overflow:visible}#text-floating-toolbar{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:70;background:#fffffffa;border:1px solid #cbd5e1;border-radius:11px;flex-wrap:wrap;align-items:center;gap:4px;width:max-content;max-width:calc(100vw - 20px);padding:5px 7px;display:flex;position:absolute;bottom:calc(100% + 10px);left:0;box-shadow:0 12px 32px #0f172a38}#text-editor-box.toolbar-below #text-floating-toolbar{top:calc(100% + 10px);bottom:auto}.text-drag-grip{cursor:move;color:#64748b;touch-action:none;border-radius:6px;align-items:center;height:26px;padding:0 5px;font-size:13px;font-weight:900;display:inline-flex}.text-drag-grip:hover{color:#0f172a;background:#f1f5f9}.fmt-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;justify-content:center;align-items:center;width:26px;height:26px;font-size:12px;transition:all .12s;display:inline-flex}.fmt-btn:hover{background:#eff6ff;border-color:#93c5fd}.fmt-btn.active{background:var(--slate-900);color:#fff;border-color:var(--slate-900)}.fmt-btn.confirm-btn{color:#fff;background:#2563eb;border-color:#2563eb;width:auto;padding:0 9px;font-weight:800}.fmt-btn.confirm-btn:hover{background:#1d4ed8}.fmt-btn.cancel-btn{color:#e11d48;background:#fff1f2;border-color:#fecdd3;font-weight:800}.fmt-btn.cancel-btn:hover{background:#ffe4e6}.fmt-btn.dup-btn{color:#059669;background:#ecfdf5;border-color:#a7f3d0;font-weight:800}.fmt-btn.dup-btn:hover{background:#d1fae5;border-color:#34d399}.fmt-color-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-color-dot{cursor:pointer;border:1.5px solid #fff;border-radius:50%;width:15px;height:15px;transition:transform .12s;box-shadow:0 0 0 1px #cbd5e1}.fmt-color-dot:hover{transform:scale(1.18)}#text-color-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#text-font-select{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;outline:none;width:112px;height:26px;padding:0 5px;font-size:11px;font-weight:600}#text-editor-input{color:#0f172a;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;cursor:text;background:0 0;border:1.5px dashed #2563eb80;border-radius:6px;outline:none;width:100%;min-width:80px;min-height:1.3em;padding:2px 6px;font-family:Segoe UI,sans-serif;font-size:22px;line-height:1.3;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#text-editor-input:empty:before{content:attr(data-placeholder);color:#64748ba6;pointer-events:none;font-style:normal;font-weight:500}.txt-resize-handle.e{cursor:ew-resize;z-index:6;touch-action:none;justify-content:center;align-items:center;width:12px;display:flex;position:absolute;top:0;bottom:0;right:-7px}.txt-resize-handle.e:after{content:"";background:#2563eb8c;border-radius:99px;width:4px;height:20px}.mindmap-popover-grid{grid-template-columns:repeat(2,1fr);gap:6px;width:310px;max-width:calc(100vw - 36px);display:grid}.mindmap-option-btn{color:#0f172a;text-align:left;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;flex-direction:column;gap:2px;padding:8px 9px;transition:all .14s;display:flex}.mindmap-option-btn:hover{background:#eff6ff;border-color:#3b82f6;transform:translateY(-1px)}.mindmap-option-btn b{color:#0f172a;font-size:11.5px;line-height:1.2}.mindmap-option-btn span{color:#64748b;font-size:10px;line-height:1.2}#inline-map-editor{z-index:72;touch-action:auto;background:0 0;border:none;padding:0;display:none;position:fixed;overflow:visible}#inline-map-input{resize:none;background:#ffffff40;border:1.5px dashed #2563eb;border-radius:6px;outline:none;width:100%;height:100%;padding:2px 5px;font-family:Segoe UI,sans-serif;line-height:1.22;overflow-y:auto;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#inline-map-actions{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:74;background:#fffffffa;border:1px solid #cbd5e1;border-radius:8px;align-items:center;gap:4px;padding:3px 5px;display:flex;position:absolute;bottom:calc(100% + 6px);right:0;box-shadow:0 8px 20px #0f172a33}#inline-map-editor.bar-below #inline-map-actions{top:calc(100% + 6px);bottom:auto}.imap-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:6px;justify-content:center;align-items:center;gap:3px;height:24px;padding:0 8px;font-size:11px;font-weight:800;display:inline-flex}.imap-btn.ok{color:#fff;background:#2563eb;border-color:#2563eb}.imap-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}.fmt-bg-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-bg-label{color:#64748b;pointer-events:none;padding:0 2px;font-size:11px}.fmt-bg-dot{cursor:pointer;border:1.5px solid #cbd5e1;border-radius:4px;width:15px;height:15px;transition:transform .12s,box-shadow .12s;position:relative;overflow:hidden}.fmt-bg-dot:hover{transform:scale(1.16)}.fmt-bg-dot.active{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb40}.fmt-bg-dot.transparent-dot{background:linear-gradient(135deg,#fff 44%,#ef4444 45% 55%,#fff 56%)}#text-bg-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#lousa-confirm-modal{z-index:95;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#02061794;justify-content:center;align-items:center;padding:16px;display:none;position:fixed;inset:0}.lousa-confirm-card{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:20px;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:360px;padding:24px 22px 20px;animation:.18s popIn;display:flex;box-shadow:0 28px 65px #0f172a52}.lousa-confirm-icon{background:linear-gradient(135deg,#fff1f2 0%,#ffe4e6 100%);border:1.5px solid #fecdd3;border-radius:16px;justify-content:center;align-items:center;width:56px;height:56px;margin-bottom:2px;font-size:26px;display:flex}.lousa-confirm-title{color:#0f172a;margin:0;font-size:16.5px;font-weight:800}.lousa-confirm-msg{color:#64748b;margin:0;font-size:13px;line-height:1.45}.lousa-confirm-actions{gap:10px;width:100%;margin-top:10px;display:flex}.lousa-confirm-btn{cursor:pointer;border:none;border-radius:11px;flex:1;height:40px;font-size:13px;font-weight:800;transition:all .15s}.lousa-confirm-btn.cancel{color:#475569;background:#f1f5f9;border:1px solid #e2e8f0}.lousa-confirm-btn.cancel:hover{color:#0f172a;background:#e2e8f0}.lousa-confirm-btn.danger{color:#fff;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);box-shadow:0 6px 16px #dc262647}.lousa-confirm-btn.danger:hover{filter:brightness(1.06);transform:translateY(-1px)}#tela-espera-aluno{color:#fff;text-align:center;z-index:90;background:radial-gradient(800px 500px at 30% 20%,#2563eb2e 0%,#0000 60%),linear-gradient(#0f172a 0%,#020617 100%);flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:28px;display:none;position:fixed;inset:0}@keyframes pulse{0%,to{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.98)}}#badge-somente-leitura{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f1f5f9;z-index:30;white-space:nowrap;pointer-events:none;background:#0f172ae0;border:1px solid #ffffff1f;border-radius:999px;padding:7px 15px;font-size:12px;font-weight:700;display:none;position:absolute;bottom:12px;left:50%;transform:translate(-50%)}body.lousa-modo-fullscreen #canvas-stage{padding:42px 0 0!important}body.lousa-modo-fullscreen #lousa-canvas{box-shadow:none!important;border:none!important;border-radius:0!important}@media (width<=900px){.sidebar-left{z-index:55;position:fixed;top:0;bottom:0;left:0;box-shadow:12px 0 36px #0f172a47}#canvas-stage{padding:44px 4px 4px}#floating-quick-dock{justify-content:flex-start;width:calc(100% - 12px);max-width:none;left:6px;right:6px;transform:none}body.lousa-modo-fullscreen #floating-quick-dock{width:calc(100% - 98px);right:92px}}</style>
+  <style>:root{--bg:#f8fafc;--bg-soft:#f1f5f9;--surface:#fff;--slate-950:#020617;--slate-900:#0f172a;--slate-800:#1e293b;--slate-700:#334155;--slate-600:#475569;--slate-500:#64748b;--slate-300:#cbd5e1;--slate-200:#e2e8f0;--slate-100:#f1f5f9;--blue-600:#2563eb;--blue-500:#3b82f6;--blue-50:#eff6ff;--sidebar-w:274px}*,:before,:after{box-sizing:border-box}*{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}html,body{background:var(--bg-soft);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;width:100%;height:100%;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}#lousa-app{background:#eef2f7;flex-direction:row;align-items:stretch;width:100vw;height:100dvh;display:flex;position:relative;overflow:hidden}.sidebar-left{width:var(--sidebar-w);min-width:var(--sidebar-w);max-width:var(--sidebar-w);z-index:35;background:#fff;border-right:1px solid #e2e8f0;flex-direction:column;flex-shrink:0;height:100dvh;transition:margin-left .24s cubic-bezier(.4,0,.2,1),opacity .18s;display:flex;overflow:hidden;box-shadow:4px 0 22px #0f172a0f}#lousa-app.sidebar-collapsed .sidebar-left{margin-left:calc(var(--sidebar-w) * -1);opacity:0;pointer-events:none}.sidebar-top-minimal{background:#fff;border-bottom:1px solid #f1f5f9;flex:none;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;display:flex}.sidebar-top-label{color:#475569;text-transform:uppercase;letter-spacing:.06em;align-items:center;gap:6px;font-size:11.5px;font-weight:800;display:inline-flex}.btn-collapse-sidebar{color:#334155;cursor:pointer;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;align-items:center;gap:5px;height:30px;padding:0 10px;font-size:11.5px;font-weight:700;transition:all .16s;display:inline-flex}.btn-collapse-sidebar:hover{color:#fff;background:#0f172a;border-color:#0f172a}.sidebar-scroll{touch-action:pan-y;flex-direction:column;flex:1;gap:10px;padding:10px 12px 18px;display:flex;overflow:hidden auto}.sidebar-scroll::-webkit-scrollbar{width:5px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}.sidebar-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;flex-direction:column;gap:8px;width:100%;padding:10px;display:flex}.sidebar-section-title{letter-spacing:.06em;text-transform:uppercase;color:#64748b;justify-content:space-between;align-items:center;margin:0;font-size:10px;font-weight:800;display:flex}.tools-grid-compact{grid-template-columns:repeat(2,1fr);gap:6px;width:100%;display:grid}.tool-btn{color:#334155;cursor:pointer;white-space:nowrap;text-overflow:ellipsis;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:flex-start;align-items:center;gap:6px;height:36px;padding:0 9px;font-size:12px;font-weight:700;transition:all .15s;display:inline-flex;overflow:hidden}.tool-btn:hover{color:#0f172a;background:#f1f5f9;border-color:#cbd5e1}.tool-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 4px 10px #0f172a29}.tool-btn.full-row{grid-column:span 2;justify-content:center}.screens-group{background:#fff;border:1px solid #e2e8f0;border-radius:10px;flex-wrap:wrap;align-items:center;gap:5px;width:100%;padding:6px;display:flex}.screen-nav-btn{color:#334155;cursor:pointer;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;justify-content:center;align-items:center;gap:3px;min-width:30px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700;display:flex}.screen-nav-btn:hover{color:#0f172a;background:#e2e8f0}.screen-nav-btn.add{color:#fff;background:linear-gradient(#10b981 0%,#059669 100%);border-color:#059669;font-weight:800}.screen-nav-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}#select-screen-number{color:#0f172a;cursor:pointer;background:#fff;border:1px solid #cbd5e1;border-radius:8px;outline:none;flex:1;min-width:105px;height:30px;padding:0 8px;font-size:11.5px;font-weight:700}.picker-trigger-btn{color:#0f172a;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;justify-content:space-between;align-items:center;width:100%;height:34px;padding:0 10px;font-size:12px;font-weight:700;display:flex}.picker-trigger-btn:hover{border-color:#94a3b8}.color-preview-circle{border:2px solid #fff;border-radius:50%;flex-shrink:0;width:17px;height:17px;display:inline-block;box-shadow:0 0 0 1px #cbd5e1}.size-btn{color:#475569;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;height:31px;padding:0 8px;font-size:11.5px;font-weight:700}.size-btn.active{color:#fff;background:#0f172a;border-color:#0f172a}#select-fundo{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;outline:none;width:100%;height:33px;padding:0 10px;font-size:12px;font-weight:700}.action-pill{color:#334155;cursor:pointer;white-space:nowrap;background:#fff;border:1px solid #e2e8f0;border-radius:8px;flex:1;justify-content:center;align-items:center;gap:4px;height:31px;padding:0 8px;font-size:11.5px;font-weight:700;display:inline-flex}.action-pill:hover{background:#f1f5f9;border-color:#cbd5e1}.action-pill.danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}#canvas-stage{background:radial-gradient(#94a3b838 1.2px,#0000 1.2px) 0 0/22px 22px,linear-gradient(#f8fafc 0%,#eef2ff 100%);flex-direction:column;flex:1;justify-content:center;align-items:center;width:100%;height:100dvh;min-height:0;padding:46px 10px 10px;display:flex;position:relative;overflow:hidden}#lousa-canvas{z-index:2;touch-action:none;background:#fff;border:1px solid #cbd5e1e6;border-radius:14px;display:block;position:relative;box-shadow:0 4px 12px #0f172a0f,0 18px 42px #0f172a17}#floating-quick-dock{z-index:40;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);scrollbar-width:none;background:#fffffff2;border:1px solid #cbd5e1;border-radius:12px;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:4px 8px;display:flex;position:absolute;top:6px;left:50%;overflow-x:auto;transform:translate(-50%);box-shadow:0 6px 20px #0f172a1a}#floating-quick-dock::-webkit-scrollbar{display:none}.qd-btn{color:#1e293b;cursor:pointer;white-space:nowrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;flex-shrink:0;justify-content:center;align-items:center;gap:4px;min-width:32px;height:30px;padding:0 7px;font-size:13.5px;font-weight:700;transition:all .14s;display:inline-flex}.qd-btn:hover{color:#1d4ed8;background:#eff6ff;border-color:#93c5fd}.qd-btn.active{color:#fff;background:#0f172a;border-color:#0f172a;box-shadow:0 2px 8px #0f172a40}.qd-btn.qd-menu-btn{color:#fff;background:#2563eb;border-color:#2563eb;padding:0 9px;font-size:11.5px}.qd-btn.qd-menu-btn:hover{color:#fff;background:#1d4ed8;border-color:#1d4ed8}.qd-btn.qd-danger{color:#dc2626;background:#fff5f5;border-color:#fecaca}.qd-btn.qd-danger:hover{background:#fee2e2;border-color:#fca5a5}.qd-divider{background:#cbd5e1;flex-shrink:0;width:1px;height:18px;margin:0 2px}.qd-color-dot{border:2px solid #fff;border-radius:50%;width:15px;height:15px;display:inline-block;box-shadow:0 0 0 1.5px #64748b}.qd-save-status{white-space:nowrap;color:#475569;background:#f8fafc;border:1px solid #cbd5e1;border-radius:999px;flex-shrink:0;align-items:center;gap:4px;height:26px;padding:0 9px;font-size:11px;font-weight:800;transition:all .2s;display:inline-flex}.qd-save-status.saved{color:#047857;background:#ecfdf5;border-color:#a7f3d0}.qd-save-status.saving{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}.qd-save-status.offline{color:#dc2626;background:#fef2f2;border-color:#fecaca}@keyframes popIn{0%{opacity:0;transform:translateY(8px)scale(.96)}to{opacity:1;transform:translateY(0)scale(1)}}.floating-popover{z-index:60;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);background:#fffffffa;border:1px solid #cbd5e1;border-radius:16px;flex-direction:column;gap:10px;min-width:256px;padding:13px;animation:.16s popIn;display:none;position:fixed;box-shadow:0 24px 64px #0f172a38}.color-grid{grid-template-columns:repeat(6,1fr);gap:8px;display:grid}.color-swatch{cursor:pointer;border:3px solid #fff;border-radius:50%;width:32px;height:32px;transition:all .15s;box-shadow:0 0 0 1px #cbd5e1}.color-swatch.active{transform:scale(1.08);box-shadow:0 0 0 2.5px #0f172a,0 0 0 5px #2563eb33}.shape-grid{grid-template-columns:repeat(2,1fr);gap:7px;display:grid}.shape-option-btn{color:#1e293b;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:9px;align-items:center;gap:6px;padding:8px 10px;font-size:12px;font-weight:700;display:flex}.shape-option-btn:hover{background:#eff6ff;border-color:#93c5fd}#text-editor-box{z-index:68;box-shadow:none;touch-action:auto;background:0 0;border:none;flex-direction:column;width:auto;min-width:110px;max-width:90vw;height:auto;padding:0;display:none;position:fixed;overflow:visible}#text-floating-toolbar{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:70;background:#fffffffa;border:1px solid #cbd5e1;border-radius:11px;flex-wrap:wrap;align-items:center;gap:4px;width:max-content;max-width:calc(100vw - 20px);padding:5px 7px;display:flex;position:absolute;bottom:calc(100% + 10px);left:0;box-shadow:0 12px 32px #0f172a38}#text-editor-box.toolbar-below #text-floating-toolbar{top:calc(100% + 10px);bottom:auto}.text-drag-grip{cursor:move;color:#64748b;touch-action:none;border-radius:6px;align-items:center;height:26px;padding:0 5px;font-size:13px;font-weight:900;display:inline-flex}.text-drag-grip:hover{color:#0f172a;background:#f1f5f9}.fmt-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;justify-content:center;align-items:center;width:26px;height:26px;font-size:12px;transition:all .12s;display:inline-flex}.fmt-btn:hover{background:#eff6ff;border-color:#93c5fd}.fmt-btn.active{background:var(--slate-900);color:#fff;border-color:var(--slate-900)}.fmt-btn.confirm-btn{color:#fff;background:#2563eb;border-color:#2563eb;width:auto;padding:0 9px;font-weight:800}.fmt-btn.confirm-btn:hover{background:#1d4ed8}.fmt-btn.cancel-btn{color:#e11d48;background:#fff1f2;border-color:#fecdd3;font-weight:800}.fmt-btn.cancel-btn:hover{background:#ffe4e6}.fmt-btn.dup-btn{color:#059669;background:#ecfdf5;border-color:#a7f3d0;font-weight:800}.fmt-btn.dup-btn:hover{background:#d1fae5;border-color:#34d399}.fmt-color-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-color-dot{cursor:pointer;border:1.5px solid #fff;border-radius:50%;width:15px;height:15px;transition:transform .12s;box-shadow:0 0 0 1px #cbd5e1}.fmt-color-dot:hover{transform:scale(1.18)}#text-color-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#text-font-select{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:7px;outline:none;width:112px;height:26px;padding:0 5px;font-size:11px;font-weight:600}#text-editor-input{color:#0f172a;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;cursor:text;background:0 0;border:1.5px dashed #2563eb80;border-radius:6px;outline:none;width:100%;min-width:80px;min-height:1.3em;padding:2px 6px;font-family:Segoe UI,sans-serif;font-size:22px;line-height:1.3;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#text-editor-input:empty:before{content:attr(data-placeholder);color:#64748ba6;pointer-events:none;font-style:normal;font-weight:500}.txt-resize-handle.e{cursor:ew-resize;z-index:6;touch-action:none;justify-content:center;align-items:center;width:12px;display:flex;position:absolute;top:0;bottom:0;right:-7px}.txt-resize-handle.e:after{content:"";background:#2563eb8c;border-radius:99px;width:4px;height:20px}.mindmap-popover-grid{grid-template-columns:repeat(2,1fr);gap:6px;width:310px;max-width:calc(100vw - 36px);display:grid}.mindmap-option-btn{color:#0f172a;text-align:left;cursor:pointer;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;flex-direction:column;gap:2px;padding:8px 9px;transition:all .14s;display:flex}.mindmap-option-btn:hover{background:#eff6ff;border-color:#3b82f6;transform:translateY(-1px)}.mindmap-option-btn b{color:#0f172a;font-size:11.5px;line-height:1.2}.mindmap-option-btn span{color:#64748b;font-size:10px;line-height:1.2}#inline-map-editor{z-index:72;touch-action:auto;background:0 0;border:none;padding:0;display:none;position:fixed;overflow:visible}#inline-map-input-wrap{background:#ffffffe0;border:1.5px dashed #2563eb;border-radius:8px;align-items:center;width:100%;height:100%;padding:2px 5px;display:flex}#inline-map-input{resize:none;background:0 0;border:none;outline:none;width:100%;max-height:100%;padding:0;font-family:Segoe UI,sans-serif;line-height:1.22;overflow-y:auto;-webkit-user-select:text!important;user-select:text!important;touch-action:auto!important}#inline-map-actions{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);z-index:74;background:#fffffffa;border:1px solid #cbd5e1;border-radius:11px;flex-wrap:wrap;align-items:center;gap:4px;width:max-content;max-width:min(460px,100vw - 20px);padding:5px 7px;display:flex;position:absolute;bottom:calc(100% + 8px);left:0;box-shadow:0 12px 30px #0f172a38}#inline-map-editor.bar-below #inline-map-actions{top:calc(100% + 8px);bottom:auto}.imap-btn{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:6px;justify-content:center;align-items:center;gap:3px;min-width:25px;height:25px;padding:0 6px;font-size:11.5px;font-weight:800;transition:all .12s;display:inline-flex}.imap-btn:hover{background:#eff6ff;border-color:#93c5fd}.imap-btn.active{color:#fff;background:#0f172a;border-color:#0f172a}.imap-btn.ok{color:#fff;background:#2563eb;border-color:#2563eb;padding:0 9px}.imap-btn.del{color:#e11d48;background:#fff1f2;border-color:#fecdd3}.imap-sep{background:#cbd5e1;width:1px;height:18px;margin:0 1px}.imap-color-dot{cursor:pointer;border:1.5px solid #fff;border-radius:50%;flex-shrink:0;width:15px;height:15px;display:inline-block;box-shadow:0 0 0 1px #cbd5e1}.imap-color-dot:hover{transform:scale(1.16)}#imap-color-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#imap-font-select{color:#334155;cursor:pointer;background:#fff;border:1px solid #e2e8f0;border-radius:6px;outline:none;width:108px;height:25px;padding:0 4px;font-size:11px;font-weight:600}.fmt-bg-wrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;align-items:center;gap:3px;padding:2px 5px;display:inline-flex}.fmt-bg-label{color:#64748b;pointer-events:none;padding:0 2px;font-size:11px}.fmt-bg-dot{cursor:pointer;border:1.5px solid #cbd5e1;border-radius:4px;width:15px;height:15px;transition:transform .12s,box-shadow .12s;position:relative;overflow:hidden}.fmt-bg-dot:hover{transform:scale(1.16)}.fmt-bg-dot.active{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb40}.fmt-bg-dot.transparent-dot{background:linear-gradient(135deg,#fff 44%,#ef4444 45% 55%,#fff 56%)}#text-bg-input{cursor:pointer;background:0 0;border:none;width:20px;height:20px;padding:0}#lousa-confirm-modal{z-index:95;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#02061794;justify-content:center;align-items:center;padding:16px;display:none;position:fixed;inset:0}.lousa-confirm-card{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:20px;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:360px;padding:24px 22px 20px;animation:.18s popIn;display:flex;box-shadow:0 28px 65px #0f172a52}.lousa-confirm-icon{background:linear-gradient(135deg,#fff1f2 0%,#ffe4e6 100%);border:1.5px solid #fecdd3;border-radius:16px;justify-content:center;align-items:center;width:56px;height:56px;margin-bottom:2px;font-size:26px;display:flex}.lousa-confirm-title{color:#0f172a;margin:0;font-size:16.5px;font-weight:800}.lousa-confirm-msg{color:#64748b;margin:0;font-size:13px;line-height:1.45}.lousa-confirm-actions{gap:10px;width:100%;margin-top:10px;display:flex}.lousa-confirm-btn{cursor:pointer;border:none;border-radius:11px;flex:1;height:40px;font-size:13px;font-weight:800;transition:all .15s}.lousa-confirm-btn.cancel{color:#475569;background:#f1f5f9;border:1px solid #e2e8f0}.lousa-confirm-btn.cancel:hover{color:#0f172a;background:#e2e8f0}.lousa-confirm-btn.danger{color:#fff;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);box-shadow:0 6px 16px #dc262647}.lousa-confirm-btn.danger:hover{filter:brightness(1.06);transform:translateY(-1px)}#tela-espera-aluno{color:#fff;text-align:center;z-index:90;background:radial-gradient(800px 500px at 30% 20%,#2563eb2e 0%,#0000 60%),linear-gradient(#0f172a 0%,#020617 100%);flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:28px;display:none;position:fixed;inset:0}@keyframes pulse{0%,to{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.98)}}#badge-somente-leitura{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f1f5f9;z-index:30;white-space:nowrap;pointer-events:none;background:#0f172ae0;border:1px solid #ffffff1f;border-radius:999px;padding:7px 15px;font-size:12px;font-weight:700;display:none;position:absolute;bottom:12px;left:50%;transform:translate(-50%)}body.lousa-modo-fullscreen #canvas-stage{padding:42px 0 0!important}body.lousa-modo-fullscreen #lousa-canvas{box-shadow:none!important;border:none!important;border-radius:0!important}@media (width<=900px){.sidebar-left{z-index:55;position:fixed;top:0;bottom:0;left:0;box-shadow:12px 0 36px #0f172a47}#canvas-stage{padding:44px 4px 4px}#floating-quick-dock{justify-content:flex-start;width:calc(100% - 12px);max-width:none;left:6px;right:6px;transform:none}body.lousa-modo-fullscreen #floating-quick-dock{width:calc(100% - 98px);right:92px}}</style>
 <link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
   <div id="lousa-app">
@@ -185,17 +185,17 @@
     </div>
 
     <div id="mindmap-popover" class="floating-popover">
-      <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">🧠 Mapas Mentais (Clique para inserir)</div>
+      <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">🧠 Mapas Mentais Soltos (Clique para inserir)</div>
       <div class="mindmap-popover-grid">
-        <button type="button" class="mindmap-option-btn" data-map-type="mm_aranha"><b>🕷️ Mapa Aranha</b><span>Núcleo central e ramos</span></button>
-        <button type="button" class="mindmap-option-btn" data-map-type="mm_arvore"><b>🌳 Árvore / Organograma</b><span>Raiz e ramificações</span></button>
-        <button type="button" class="mindmap-option-btn" data-map-type="mm_fluxo"><b>🔄 Fluxo / Passos</b><span>Etapas com setas</span></button>
-        <button type="button" class="mindmap-option-btn" data-map-type="mm_ciclo"><b>♻️ Ciclo Contínuo</b><span>Fases em anel fechado</span></button>
-        <button type="button" class="mindmap-option-btn" data-map-type="linha_tempo"><b>⏳ Linha do Tempo</b><span>Marcos cronológicos</span></button>
-        <button type="button" class="mindmap-option-btn" data-map-type="comparativo"><b>⚖️ Comparativo A vs B</b><span>Duas colunas lado a lado</span></button>
-        <button type="button" class="mindmap-option-btn" data-map-type="informativo"><b>📋 Lista / Notas</b><span>Tópicos destacados</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="mm_aranha"><b>🫧 Bolhas Radiais</b><span>Núcleo e bolhas com +</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="mm_arvore"><b>🌿 Árvore Orgânica</b><span>Chaves e ramos multinível</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="comparativo"><b>🫧 Dupla Bolha A vs B</b><span>Diferenças e em comum</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="mm_fluxo"><b>🔄 Fluxo / Passos</b><span>Horizontal ou vertical</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="mm_ciclo"><b>♻️ Ciclo Contínuo</b><span>Fases em anel livre</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="linha_tempo"><b>⏳ Linha do Tempo</b><span>Eixo livre H ou V</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="informativo"><b>📋 Tópicos Livres</b><span>Faixas sem caixa</span></button>
         <button type="button" class="mindmap-option-btn" data-map-type="estatistico"><b>📊 Barras de Domínio</b><span>Métricas de 0 a 100%</span></button>
-        <button type="button" class="mindmap-option-btn" data-map-type="espaco_tempo"><b>📍 Cenários / Contextos</b><span>Cartões de situação</span></button>
+        <button type="button" class="mindmap-option-btn" data-map-type="espaco_tempo"><b>📍 Cenários / Contextos</b><span>Grade moldável</span></button>
         <button type="button" class="mindmap-option-btn" data-map-type="interativo"><b>🃏 Flashcards Q&amp;A</b><span>Pergunta e resposta</span></button>
       </div>
     </div>
@@ -252,14 +252,47 @@
       <div class="txt-resize-handle e" data-resize-dir="e" title="Arraste para ajustar a largura da linha"></div>
     </div>
 
-   <!-- EDITOR TRANSPARENTE DIRETO SOBRE QUALQUER TEXTO DO MAPA MENTAL -->
+   <!-- EDITOR RICO DIRETO SOBRE QUALQUER TEXTO DO MAPA MENTAL -->
     <div id="inline-map-editor">
       <div id="inline-map-actions">
-        <button type="button" class="imap-btn ok" id="inline-map-ok" title="Salvar (Enter)">✔ Salvar</button>
-        <button type="button" class="imap-btn del" id="inline-map-delete-item" title="Excluir este ramo/item" style="display:none;">🗑️</button>
+        <button type="button" class="imap-btn" id="imap-bold" title="Negrito"><b>B</b></button>
+        <button type="button" class="imap-btn" id="imap-italic" title="Itálico"><i>I</i></button>
+        <div class="imap-sep"></div>
+        <span class="imap-color-dot" data-imap-color="#0f172a" style="background:#0f172a;" title="Preto"></span>
+        <span class="imap-color-dot" data-imap-color="#ffffff" style="background:#ffffff;" title="Branco"></span>
+        <span class="imap-color-dot" data-imap-color="#2563eb" style="background:#2563eb;" title="Azul"></span>
+        <span class="imap-color-dot" data-imap-color="#dc2626" style="background:#dc2626;" title="Vermelho"></span>
+        <span class="imap-color-dot" data-imap-color="#16a34a" style="background:#16a34a;" title="Verde"></span>
+        <span class="imap-color-dot" data-imap-color="#d97706" style="background:#d97706;" title="Laranja"></span>
+        <input type="color" id="imap-color-input" value="#0f172a" title="Qualquer cor">
+        <select id="imap-font-select" title="Fonte">
+          <option value="'Segoe UI', sans-serif">Segoe UI</option>
+          <option value="Arial, Helvetica, sans-serif">Arial</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Times New Roman', Times, serif">Times New Roman</option>
+          <option value="'Courier New', Courier, monospace">Courier</option>
+          <option value="'Comic Sans MS', cursive, sans-serif">Comic Sans</option>
+          <option value="Impact, Charcoal, sans-serif">Impact</option>
+          <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+          <option value="'Palatino Linotype', 'Book Antiqua', serif">Palatino</option>
+          <option value="'Lucida Console', Monaco, monospace">Lucida Console</option>
+        </select>
+        <div class="imap-sep"></div>
+        <button type="button" class="imap-btn" data-imap-align="left" title="Alinhar à esquerda">⬅</button>
+        <button type="button" class="imap-btn" data-imap-align="center" title="Centralizar">↔</button>
+        <button type="button" class="imap-btn" data-imap-align="right" title="Alinhar à direita">➡</button>
+        <div class="imap-sep"></div>
+        <button type="button" class="imap-btn" data-imap-valign="top" title="Alinhar acima">⬆</button>
+        <button type="button" class="imap-btn" data-imap-valign="middle" title="Alinhar no meio">↕</button>
+        <button type="button" class="imap-btn" data-imap-valign="bottom" title="Alinhar abaixo">⬇</button>
+        <div class="imap-sep"></div>
+        <button type="button" class="imap-btn ok" id="inline-map-ok" title="Salvar (Enter)">✔</button>
+        <button type="button" class="imap-btn del" id="inline-map-delete-item" title="Excluir este ramo/bolha" style="display:none;">🗑️</button>
         <button type="button" class="imap-btn" id="inline-map-cancel" title="Cancelar (Esc)">✕</button>
       </div>
-      <textarea id="inline-map-input" spellcheck="true"></textarea>
+      <div id="inline-map-input-wrap">
+        <textarea id="inline-map-input" rows="2" spellcheck="true"></textarea>
+      </div>
     </div>
 
     <!-- MODAL BONITO DE CONFIRMAÇÃO -->
@@ -374,8 +407,12 @@
       let activeShape = null;
       let movingShape = null;
       let resizingShape = null;
+      let resizeMode = 'se'; // 'e' | 's' | 'se'
       let resizeStartDist = 1;
       let resizeStartScale = 1;
+      let resizeStartW = 540;
+      let resizeStartH = 300;
+      let resizeStartPt = null;
       let resizeCenterPt = null;
       let moveLastPt = null;
 
@@ -461,11 +498,19 @@
           canvas.style.cursor = 'grabbing';
           return;
         }
-        if (resizingShape || hoveredHandle === 'resize') {
+        if ((resizingShape && resizeMode === 'e') || hoveredHandle === 'resize_e') {
+          canvas.style.cursor = 'ew-resize';
+          return;
+        }
+        if ((resizingShape && resizeMode === 's') || hoveredHandle === 'resize_s') {
+          canvas.style.cursor = 'ns-resize';
+          return;
+        }
+        if (resizingShape || hoveredHandle === 'resize' || hoveredHandle === 'resize_se') {
           canvas.style.cursor = 'nwse-resize';
           return;
         }
-        if (['duplicate', 'info_add', 'info_remove', 'info_switch', 'info_color', 'info_eye', 'info_dup', 'info_bar', 'info_reveal'].includes(hoveredHandle)) {
+        if (['duplicate', 'delete_shape', 'sprout', 'info_switch', 'info_color', 'info_eye', 'info_dup', 'info_bar', 'info_reveal'].includes(hoveredHandle)) {
           canvas.style.cursor = 'pointer';
           return;
         }
@@ -795,50 +840,56 @@
       }
 
       function quebrarLinhas(c, texto, maxWidth) {
-        const palavrasBrutas = String(texto || '').split(/\s+/);
-        const palavras = [];
-        palavrasBrutas.forEach(p => {
-          if (c.measureText(p).width <= maxWidth) {
-            palavras.push(p);
-          } else {
-            let pedaco = '';
-            for (const ch of p) {
-              if (c.measureText(pedaco + ch).width > maxWidth && pedaco.length > 0) {
-                palavras.push(pedaco);
-                pedaco = ch;
-              } else {
-                pedaco += ch;
-              }
-            }
-            if (pedaco) palavras.push(pedaco);
-          }
-        });
+        const paragrafos = String(texto || '').replace(/\r/g, '').split('\n');
         const linhas = [];
-        let linhaAtual = '';
-        for (let i = 0; i < palavras.length; i++) {
-          const teste = linhaAtual ? (linhaAtual + ' ' + palavras[i]) : palavras[i];
-          if (c.measureText(teste).width > maxWidth && linhaAtual !== '') {
-            linhas.push(linhaAtual);
-            linhaAtual = palavras[i];
-          } else {
-            linhaAtual = teste;
+        paragrafos.forEach(par => {
+          if (!par.trim()) { linhas.push(''); return; }
+          const palavrasBrutas = par.split(/\s+/);
+          const palavras = [];
+          palavrasBrutas.forEach(p => {
+            if (c.measureText(p).width <= maxWidth) {
+              palavras.push(p);
+            } else {
+              let pedaco = '';
+              for (const ch of p) {
+                if (c.measureText(pedaco + ch).width > maxWidth && pedaco.length > 0) {
+                  palavras.push(pedaco);
+                  pedaco = ch;
+                } else {
+                  pedaco += ch;
+                }
+              }
+              if (pedaco) palavras.push(pedaco);
+            }
+          });
+          let linhaAtual = '';
+          for (let i = 0; i < palavras.length; i++) {
+            const teste = linhaAtual ? (linhaAtual + ' ' + palavras[i]) : palavras[i];
+            if (c.measureText(teste).width > maxWidth && linhaAtual !== '') {
+              linhas.push(linhaAtual);
+              linhaAtual = palavras[i];
+            } else {
+              linhaAtual = teste;
+            }
           }
-        }
-        if (linhaAtual) linhas.push(linhaAtual);
+          if (linhaAtual) linhas.push(linhaAtual);
+        });
         return linhas.length > 0 ? linhas : [''];
       }
 
       function desenharTextoAjustado(c, texto, x, y, maxW, maxH, opts = {}) {
         const weight = opts.weight || '700';
+        const italic = opts.italic ? 'italic ' : '';
+        const fontFamily = opts.fontFamily || '"Segoe UI", sans-serif';
         const align = opts.align || 'left';
         const color = opts.color || '#1e293b';
         const vAlign = opts.vAlign || 'middle';
-        let fontSize = opts.maxFont || 13.5;
+        let fontSize = opts.maxFont || 14;
         const minFont = opts.minFont || 8.5;
         let linhas = [];
         let lineHeight = fontSize * 1.22;
         while (fontSize >= minFont) {
-          c.font = `${weight} ${fontSize}px "Segoe UI", sans-serif`;
+          c.font = `${italic}${weight} ${fontSize}px ${fontFamily}`;
           lineHeight = fontSize * 1.22;
           linhas = quebrarLinhas(c, texto, Math.max(24, maxW));
           if (linhas.length * lineHeight <= maxH || fontSize === minFont) break;
@@ -850,13 +901,15 @@
         }
         c.save();
         c.fillStyle = color;
-        c.font = `${weight} ${fontSize}px "Segoe UI", sans-serif`;
+        c.font = `${italic}${weight} ${fontSize}px ${fontFamily}`;
         c.textAlign = align;
         c.textBaseline = 'top';
         const totalH = linhas.length * lineHeight;
         let startY = y;
         if (vAlign === 'middle') {
           startY = y + Math.max(0, (maxH - totalH) / 2);
+        } else if (vAlign === 'bottom') {
+          startY = y + Math.max(0, maxH - totalH);
         }
         const drawX = align === 'center' ? (x + maxW / 2) : (align === 'right' ? (x + maxW) : x);
         linhas.forEach((l, i) => {
@@ -1106,78 +1159,122 @@
       }
 
       const PALETA_MULTICOLOR_MAPA = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5', '#db2777'];
+      const PALETA_PASTEL_BOLHAS = ['#8be0d4', '#a2f5e6', '#d4edcc', '#b3cf9e', '#f9d5bd', '#f3b991', '#f8a5a5', '#f9cbd3'];
+      const PALETA_ARVORE_ORG = ['#eab308', '#2563eb', '#ea580c', '#475569', '#b48a4e', '#10b981', '#9333ea', '#ec4899'];
+      const PALETA_DUPLA_BORDAS = ['#10b981', '#4f46e5', '#3b82f6', '#ef4444', '#f59e0b', '#0891b2', '#9333ea'];
 
-      function obterBotoesTopoMapa(item, baseW) {
+      function obterBotoesFlutuantesMapa(item, box) {
+        const z = camera.zoom || 1;
         const ehFlashcard = item && item.infoType === 'interativo';
-        const ehMulti = !!(item && item.multicolor);
+        const ehMulti = item && item.multicolor !== false;
         const lista = [
-          { action: 'info_add', icon: '➕' },
-          { action: 'info_remove', icon: '➖' },
-          { action: 'info_switch', icon: '🔀' },
-          { action: 'info_color', icon: ehMulti ? '🌈' : '🎨' }
+          { action: 'info_switch', icon: '🔀', bg: '#0f172a' },
+          { action: 'info_color', icon: ehMulti ? '🌈' : '🎨', bg: '#0f172a' }
         ];
         if (ehFlashcard) {
-          lista.push({ action: 'info_eye', icon: item.hideAnswers ? '🙈' : '👁️' });
+          lista.push({ action: 'info_eye', icon: item.hideAnswers ? '🙈' : '👁️', bg: '#0f172a' });
         }
-        lista.push({ action: 'info_dup', icon: '📋' });
+        lista.push({ action: 'info_dup', icon: '📋', bg: '#2563eb' });
+        lista.push({ action: 'delete_shape', icon: '✕', bg: '#dc2626' });
 
-        const btnW = 28;
-        const gap = 4;
+        const btnW = 26 / z;
+        const btnH = 24 / z;
+        const gap = 4 / z;
         const totalW = lista.length * btnW + (lista.length - 1) * gap;
-        const startX = baseW - totalW - 10;
+        const startX = box.x + box.w - totalW;
+        const startY = box.y - btnH - 8 / z;
         return lista.map((bt, idx) => ({
           ...bt,
           x: startX + idx * (btnW + gap),
-          y: 8,
+          y: startY,
           w: btnW,
-          h: 28
+          h: btnH
         }));
+      }
+
+      function garantirEstruturaArvore(item) {
+        const d = item.infoData = item.infoData || {};
+        if (!Array.isArray(d.branchesRight) && !Array.isArray(d.branchesLeft)) {
+          const legados = Array.isArray(d.nodes) && d.nodes.length > 0 ? d.nodes : ['Capítulo 1', 'Capítulo 2'];
+          d.branchesRight = [];
+          d.branchesLeft = [];
+          legados.forEach((txt, idx) => {
+            const no = {
+              id: 'br_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+              text: String(txt || `Ramo ${idx + 1}`),
+              color: PALETA_ARVORE_ORG[idx % PALETA_ARVORE_ORG.length],
+              children: [{ id: 'ch_' + idx, text: `Tópico ${idx + 1}.1`, children: [] }]
+            };
+            if (idx % 2 === 0) d.branchesRight.push(no);
+            else d.branchesLeft.push(no);
+          });
+        }
+        if (!Array.isArray(d.branchesRight)) d.branchesRight = [];
+        if (!Array.isArray(d.branchesLeft)) d.branchesLeft = [];
+        return d;
+      }
+
+      function contarFolhasArvore(no) {
+        if (!no || !Array.isArray(no.children) || no.children.length === 0) return 1;
+        return no.children.reduce((acc, ch) => acc + contarFolhasArvore(ch), 0);
       }
 
       function calcularDimensoesInfografico(item) {
         const d = item.infoData || {};
-        let baseW = 540;
-        let baseH = 300;
         const t = item.infoType;
-        if (t === 'estatistico') {
-          const qtd = (d.items || []).length || 4;
-          baseH = Math.max(260, 74 + qtd * 48);
+        let baseW = 620;
+        let baseH = 380;
+
+        if (t === 'relacional' || t === 'mm_aranha' || t === 'mm_conceitos') {
+          baseW = 540;
+          baseH = 440;
+        } else if (t === 'mm_arvore' || t === 'mm_organograma') {
+          garantirEstruturaArvore(item);
+          const folhasDir = (d.branchesRight || []).reduce((s, n) => s + contarFolhasArvore(n), 0);
+          const folhasEsq = (d.branchesLeft || []).reduce((s, n) => s + contarFolhasArvore(n), 0);
+          const maxFolhas = Math.max(folhasDir, folhasEsq, 2);
+          baseW = (d.branchesLeft.length > 0 && d.branchesRight.length > 0) ? 840 : 620;
+          baseH = Math.max(300, maxFolhas * 56 + 70);
+        } else if (t === 'comparativo') {
+          baseW = 740;
+          baseH = 440;
+        } else if (t === 'processos' || t === 'mm_fluxo') {
+          const qtd = (d.steps || []).length || 3;
+          baseW = Math.max(540, Math.min(920, qtd * 175));
+          baseH = 220;
+        } else if (t === 'mm_ciclo') {
+          baseW = 520;
+          baseH = 420;
+        } else if (t === 'linha_tempo' || t === 'mm_linha_tempo') {
+          const qtd = (d.events || []).length || 3;
+          baseW = Math.max(560, Math.min(940, qtd * 185));
+          baseH = 260;
         } else if (t === 'informativo' || t === 'mm_texto') {
           const qtd = (d.topics || []).length || 3;
-          baseH = Math.max(260, 74 + qtd * 62);
-        } else if (t === 'comparativo') {
-          const qtd = Math.max((d.itemsA || []).length, (d.itemsB || []).length, 3);
-          baseH = Math.max(270, 105 + qtd * 48);
-        } else if (t === 'processos' || t === 'mm_fluxo') {
-          const qtd = (d.steps || []).length || 4;
-          const linhas = Math.ceil(qtd / 4);
-          baseH = Math.max(250, 74 + linhas * 145);
-        } else if (t === 'linha_tempo' || t === 'mm_linha_tempo') {
-          const qtd = (d.events || []).length || 4;
-          baseW = Math.max(540, qtd * 135);
-          baseH = 295;
+          baseW = 500;
+          baseH = Math.max(220, qtd * 68 + 46);
+        } else if (t === 'estatistico') {
+          const qtd = (d.items || []).length || 3;
+          baseW = 540;
+          baseH = Math.max(220, qtd * 58 + 46);
         } else if (t === 'espaco_tempo') {
-          const qtd = (d.stages || []).length || 3;
-          const linhas = Math.ceil(qtd / 3);
-          baseH = Math.max(260, 74 + linhas * 150);
-        } else if (t === 'relacional' || t === 'mm_aranha' || t === 'mm_ciclo' || t === 'mm_conceitos') {
-          // Expansão automática para 7+ ramos nunca encavalarem
-          const qtd = Math.max(4, (d.nodes || []).length || 4);
-          const extra = Math.max(0, qtd - 6);
-          baseW = Math.min(940, 580 + extra * 54);
-          baseH = Math.min(640, 360 + extra * 40);
-        } else if (t === 'mm_arvore' || t === 'mm_organograma') {
-          const qtd = (d.nodes || []).length || 4;
-          baseW = Math.max(560, qtd * 134);
-          baseH = 325;
+          baseW = 640;
+          baseH = 260;
         } else if (t === 'interativo') {
-          const qtd = (d.cards || []).length || 3;
-          const linhas = Math.ceil(qtd / 3);
-          baseH = Math.max(260, 74 + linhas * 155);
+          baseW = 640;
+          baseH = 270;
         }
+
+        if (Number.isFinite(item.customW) && item.customW >= 240) baseW = item.customW;
+        if (Number.isFinite(item.customH) && item.customH >= 160) baseH = item.customH;
+
         item.w = baseW;
         item.h = baseH;
         return { w: baseW, h: baseH, scale: item.scale || 1 };
+      }
+
+      function obterCorTextoAutoFundo() {
+        return (currentBg === 'bg-escuro' || currentBg === 'bg-verde') ? '#f8fafc' : '#1e293b';
       }
 
       function desenharInfografico(c, item) {
@@ -1185,27 +1282,40 @@
         const y = item.y || 80;
         const { w, h, scale } = calcularDimensoesInfografico(item);
         const cor = item.color || '#2563eb';
-        const ehMulti = !!item.multicolor;
+        const ehMulti = item.multicolor !== false;
         const corRamo = (idx) => ehMulti ? PALETA_MULTICOLOR_MAPA[idx % PALETA_MULTICOLOR_MAPA.length] : cor;
         const d = item.infoData = item.infoData || {};
-        const titulo = item.title || 'Mapa Mental';
+        item.slotStyles = item.slotStyles || {};
         const t = item.infoType;
+        const somenteLeitura = (role === 'aluno' && isReadonly);
+        const corTextoCanvas = obterCorTextoAutoFundo();
+        const fatorFonte = Math.max(0.85, Math.min(2.1, Math.min(w, h) / 340));
 
         const slots = [];
         const hitZones = [];
         Object.defineProperty(item, '_editSlots', { value: slots, writable: true, configurable: true, enumerable: false });
         Object.defineProperty(item, '_hitZones', { value: hitZones, writable: true, configurable: true, enumerable: false });
 
-        const desenharSlot = (key, textoExibir, sx, sy, sw, sh, opts, handlers) => {
+        const desenharSlot = (key, textoExibir, sx, sy, sw, sh, optsBase, handlers) => {
+          const custom = item.slotStyles[key] || {};
+          const opts = {
+            ...optsBase,
+            weight: custom.bold !== undefined ? (custom.bold ? '800' : '400') : (optsBase.weight || '700'),
+            italic: custom.italic !== undefined ? !!custom.italic : !!optsBase.italic,
+            color: custom.color || optsBase.color || '#1e293b',
+            fontFamily: custom.fontFamily || optsBase.fontFamily || "'Segoe UI', sans-serif",
+            align: custom.align || optsBase.align || 'center',
+            vAlign: custom.vAlign || optsBase.vAlign || 'middle'
+          };
           slots.push({ key, x: sx, y: sy, w: sw, h: sh, opts, ...handlers });
           const estaEditando = activeInlineMapEdit && activeInlineMapEdit.shape === item && activeInlineMapEdit.slotKey === key;
-          const estaEmHover = !estaEditando && !(role === 'aluno' && isReadonly) && hoveredMapSlot && hoveredMapSlot.shape === item && hoveredMapSlot.slotKey === key;
+          const estaEmHover = !estaEditando && !somenteLeitura && hoveredMapSlot && hoveredMapSlot.shape === item && hoveredMapSlot.slotKey === key;
 
           if (estaEmHover) {
             c.save();
-            c.fillStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.16)' : 'rgba(37, 99, 235, 0.08)';
-            c.strokeStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.72)' : '#2563eb';
-            c.lineWidth = 1.2;
+            c.fillStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.18)' : 'rgba(37, 99, 235, 0.10)';
+            c.strokeStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.8)' : '#2563eb';
+            c.lineWidth = 1.3;
             c.setLineDash([4, 3]);
             roundRect(c, sx - 2, sy - 1, sw + 4, sh + 2, 6);
             c.fill();
@@ -1218,536 +1328,731 @@
           }
         };
 
+        // Botão "+" direto na estrutura onde o professor aperta para brotar um novo elemento
+        const desenharBotaoBrotar = (bx, by, corBtn, payload, raio = 11) => {
+          if (somenteLeitura) return;
+          const ativo = (hoveredShape === item || selectedShape === item);
+          const alpha = ativo ? 0.96 : 0.45;
+          hitZones.push({ type: 'sprout', x: bx - raio - 4, y: by - raio - 4, w: (raio + 4) * 2, h: (raio + 4) * 2, payload });
+          c.save();
+          c.globalAlpha = alpha;
+          c.shadowColor = 'rgba(15, 23, 42, 0.18)';
+          c.shadowBlur = 6;
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.arc(bx, by, raio, 0, Math.PI * 2);
+          c.fill();
+          c.shadowBlur = 0;
+          c.lineWidth = 2;
+          c.strokeStyle = corBtn || '#2563eb';
+          c.stroke();
+          c.fillStyle = corBtn || '#2563eb';
+          c.font = `900 ${Math.round(raio * 1.45)}px "Inter", sans-serif`;
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('+', bx, by + 0.5);
+          c.restore();
+        };
+
         c.save();
         c.translate(x, y);
         c.scale(scale, scale);
 
-        c.shadowColor = 'rgba(15, 23, 42, 0.14)';
-        c.shadowBlur = 18;
-        c.shadowOffsetY = 6;
-        c.fillStyle = '#ffffff';
-        roundRect(c, 0, 0, w, h, 14);
-        c.fill();
-        c.shadowColor = 'transparent';
-        c.lineWidth = 2;
-        c.strokeStyle = ehMulti ? '#6366f1' : cor;
-        c.stroke();
+        // =========================================================================
+        // 1. BOLHAS RADIAIS (Imagem 1 — Círculo central + bolhas pastel soltas!)
+        // =========================================================================
+        if (t === 'relacional' || t === 'mm_aranha' || t === 'mm_conceitos') {
+          if (!Array.isArray(d.nodes) || d.nodes.length === 0) d.nodes = ['Ideia 1', 'Ideia 2', 'Ideia 3', 'Ideia 4'];
+          const nodes = d.nodes;
+          const total = Math.max(1, nodes.length);
+          const cx = w / 2;
+          const cy = h / 2;
+          const minDim = Math.min(w, h);
+          const rCentral = Math.max(42, Math.min(minDim * 0.18, 95));
+          const rFolhaBase = Math.max(32, Math.min(minDim * 0.145, 76));
+          const rFolha = total > 8 ? rFolhaBase * Math.max(0.68, 8 / total) : rFolhaBase;
+          const rx = Math.max(rCentral + rFolha + 16, (w / 2) - rFolha - 18);
+          const ry = Math.max(rCentral + rFolha + 16, (h / 2) - rFolha - 18);
 
-        // Cabeçalho (cor sólida ou degradê no Modo Multicolorido)
-        if (ehMulti) {
-          const grad = c.createLinearGradient(0, 0, w, 0);
-          grad.addColorStop(0, '#2563eb');
-          grad.addColorStop(0.5, '#9333ea');
-          grad.addColorStop(1, '#db2777');
-          c.fillStyle = grad;
-        } else {
-          c.fillStyle = cor;
-        }
-        roundRect(c, 0, 0, w, 44, 12);
-        c.fill();
-        c.fillRect(0, 28, w, 16);
-
-        const botoesTopo = obterBotoesTopoMapa(item, w);
-        const larguraTitulo = Math.max(120, (botoesTopo[0] ? botoesTopo[0].x : (w - 160)) - 22);
-
-        desenharSlot('title', titulo, 14, 4, larguraTitulo, 36, {
-          weight: '800', maxFont: 15, minFont: 10, color: '#ffffff', align: 'left', vAlign: 'middle', darkBg: true
-        }, {
-          get: () => item.title || '',
-          set: (val) => { item.title = val.trim() || 'Mapa Mental'; }
-        });
-
-        if (!(role === 'aluno' && isReadonly)) {
-          c.font = '800 13px "Segoe UI", sans-serif';
-          c.textAlign = 'center';
-          c.textBaseline = 'middle';
-          botoesTopo.forEach(bt => {
-            const ativoHover = hoveredShape === item && hoveredHandle === bt.action;
-            c.fillStyle = ativoHover ? 'rgba(255,255,255,0.40)' : 'rgba(255,255,255,0.22)';
-            roundRect(c, bt.x, bt.y, bt.w, bt.h, 7);
-            c.fill();
-            c.fillStyle = '#ffffff';
-            c.fillText(bt.icon, bt.x + bt.w / 2, bt.y + bt.h / 2);
+          // Raios limpos conectando o centro a cada bolha
+          nodes.forEach((nd, idx) => {
+            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
+            const nx = cx + Math.cos(ang) * rx;
+            const ny = cy + Math.sin(ang) * ry;
+            c.strokeStyle = ehMulti ? '#6b7280' : cor;
+            c.lineWidth = Math.max(2.2, minDim * 0.006);
+            c.beginPath();
+            c.moveTo(cx, cy);
+            c.lineTo(nx, ny);
+            c.stroke();
           });
-          c.textAlign = 'left';
-        }
 
-        const bodyY = 54;
-        const bodyH = h - 66;
+          // Bolhas externas coloridas
+          nodes.forEach((nd, idx) => {
+            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
+            const nx = cx + Math.cos(ang) * rx;
+            const ny = cy + Math.sin(ang) * ry;
+            const corBolha = ehMulti ? PALETA_PASTEL_BOLHAS[idx % PALETA_PASTEL_BOLHAS.length] : '#eff6ff';
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.10)';
+            c.shadowBlur = 10;
+            c.shadowOffsetY = 3;
+            c.fillStyle = corBolha;
+            c.beginPath();
+            c.arc(nx, ny, rFolha, 0, Math.PI * 2);
+            c.fill();
+            if (!ehMulti) {
+              c.lineWidth = 2.4;
+              c.strokeStyle = cor;
+              c.stroke();
+            }
+            c.restore();
 
-        if (t === 'estatistico') {
-          if (!Array.isArray(d.items) || d.items.length === 0) d.items = [{ label: 'Speaking', val: 85 }];
+            const boxSide = rFolha * 1.48;
+            desenharSlot(`node_${idx}`, String(nd), nx - boxSide / 2, ny - boxSide / 2, boxSide, boxSide, {
+              weight: '700', maxFont: Math.round(14.5 * fatorFonte), minFont: 9, color: '#1e293b', align: 'center', vAlign: 'middle'
+            }, {
+              get: () => String(nodes[idx] || ''),
+              set: (v) => { nodes[idx] = v.trim() || 'Ideia'; },
+              remove: nodes.length > 1 ? () => { nodes.splice(idx, 1); } : null
+            });
+          });
+
+          // Círculo central
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.18)';
+          c.shadowBlur = 14;
+          c.shadowOffsetY = 4;
+          c.fillStyle = ehMulti ? '#6b7280' : cor;
+          c.beginPath();
+          c.arc(cx, cy, rCentral, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+
+          const cSide = rCentral * 1.46;
+          desenharSlot('center', d.center || item.title || 'IDEIA PRINCIPAL', cx - cSide / 2, cy - cSide / 2, cSide, cSide, {
+            weight: '800', maxFont: Math.round(17 * fatorFonte), minFont: 10, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
+          }, {
+            get: () => d.center || item.title || 'IDEIA PRINCIPAL',
+            set: (v) => { d.center = v.trim() || 'IDEIA PRINCIPAL'; item.title = d.center; }
+          });
+
+          // Botão "+" direto na borda do círculo central para brotar nova bolha
+          desenharBotaoBrotar(cx + rCentral * 0.72, cy + rCentral * 0.72, ehMulti ? '#0f172a' : cor, { kind: 'radial_node' }, 12);
+
+        // =========================================================================
+        // 2. ÁRVORE ORGÂNICA COM CHAVES MULTINÍVEL (Imagem 2 — Esquerda + Direita!)
+        // =========================================================================
+        } else if (t === 'mm_arvore' || t === 'mm_organograma') {
+          garantirEstruturaArvore(item);
+          const bRight = d.branchesRight;
+          const bLeft = d.branchesLeft;
+          const temEsq = bLeft.length > 0;
+          const temDir = bRight.length > 0;
+
+          const rootW = Math.max(115, Math.min(185, w * 0.21));
+          const rootH = Math.max(66, Math.min(120, h * 0.28));
+          const rootCx = (temEsq && temDir) ? w * 0.5 : (temDir ? rootW * 0.5 + 32 : w - rootW * 0.5 - 32);
+          const rootCy = h * 0.5;
+          const rootX = rootCx - rootW / 2;
+          const rootY = rootCy - rootH / 2;
+
+          const desenharRamoLado = (branches, dir) => {
+            if (!branches || branches.length === 0) return;
+            const totalFolhas = Math.max(1, branches.reduce((acc, br) => acc + contarFolhasArvore(br), 0));
+            const areaDispX = dir > 0 ? (w - (rootX + rootW) - 24) : (rootX - 24);
+            const lvl1W = Math.max(82, Math.min(130, areaDispX * 0.29));
+            const lvl2W = Math.max(88, Math.min(148, areaDispX * 0.34));
+            const lvl3W = Math.max(84, Math.min(145, areaDispX * 0.31));
+            const gapX = Math.max(18, (areaDispX - lvl1W - lvl2W - lvl3W) / 3);
+
+            const lvl1X = dir > 0 ? (rootX + rootW + gapX) : (rootX - gapX - lvl1W);
+            const lvl2X = dir > 0 ? (lvl1X + lvl1W + gapX) : (lvl1X - gapX - lvl2W);
+            const lvl3X = dir > 0 ? (lvl2X + lvl2W + gapX) : (lvl2X - gapX - lvl3W);
+
+            const slotUnitH = (h - 32) / totalFolhas;
+            let cursorY = 16;
+
+            branches.forEach((br, bIdx) => {
+              const folhasBr = contarFolhasArvore(br);
+              const brSpanH = folhasBr * slotUnitH;
+              const brCy = cursorY + brSpanH / 2;
+              const brCor = ehMulti ? (br.color || PALETA_ARVORE_ORG[(bIdx + (dir < 0 ? 3 : 0)) % PALETA_ARVORE_ORG.length]) : cor;
+              const pillH = Math.max(28, Math.min(40, slotUnitH * 0.68));
+              const pillY = brCy - pillH / 2;
+
+              // Curva grossa orgânica do Núcleo até o Nível 1
+              const sx0 = dir > 0 ? (rootX + rootW) : rootX;
+              const ex1 = dir > 0 ? lvl1X : (lvl1X + lvl1W);
+              c.save();
+              c.strokeStyle = brCor;
+              c.lineWidth = 4;
+              c.lineCap = 'round';
+              c.beginPath();
+              c.moveTo(sx0, rootCy);
+              c.bezierCurveTo(sx0 + dir * gapX * 0.55, rootCy, ex1 - dir * gapX * 0.55, brCy, ex1, brCy);
+              c.stroke();
+              c.restore();
+
+              // Pílula colorida Nível 1
+              c.save();
+              c.fillStyle = brCor;
+              roundRect(c, lvl1X, pillY, lvl1W, pillH, 9);
+              c.fill();
+              c.restore();
+
+              const ladoTag = dir > 0 ? 'R' : 'L';
+              desenharSlot(`tr_${ladoTag}_${bIdx}`, br.text || `Tópico ${bIdx + 1}`, lvl1X + 6, pillY + 2, lvl1W - 12, pillH - 4, {
+                weight: '800', maxFont: Math.round(13.5 * fatorFonte), minFont: 9, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
+              }, {
+                get: () => br.text || '',
+                set: (v) => { br.text = v.trim() || 'Capítulo'; },
+                remove: (bRight.length + bLeft.length) > 1 ? () => { branches.splice(bIdx, 1); } : null
+              });
+
+              const outX1 = dir > 0 ? (lvl1X + lvl1W) : lvl1X;
+              // Botão "+" na ponta do Nível 1 para brotar subtópicos (Nível 2)
+              desenharBotaoBrotar(outX1 + dir * 10, brCy, brCor, { kind: 'tree_child', side: ladoTag, path: [bIdx] }, 9.5);
+
+              // Filhos Nível 2
+              const filhos2 = Array.isArray(br.children) ? br.children : [];
+              let curY2 = cursorY;
+              filhos2.forEach((ch2, cIdx) => {
+                const folhas2 = contarFolhasArvore(ch2);
+                const span2 = folhas2 * slotUnitH;
+                const ch2Cy = curY2 + span2 / 2;
+                const box2H = Math.max(24, Math.min(36, span2 * 0.8));
+
+                // Chave orgânica Nível 1 -> Nível 2
+                const inX2 = dir > 0 ? lvl2X : (lvl2X + lvl2W);
+                c.save();
+                c.strokeStyle = brCor;
+                c.lineWidth = 2.6;
+                c.beginPath();
+                c.moveTo(outX1 + dir * 14, brCy);
+                c.bezierCurveTo(outX1 + dir * (gapX * 0.65), brCy, inX2 - dir * (gapX * 0.5), ch2Cy, inX2, ch2Cy);
+                c.stroke();
+                c.restore();
+
+                desenharSlot(`tr_${ladoTag}_${bIdx}_${cIdx}`, ch2.text || 'Subtópico', lvl2X + 4, ch2Cy - box2H / 2, lvl2W - 8, box2H, {
+                  weight: '700', maxFont: Math.round(12.5 * fatorFonte), minFont: 8.5, color: corTextoCanvas, align: dir > 0 ? 'left' : 'right', vAlign: 'middle'
+                }, {
+                  get: () => ch2.text || '',
+                  set: (v) => { ch2.text = v.trim() || 'Subtópico'; },
+                  remove: () => { filhos2.splice(cIdx, 1); }
+                });
+
+                const outX2 = dir > 0 ? (lvl2X + lvl2W) : lvl2X;
+                desenharBotaoBrotar(outX2 + dir * 9, ch2Cy, brCor, { kind: 'tree_child', side: ladoTag, path: [bIdx, cIdx] }, 8.5);
+
+                // Filhos Nível 3 (Detalhes)
+                const filhos3 = Array.isArray(ch2.children) ? ch2.children : [];
+                let curY3 = curY2;
+                filhos3.forEach((ch3, dIdx) => {
+                  const span3 = slotUnitH;
+                  const ch3Cy = curY3 + span3 / 2;
+                  const box3H = Math.max(22, Math.min(32, span3 * 0.85));
+                  const inX3 = dir > 0 ? lvl3X : (lvl3X + lvl3W);
+
+                  c.save();
+                  c.strokeStyle = brCor;
+                  c.lineWidth = 2;
+                  c.beginPath();
+                  c.moveTo(outX2 + dir * 13, ch2Cy);
+                  c.bezierCurveTo(outX2 + dir * (gapX * 0.6), ch2Cy, inX3 - dir * (gapX * 0.45), ch3Cy, inX3, ch3Cy);
+                  c.stroke();
+                  c.restore();
+
+                  desenharSlot(`tr_${ladoTag}_${bIdx}_${cIdx}_${dIdx}`, ch3.text || 'Detalhes...', lvl3X + 4, ch3Cy - box3H / 2, lvl3W - 8, box3H, {
+                    weight: '600', maxFont: Math.round(11.5 * fatorFonte), minFont: 8.5, color: corTextoCanvas, align: dir > 0 ? 'left' : 'right', vAlign: 'middle'
+                  }, {
+                    get: () => ch3.text || '',
+                    set: (v) => { ch3.text = v.trim() || 'Detalhes...'; },
+                    remove: () => { filhos3.splice(dIdx, 1); }
+                  });
+                  curY3 += span3;
+                });
+
+                curY2 += span2;
+              });
+
+              cursorY += brSpanH;
+            });
+          };
+
+          desenharRamoLado(bRight, 1);
+          desenharRamoLado(bLeft, -1);
+
+          // Bloco central da Árvore (limpo e com borda elegante)
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.14)';
+          c.shadowBlur = 14;
+          c.shadowOffsetY = 4;
+          c.fillStyle = '#ffffff';
+          roundRect(c, rootX, rootY, rootW, rootH, 12);
+          c.fill();
+          c.shadowBlur = 0;
+          c.lineWidth = 2.2;
+          c.strokeStyle = ehMulti ? '#334155' : cor;
+          c.stroke();
+          c.restore();
+
+          desenharSlot('center', d.center || item.title || 'Tema Central', rootX + 10, rootY + 8, rootW - 20, rootH - 16, {
+            weight: '800', maxFont: Math.round(16 * fatorFonte), minFont: 10, color: '#0f172a', align: 'center', vAlign: 'middle'
+          }, {
+            get: () => d.center || item.title || 'Tema Central',
+            set: (v) => { d.center = v.trim() || 'Tema Central'; item.title = d.center; }
+          });
+
+          // Botões "+" nas laterais esquerda e direita do núcleo central para brotar novos Capítulos!
+          desenharBotaoBrotar(rootX + rootW + 2, rootCy, ehMulti ? '#2563eb' : cor, { kind: 'tree_root', side: 'R' }, 11);
+          desenharBotaoBrotar(rootX - 2, rootCy, ehMulti ? '#b48a4e' : cor, { kind: 'tree_root', side: 'L' }, 11);
+
+        // =========================================================================
+        // 3. DUPLA BOLHA A vs B (Imagem 3 — Diferenças + Em comum no centro!)
+        // =========================================================================
+        } else if (t === 'comparativo') {
+          if (!Array.isArray(d.itemsA) || d.itemsA.length === 0) d.itemsA = ['Aspecto A1', 'Aspecto A2'];
+          if (!Array.isArray(d.itemsB) || d.itemsB.length === 0) d.itemsB = ['Aspecto B1', 'Aspecto B2'];
+          if (!Array.isArray(d.both) || d.both.length === 0) d.both = ['Em comum'];
+          const itemsA = d.itemsA;
+          const itemsB = d.itemsB;
+          const both = d.both;
+          const modoVertical = h > w * 1.1;
+          const minDim = Math.min(w, h);
+          const rMain = Math.max(42, Math.min(minDim * 0.165, 86));
+          const rSmall = Math.max(28, Math.min(minDim * 0.105, 52));
+          const corA = ehMulti ? '#f59b94' : cor;
+          const corB = ehMulti ? '#78d9b3' : '#0891b2';
+
+          const ax = modoVertical ? w * 0.5 : w * 0.30;
+          const ay = modoVertical ? h * 0.29 : h * 0.50;
+          const bx = modoVertical ? w * 0.5 : w * 0.70;
+          const by = modoVertical ? h * 0.71 : h * 0.50;
+
+          const posBoth = both.map((_, i) => {
+            const frac = both.length === 1 ? 0.5 : i / (both.length - 1);
+            if (modoVertical) {
+              const span = Math.max(rSmall * 2.2, w - rSmall * 2.6);
+              return { x: (w - span) / 2 + frac * span, y: h * 0.5 };
+            }
+            const span = Math.max(rSmall * 2.2, h - rSmall * 3.0);
+            return { x: w * 0.5, y: (h - span) / 2 + frac * span };
+          });
+
+          const calcArco = (cx0, cy0, total, angInicio, angFim) => {
+            const distX = modoVertical ? Math.max(rMain + rSmall + 16, w * 0.36) : Math.max(rMain + rSmall + 14, w * 0.21);
+            const distY = modoVertical ? Math.max(rMain + rSmall + 14, h * 0.21) : Math.max(rMain + rSmall + 16, h * 0.36);
+            return Array.from({ length: total }, (_, i) => {
+              const frac = total === 1 ? 0.5 : i / (total - 1);
+              const ang = angInicio + frac * (angFim - angInicio);
+              return { x: cx0 + Math.cos(ang) * distX, y: cy0 + Math.sin(ang) * distY };
+            });
+          };
+
+          const posA = modoVertical
+            ? calcArco(ax, ay, itemsA.length, Math.PI * 1.12, Math.PI * 1.88)
+            : calcArco(ax, ay, itemsA.length, Math.PI * 0.62, Math.PI * 1.38);
+          const posB = modoVertical
+            ? calcArco(bx, by, itemsB.length, Math.PI * 0.12, Math.PI * 0.88)
+            : calcArco(bx, by, itemsB.length, -Math.PI * 0.38, Math.PI * 0.38);
+
+          // Linhas de ligação
+          posBoth.forEach((p, idx) => {
+            const corLinha = ehMulti ? ['#ef4444', '#f59e0b', '#eab308', '#ec4899'][idx % 4] : cor;
+            c.strokeStyle = corLinha;
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.moveTo(ax, ay); c.lineTo(p.x, p.y); c.lineTo(bx, by);
+            c.stroke();
+          });
+          posA.forEach((p, idx) => {
+            c.strokeStyle = ehMulti ? PALETA_DUPLA_BORDAS[idx % PALETA_DUPLA_BORDAS.length] : corA;
+            c.lineWidth = 2;
+            c.beginPath(); c.moveTo(ax, ay); c.lineTo(p.x, p.y); c.stroke();
+          });
+          posB.forEach((p, idx) => {
+            c.strokeStyle = ehMulti ? PALETA_DUPLA_BORDAS[idx % PALETA_DUPLA_BORDAS.length] : corB;
+            c.lineWidth = 2;
+            c.beginPath(); c.moveTo(bx, by); c.lineTo(p.x, p.y); c.stroke();
+          });
+
+          const desenharBolhaContornada = (px, py, bordaCor, key, val, onSet, onRem) => {
+            c.save();
+            c.fillStyle = '#ffffff';
+            c.beginPath(); c.arc(px, py, rSmall, 0, Math.PI * 2); c.fill();
+            c.lineWidth = 2.2;
+            c.strokeStyle = bordaCor;
+            c.stroke();
+            c.restore();
+            const sBox = rSmall * 1.48;
+            desenharSlot(key, String(val), px - sBox / 2, py - sBox / 2, sBox, sBox, {
+              weight: '700', maxFont: Math.round(12.5 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
+            }, { get: () => String(val || ''), set: onSet, remove: onRem });
+          };
+
+          posBoth.forEach((p, idx) => {
+            const corLinha = ehMulti ? ['#ef4444', '#f59e0b', '#eab308', '#ec4899'][idx % 4] : cor;
+            desenharBolhaContornada(p.x, p.y, corLinha, `both_${idx}`, both[idx],
+              (v) => { both[idx] = v.trim() || 'Em comum'; },
+              both.length > 1 ? () => { both.splice(idx, 1); } : null
+            );
+          });
+          posA.forEach((p, idx) => {
+            const corBorda = ehMulti ? PALETA_DUPLA_BORDAS[idx % PALETA_DUPLA_BORDAS.length] : corA;
+            desenharBolhaContornada(p.x, p.y, corBorda, `itemA_${idx}`, itemsA[idx],
+              (v) => { itemsA[idx] = v.trim() || 'Aspecto A'; },
+              itemsA.length > 1 ? () => { itemsA.splice(idx, 1); } : null
+            );
+          });
+          posB.forEach((p, idx) => {
+            const corBorda = ehMulti ? PALETA_DUPLA_BORDAS[idx % PALETA_DUPLA_BORDAS.length] : corB;
+            desenharBolhaContornada(p.x, p.y, corBorda, `itemB_${idx}`, itemsB[idx],
+              (v) => { itemsB[idx] = v.trim() || 'Aspecto B'; },
+              itemsB.length > 1 ? () => { itemsB.splice(idx, 1); } : null
+            );
+          });
+
+          // Círculos principais Idea A e Idea B
+          [
+            { cx: ax, cy: ay, bg: corA, key: 'colA', val: d.colA || 'Idea A', set: (v) => { d.colA = v.trim() || 'Idea A'; } },
+            { cx: bx, cy: by, bg: corB, key: 'colB', val: d.colB || 'Idea B', set: (v) => { d.colB = v.trim() || 'Idea B'; } }
+          ].forEach(m => {
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.14)';
+            c.shadowBlur = 12;
+            c.fillStyle = m.bg;
+            c.beginPath(); c.arc(m.cx, m.cy, rMain, 0, Math.PI * 2); c.fill();
+            c.restore();
+            const mBox = rMain * 1.48;
+            desenharSlot(m.key, m.val, m.cx - mBox / 2, m.cy - mBox / 2, mBox, mBox, {
+              weight: '800', maxFont: Math.round(18 * fatorFonte), minFont: 10, color: '#0f172a', align: 'center', vAlign: 'middle'
+            }, { get: () => m.val, set: m.set });
+          });
+
+          // 3 botões "+" exatos onde brota A, Em Comum e B
+          if (modoVertical) {
+            desenharBotaoBrotar(ax, ay - rMain - 2, '#ef4444', { kind: 'comp_a' }, 11);
+            desenharBotaoBrotar(w - 18, h * 0.5, '#f59e0b', { kind: 'comp_both' }, 11);
+            desenharBotaoBrotar(bx, by + rMain + 2, '#10b981', { kind: 'comp_b' }, 11);
+          } else {
+            desenharBotaoBrotar(ax - rMain - 2, ay, '#ef4444', { kind: 'comp_a' }, 11);
+            desenharBotaoBrotar(w * 0.5, h - 18, '#f59e0b', { kind: 'comp_both' }, 11);
+            desenharBotaoBrotar(bx + rMain + 2, by, '#10b981', { kind: 'comp_b' }, 11);
+          }
+
+        // =========================================================================
+        // 4. FLUXO / PASSOS (Horizontal ou Vertical automático conforme você estica!)
+        // =========================================================================
+        } else if (t === 'processos' || t === 'mm_fluxo') {
+          if (!Array.isArray(d.steps) || d.steps.length === 0) d.steps = ['Etapa 1', 'Etapa 2', 'Etapa 3'];
+          const steps = d.steps;
+          const modoVert = h > w * 0.95;
+          const pad = 14;
+          const espacoBrotar = 34;
+
+          if (modoVert) {
+            const boxW = w - pad * 2;
+            const slotH = (h - pad * 2 - espacoBrotar) / steps.length;
+            const boxH = Math.max(36, slotH - 22);
+            steps.forEach((st, idx) => {
+              const sy = pad + idx * slotH;
+              const cItem = corRamo(idx);
+              c.save();
+              c.fillStyle = '#ffffff';
+              c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 10;
+              roundRect(c, pad, sy, boxW, boxH, 12); c.fill();
+              c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2.4; c.stroke();
+              c.fillStyle = cItem;
+              c.beginPath(); c.arc(pad + 22, sy + boxH / 2, 13, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#fff'; c.font = '800 12px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+              c.fillText(String(idx + 1), pad + 22, sy + boxH / 2);
+              c.restore();
+
+              desenharSlot(`step_${idx}`, String(st), pad + 44, sy + 6, boxW - 54, boxH - 12, {
+                weight: '700', maxFont: Math.round(14 * fatorFonte), minFont: 9, color: '#1e293b', align: 'left', vAlign: 'middle'
+              }, { get: () => String(steps[idx] || ''), set: (v) => { steps[idx] = v.trim() || 'Etapa'; }, remove: steps.length > 1 ? () => { steps.splice(idx, 1); } : null });
+
+              if (idx < steps.length - 1) {
+                c.fillStyle = cItem; c.font = '900 16px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText('↓', w / 2, sy + boxH + 11);
+              }
+            });
+            desenharBotaoBrotar(w / 2, h - 18, corRamo(steps.length), { kind: 'flow_step' }, 12);
+          } else {
+            const slotW = (w - pad * 2 - espacoBrotar) / steps.length;
+            const boxW = Math.max(70, slotW - 22);
+            const boxH = h - pad * 2;
+            steps.forEach((st, idx) => {
+              const sx = pad + idx * slotW;
+              const cItem = corRamo(idx);
+              c.save();
+              c.fillStyle = '#ffffff';
+              c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 10;
+              roundRect(c, sx, pad, boxW, boxH, 12); c.fill();
+              c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2.4; c.stroke();
+              c.fillStyle = cItem;
+              c.beginPath(); c.arc(sx + boxW / 2, pad + 22, 13, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#fff'; c.font = '800 12px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+              c.fillText(String(idx + 1), sx + boxW / 2, pad + 22);
+              c.restore();
+
+              desenharSlot(`step_${idx}`, String(st), sx + 8, pad + 40, boxW - 16, boxH - 48, {
+                weight: '700', maxFont: Math.round(14 * fatorFonte), minFont: 9, color: '#1e293b', align: 'center', vAlign: 'middle'
+              }, { get: () => String(steps[idx] || ''), set: (v) => { steps[idx] = v.trim() || 'Etapa'; }, remove: steps.length > 1 ? () => { steps.splice(idx, 1); } : null });
+
+              if (idx < steps.length - 1) {
+                c.fillStyle = cItem; c.font = '900 16px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText('➔', sx + boxW + 11, h / 2);
+              }
+            });
+            desenharBotaoBrotar(w - 18, h / 2, corRamo(steps.length), { kind: 'flow_step' }, 12);
+          }
+
+        // =========================================================================
+        // 5. CICLO CONTÍNUO (Anel solto na lousa + botão "+" no centro)
+        // =========================================================================
+        } else if (t === 'mm_ciclo') {
+          if (!Array.isArray(d.nodes) || d.nodes.length === 0) d.nodes = ['Ouvir', 'Repetir', 'Praticar', 'Revisar'];
+          const nodes = d.nodes;
+          const total = Math.max(1, nodes.length);
+          const cx = w / 2, cy = h / 2;
+          const bw = Math.max(84, Math.min(156, w * 0.27));
+          const bh = Math.max(36, Math.min(62, h * 0.16));
+          const rx = Math.max(bw * 0.65, w / 2 - bw / 2 - 14);
+          const ry = Math.max(bh * 0.85, h / 2 - bh / 2 - 14);
+
+          c.strokeStyle = ehMulti ? '#94a3b8' : cor;
+          c.lineWidth = 3.2;
+          c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+
+          nodes.forEach((nd, idx) => {
+            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
+            const nx = cx + Math.cos(ang) * rx;
+            const ny = cy + Math.sin(ang) * ry;
+            const cItem = corRamo(idx);
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 10;
+            c.fillStyle = '#ffffff';
+            roundRect(c, nx - bw / 2, ny - bh / 2, bw, bh, 14); c.fill();
+            c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2.5; c.stroke();
+            c.restore();
+
+            desenharSlot(`node_${idx}`, `${idx + 1}. ${nd}`, nx - bw / 2 + 8, ny - bh / 2 + 4, bw - 16, bh - 8, {
+              weight: '700', maxFont: Math.round(13.5 * fatorFonte), minFont: 8.5, color: '#0f172a', align: 'center', vAlign: 'middle'
+            }, { get: () => String(nodes[idx] || ''), set: (v) => { nodes[idx] = v.trim() || 'Fase'; }, remove: nodes.length > 1 ? () => { nodes.splice(idx, 1); } : null });
+          });
+
+          desenharBotaoBrotar(cx, cy, corRamo(nodes.length), { kind: 'radial_node' }, 13);
+
+        // =========================================================================
+        // 6. LINHA DO TEMPO (Horizontal ou Vertical automático + botão "+" na ponta)
+        // =========================================================================
+        } else if (t === 'linha_tempo' || t === 'mm_linha_tempo') {
+          if (!Array.isArray(d.events) || d.events.length === 0) d.events = [{ time: 'Past', label: 'I studied' }, { time: 'Present', label: 'I study' }, { time: 'Future', label: 'I will study' }];
+          const events = d.events;
+          const modoVert = h > w * 0.95;
+
+          if (modoVert) {
+            const midX = w / 2;
+            c.strokeStyle = ehMulti ? '#6366f1' : cor; c.lineWidth = 3.5;
+            c.beginPath(); c.moveTo(midX, 20); c.lineTo(midX, h - 32); c.stroke();
+            const slotH = (h - 60) / events.length;
+            events.forEach((ev, idx) => {
+              const cy = 24 + slotH * idx + slotH / 2;
+              const esq = idx % 2 === 0;
+              const cItem = corRamo(idx);
+              c.fillStyle = '#ffffff'; c.strokeStyle = cItem; c.lineWidth = 3.2;
+              c.beginPath(); c.arc(midX, cy, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+
+              const bx = esq ? 10 : (midX + 18);
+              const bw = midX - 28;
+              desenharSlot(`ev_time_${idx}`, ev.time, bx, cy - slotH * 0.42, bw, slotH * 0.36, {
+                weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9.5, color: cItem, align: esq ? 'right' : 'left', vAlign: 'bottom'
+              }, { get: () => ev.time || '', set: (v) => { ev.time = v.trim() || 'Marco'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
+              desenharSlot(`ev_label_${idx}`, ev.label, bx, cy - 2, bw, slotH * 0.46, {
+                weight: '600', maxFont: Math.round(13 * fatorFonte), minFont: 9, color: corTextoCanvas, align: esq ? 'right' : 'left', vAlign: 'top'
+              }, { get: () => ev.label || '', set: (v) => { ev.label = v.trim() || '...'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
+            });
+            desenharBotaoBrotar(midX, h - 18, corRamo(events.length), { kind: 'timeline_event' }, 12);
+          } else {
+            const midY = h / 2;
+            c.strokeStyle = ehMulti ? '#6366f1' : cor; c.lineWidth = 3.5;
+            c.beginPath(); c.moveTo(20, midY); c.lineTo(w - 34, midY); c.stroke();
+            const slotW = (w - 60) / events.length;
+            events.forEach((ev, idx) => {
+              const cx = 24 + slotW * idx + slotW / 2;
+              const acima = idx % 2 === 0;
+              const cItem = corRamo(idx);
+              c.fillStyle = '#ffffff'; c.strokeStyle = cItem; c.lineWidth = 3.2;
+              c.beginPath(); c.arc(cx, midY, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+
+              const bx = cx - slotW / 2 + 6;
+              const bw = slotW - 12;
+              const tY = acima ? 10 : (midY + 16);
+              const lY = acima ? (midY * 0.42) : (midY + 42);
+              const lH = Math.max(24, midY - 52);
+              desenharSlot(`ev_time_${idx}`, ev.time, bx, tY, bw, 26, {
+                weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9.5, color: cItem, align: 'center', vAlign: 'middle'
+              }, { get: () => ev.time || '', set: (v) => { ev.time = v.trim() || 'Marco'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
+              desenharSlot(`ev_label_${idx}`, ev.label, bx, lY, bw, lH, {
+                weight: '600', maxFont: Math.round(13 * fatorFonte), minFont: 9, color: corTextoCanvas, align: 'center', vAlign: 'middle'
+              }, { get: () => ev.label || '', set: (v) => { ev.label = v.trim() || '...'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
+            });
+            desenharBotaoBrotar(w - 18, midY, corRamo(events.length), { kind: 'timeline_event' }, 12);
+          }
+
+        // =========================================================================
+        // 7. TÓPICOS LIVRES (Faixas soltas sem caixa + botão "+" abaixo)
+        // =========================================================================
+        } else if (t === 'informativo' || t === 'mm_texto') {
+          if (!Array.isArray(d.topics) || d.topics.length === 0) d.topics = ['Tópico 1', 'Tópico 2'];
+          const topicos = d.topics;
+          const rowH = (h - 44) / topicos.length;
+          topicos.forEach((topico, idx) => {
+            const ry = 8 + idx * rowH;
+            const boxH = Math.max(34, rowH - 10);
+            const cItem = corRamo(idx);
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 8;
+            c.fillStyle = '#ffffff';
+            roundRect(c, 8, ry, w - 16, boxH, 11); c.fill();
+            c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 1.8; c.stroke();
+            c.fillStyle = cItem;
+            roundRect(c, 16, ry + (boxH - 26) / 2, 28, 26, 7); c.fill();
+            c.fillStyle = '#ffffff'; c.font = '800 12px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(String(idx + 1), 30, ry + boxH / 2);
+            c.restore();
+
+            desenharSlot(`topic_${idx}`, String(topico), 54, ry + 5, w - 70, boxH - 10, {
+              weight: '600', maxFont: Math.round(14.5 * fatorFonte), minFont: 9.5, color: '#1e293b', align: 'left', vAlign: 'middle'
+            }, { get: () => String(topicos[idx] || ''), set: (v) => { topicos[idx] = v.trim() || 'Tópico'; }, remove: topicos.length > 1 ? () => { topicos.splice(idx, 1); } : null });
+          });
+          desenharBotaoBrotar(w / 2, h - 18, corRamo(topicos.length), { kind: 'info_topic' }, 12);
+
+        // =========================================================================
+        // 8. BARRAS DE DOMÍNIO (Soltas na lousa + botão "+" abaixo)
+        // =========================================================================
+        } else if (t === 'estatistico') {
+          if (!Array.isArray(d.items) || d.items.length === 0) d.items = [{ label: 'Speaking', val: 85 }, { label: 'Listening', val: 75 }];
           const itens = d.items;
-          const rowH = bodyH / itens.length;
+          const rowH = (h - 44) / itens.length;
+          const lblW = Math.max(96, Math.min(180, w * 0.28));
+          const barH = Math.max(18, Math.min(30, rowH * 0.45));
           itens.forEach((it, idx) => {
-            const ry = bodyY + idx * rowH;
+            const ry = 8 + idx * rowH;
             const pct = Math.max(0, Math.min(100, Number(it.val) || 0));
             const cItem = corRamo(idx);
 
-            desenharSlot(`stat_label_${idx}`, it.label, 16, ry + 4, 145, rowH - 8, {
-              weight: '700', maxFont: 13, minFont: 9.5, color: '#1e293b', align: 'left', vAlign: 'middle'
-            }, {
-              get: () => it.label || '',
-              set: (v) => { it.label = v.trim() || 'Item'; },
-              remove: itens.length > 1 ? () => { itens.splice(idx, 1); } : null
-            });
+            desenharSlot(`stat_label_${idx}`, it.label, 8, ry + 4, lblW, rowH - 8, {
+              weight: '700', maxFont: Math.round(14 * fatorFonte), minFont: 9.5, color: corTextoCanvas, align: 'left', vAlign: 'middle'
+            }, { get: () => it.label || '', set: (v) => { it.label = v.trim() || 'Item'; }, remove: itens.length > 1 ? () => { itens.splice(idx, 1); } : null });
 
-            const barX = 168;
-            const barMaxW = w - 238;
-            const barY = ry + (rowH - 22) / 2;
-            hitZones.push({ type: 'info_bar', idx, x: barX, y: barY - 6, w: barMaxW, h: 34 });
+            const barX = lblW + 18;
+            const barMaxW = Math.max(80, w - barX - 66);
+            const barY = ry + (rowH - barH) / 2;
+            hitZones.push({ type: 'info_bar', idx, x: barX, y: barY - 6, w: barMaxW, h: barH + 12 });
 
-            c.fillStyle = '#e2e8f0';
-            roundRect(c, barX, barY, barMaxW, 22, 11);
-            c.fill();
-            const barW = Math.max(14, (barMaxW * pct) / 100);
+            c.fillStyle = 'rgba(148, 163, 184, 0.28)';
+            roundRect(c, barX, barY, barMaxW, barH, barH / 2); c.fill();
+            const barW = Math.max(barH, (barMaxW * pct) / 100);
             c.fillStyle = cItem;
-            roundRect(c, barX, barY, barW, 22, 11);
-            c.fill();
+            roundRect(c, barX, barY, barW, barH, barH / 2); c.fill();
 
-            if (!(role === 'aluno' && isReadonly)) {
+            if (!somenteLeitura) {
               c.fillStyle = '#ffffff';
-              c.beginPath();
-              c.arc(barX + Math.min(barMaxW - 7, Math.max(7, barW - 7)), barY + 11, 5, 0, Math.PI * 2);
-              c.fill();
+              c.beginPath(); c.arc(barX + Math.min(barMaxW - barH * 0.35, Math.max(barH * 0.35, barW - barH * 0.35)), barY + barH / 2, barH * 0.24, 0, Math.PI * 2); c.fill();
             }
 
-            desenharSlot(`stat_val_${idx}`, `${pct}%`, w - 62, ry + 4, 48, rowH - 8, {
-              weight: '800', maxFont: 12.5, minFont: 10, color: '#0f172a', align: 'right', vAlign: 'middle'
+            desenharSlot(`stat_val_${idx}`, `${pct}%`, w - 58, ry + 4, 52, rowH - 8, {
+              weight: '800', maxFont: Math.round(13.5 * fatorFonte), minFont: 10, color: corTextoCanvas, align: 'right', vAlign: 'middle'
             }, {
               get: () => String(pct),
-              set: (v) => {
-                const n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
-                it.val = isNaN(n) ? 0 : Math.max(0, Math.min(100, n));
-              },
+              set: (v) => { const n = parseInt(String(v).replace(/[^\d]/g, ''), 10); it.val = isNaN(n) ? 0 : Math.max(0, Math.min(100, n)); },
               remove: itens.length > 1 ? () => { itens.splice(idx, 1); } : null
             });
           });
-        } else if (t === 'informativo' || t === 'mm_texto') {
-          if (!Array.isArray(d.topics) || d.topics.length === 0) d.topics = ['Tópico 1'];
-          const topicos = d.topics;
-          const rowH = bodyH / topicos.length;
-          topicos.forEach((topico, idx) => {
-            const ry = bodyY + idx * rowH;
-            const boxH = rowH - 8;
-            const cItem = corRamo(idx);
-            c.fillStyle = t === 'mm_texto' ? '#fefce8' : '#f8fafc';
-            roundRect(c, 16, ry, w - 32, boxH, 10);
-            c.fill();
-            c.strokeStyle = ehMulti ? cItem : (t === 'mm_texto' ? '#fde047' : '#cbd5e1');
-            c.lineWidth = 1.5;
-            c.stroke();
+          desenharBotaoBrotar(w / 2, h - 18, corRamo(itens.length), { kind: 'stat_item' }, 12);
 
-            c.fillStyle = cItem;
-            roundRect(c, 24, ry + (boxH - 24) / 2, 26, 24, 6);
-            c.fill();
-            c.fillStyle = '#ffffff';
-            c.font = '800 11.5px "Segoe UI", sans-serif';
-            c.textAlign = 'center';
-            c.textBaseline = 'middle';
-            c.fillText(String(idx + 1), 37, ry + boxH / 2);
-
-            desenharSlot(`topic_${idx}`, String(topico), 60, ry + 4, w - 86, boxH - 8, {
-              weight: '600', maxFont: 13.5, minFont: 9.5, color: '#1e293b', align: 'left', vAlign: 'middle'
-            }, {
-              get: () => String(topicos[idx] || ''),
-              set: (v) => { topicos[idx] = v.trim() || 'Tópico'; },
-              remove: topicos.length > 1 ? () => { topicos.splice(idx, 1); } : null
-            });
-          });
-        } else if (t === 'comparativo') {
-          if (!Array.isArray(d.itemsA) || d.itemsA.length === 0) d.itemsA = ['Item A1'];
-          if (!Array.isArray(d.itemsB) || d.itemsB.length === 0) d.itemsB = ['Item B1'];
-          const colW = (w - 44) / 2;
-          const itemsA = d.itemsA;
-          const itemsB = d.itemsB;
-          const maxRows = Math.max(itemsA.length, itemsB.length, 1);
-          const itemH = (bodyH - 42) / maxRows;
-
-          c.fillStyle = '#eff6ff';
-          roundRect(c, 16, bodyY, colW, bodyH, 10);
-          c.fill();
-          desenharSlot('colA', d.colA || 'Lado A', 24, bodyY + 6, colW - 16, 28, {
-            weight: '800', maxFont: 14, minFont: 10, color: '#1d4ed8', align: 'center', vAlign: 'middle'
-          }, {
-            get: () => d.colA || 'Lado A',
-            set: (v) => { d.colA = v.trim() || 'Lado A'; }
-          });
-
-          itemsA.forEach((txt, i) => {
-            desenharSlot(`itemA_${i}`, `• ${txt}`, 24, bodyY + 38 + i * itemH, colW - 16, itemH - 4, {
-              weight: '600', maxFont: 12.5, minFont: 9, color: '#1e293b', align: 'left', vAlign: 'middle'
-            }, {
-              get: () => String(itemsA[i] || ''),
-              set: (v) => { itemsA[i] = v.trim() || 'Item A'; },
-              remove: itemsA.length > 1 ? () => { itemsA.splice(i, 1); } : null
-            });
-          });
-
-          const colBX = 28 + colW;
-          c.fillStyle = '#fef2f2';
-          roundRect(c, colBX, bodyY, colW, bodyH, 10);
-          c.fill();
-          desenharSlot('colB', d.colB || 'Lado B', colBX + 8, bodyY + 6, colW - 16, 28, {
-            weight: '800', maxFont: 14, minFont: 10, color: '#dc2626', align: 'center', vAlign: 'middle'
-          }, {
-            get: () => d.colB || 'Lado B',
-            set: (v) => { d.colB = v.trim() || 'Lado B'; }
-          });
-
-          itemsB.forEach((txt, i) => {
-            desenharSlot(`itemB_${i}`, `• ${txt}`, colBX + 8, bodyY + 38 + i * itemH, colW - 16, itemH - 4, {
-              weight: '600', maxFont: 12.5, minFont: 9, color: '#1e293b', align: 'left', vAlign: 'middle'
-            }, {
-              get: () => String(itemsB[i] || ''),
-              set: (v) => { itemsB[i] = v.trim() || 'Item B'; },
-              remove: itemsB.length > 1 ? () => { itemsB.splice(i, 1); } : null
-            });
-          });
-        } else if (t === 'processos' || t === 'mm_fluxo') {
-          if (!Array.isArray(d.steps) || d.steps.length === 0) d.steps = ['Etapa 1'];
-          const steps = d.steps;
-          const cols = Math.min(4, steps.length);
-          const rows = Math.ceil(steps.length / cols);
-          const stepW = (w - 32) / cols;
-          const rowH = bodyH / rows;
-          steps.forEach((st, idx) => {
-            const r = Math.floor(idx / cols);
-            const col = idx % cols;
-            const sx = 16 + col * stepW;
-            const sy = bodyY + r * rowH + 6;
-            const boxW = stepW - 14;
-            const boxH = rowH - 14;
-            const cItem = corRamo(idx);
-            c.fillStyle = '#f8fafc';
-            roundRect(c, sx + 4, sy, boxW, boxH, 10);
-            c.fill();
-            c.strokeStyle = cItem;
-            c.lineWidth = 1.8;
-            c.stroke();
-
-            c.fillStyle = cItem;
-            c.beginPath();
-            c.arc(sx + 4 + boxW / 2, sy + 20, 12, 0, Math.PI * 2);
-            c.fill();
-            c.fillStyle = '#fff';
-            c.font = '800 11.5px "Segoe UI", sans-serif';
-            c.textAlign = 'center';
-            c.textBaseline = 'middle';
-            c.fillText(String(idx + 1), sx + 4 + boxW / 2, sy + 20);
-
-            desenharSlot(`step_${idx}`, String(st), sx + 10, sy + 36, boxW - 12, boxH - 42, {
-              weight: '700', maxFont: 12.5, minFont: 9, color: '#1e293b', align: 'center', vAlign: 'middle'
-            }, {
-              get: () => String(steps[idx] || ''),
-              set: (v) => { steps[idx] = v.trim() || 'Etapa'; },
-              remove: steps.length > 1 ? () => { steps.splice(idx, 1); } : null
-            });
-
-            if (col < cols - 1 && idx < steps.length - 1) {
-              c.fillStyle = cItem;
-              c.font = '900 15px "Segoe UI", sans-serif';
-              c.textAlign = 'center';
-              c.fillText('➔', sx + stepW - 3, sy + boxH / 2);
-            }
-          });
-        } else if (t === 'linha_tempo' || t === 'mm_linha_tempo') {
-          if (!Array.isArray(d.events) || d.events.length === 0) d.events = [{ time: 'Past', label: 'Ação' }];
-          const events = d.events;
-          const midY = bodyY + bodyH / 2;
-          c.strokeStyle = ehMulti ? '#6366f1' : cor;
-          c.lineWidth = 3;
-          c.beginPath();
-          c.moveTo(26, midY);
-          c.lineTo(w - 26, midY);
-          c.stroke();
-          const slotW = (w - 52) / events.length;
-          events.forEach((ev, idx) => {
-            const cx = 26 + slotW * idx + slotW / 2;
-            const acima = (idx % 2 === 0);
-            const cItem = corRamo(idx);
-            c.fillStyle = '#ffffff';
-            c.strokeStyle = cItem;
-            c.lineWidth = 3;
-            c.beginPath();
-            c.arc(cx, midY, 8, 0, Math.PI * 2);
-            c.fill();
-            c.stroke();
-
-            const boxX = cx - slotW / 2 + 4;
-            const boxW = slotW - 8;
-            const timeY = acima ? (bodyY + 4) : (midY + 14);
-            const lblY = acima ? (bodyY + 30) : (midY + 40);
-            const lblH = acima ? (midY - bodyY - 42) : (bodyH / 2 - 46);
-
-            desenharSlot(`ev_time_${idx}`, ev.time, boxX, timeY, boxW, 24, {
-              weight: '800', maxFont: 13, minFont: 9.5, color: cItem, align: 'center', vAlign: 'middle'
-            }, {
-              get: () => ev.time || '',
-              set: (v) => { ev.time = v.trim() || 'Marco'; },
-              remove: events.length > 1 ? () => { events.splice(idx, 1); } : null
-            });
-
-            desenharSlot(`ev_label_${idx}`, ev.label, boxX, lblY, boxW, lblH, {
-              weight: '600', maxFont: 12, minFont: 9, color: '#334155', align: 'center', vAlign: 'middle'
-            }, {
-              get: () => ev.label || '',
-              set: (v) => { ev.label = v.trim() || '...'; },
-              remove: events.length > 1 ? () => { events.splice(idx, 1); } : null
-            });
-          });
+        // =========================================================================
+        // 9. CENÁRIOS / CONTEXTOS (Grade que se amolda a horizontal ou vertical!)
+        // =========================================================================
         } else if (t === 'espaco_tempo') {
-          if (!Array.isArray(d.stages) || d.stages.length === 0) d.stages = [{ place: '📍 Local', desc: 'Frase-chave' }];
+          if (!Array.isArray(d.stages) || d.stages.length === 0) d.stages = [{ place: '✈️ Airport', desc: 'Can I see your boarding pass?' }, { place: '🏨 Hotel', desc: 'I have a reservation.' }];
           const stages = d.stages;
-          const cols = Math.min(3, stages.length);
+          const cols = h > w * 1.1 ? 1 : (w > h * 1.6 ? Math.min(3, stages.length) : Math.min(2, stages.length));
           const rows = Math.ceil(stages.length / cols);
-          const colW = (w - 36) / cols;
-          const rowH = bodyH / rows;
+          const colW = (w - 16) / cols;
+          const rowH = (h - 44) / rows;
           stages.forEach((st, idx) => {
-            const r = Math.floor(idx / cols);
-            const col = idx % cols;
-            const sx = 18 + col * colW;
-            const sy = bodyY + r * rowH + 8;
-            const boxW = colW - 10;
-            const boxH = rowH - 16;
+            const r = Math.floor(idx / cols), col = idx % cols;
+            const sx = 8 + col * colW + 5, sy = 8 + r * rowH + 5;
+            const boxW = colW - 10, boxH = rowH - 10;
             const cItem = corRamo(idx);
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 10;
             c.fillStyle = idx % 3 === 1 ? '#fef3c7' : (idx % 3 === 2 ? '#ecfdf5' : '#eff6ff');
-            roundRect(c, sx + 4, sy, boxW, boxH, 12);
-            c.fill();
-            c.strokeStyle = cItem;
-            c.lineWidth = 1.6;
-            c.stroke();
+            roundRect(c, sx, sy, boxW, boxH, 13); c.fill();
+            c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2; c.stroke();
+            c.restore();
 
-            desenharSlot(`st_place_${idx}`, st.place, sx + 12, sy + 8, boxW - 16, 30, {
-              weight: '800', maxFont: 12.5, minFont: 9.5, color: '#0f172a', align: 'left', vAlign: 'middle'
-            }, {
-              get: () => st.place || '',
-              set: (v) => { st.place = v.trim() || '📍 Local'; },
-              remove: stages.length > 1 ? () => { stages.splice(idx, 1); } : null
-            });
+            desenharSlot(`st_place_${idx}`, st.place, sx + 10, sy + 6, boxW - 20, Math.max(26, boxH * 0.34), {
+              weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9.5, color: '#0f172a', align: 'left', vAlign: 'middle'
+            }, { get: () => st.place || '', set: (v) => { st.place = v.trim() || '📍 Local'; }, remove: stages.length > 1 ? () => { stages.splice(idx, 1); } : null });
 
-            desenharSlot(`st_desc_${idx}`, st.desc, sx + 12, sy + 42, boxW - 16, boxH - 48, {
-              weight: '600', maxFont: 12, minFont: 9, color: '#334155', align: 'left', vAlign: 'middle'
-            }, {
-              get: () => st.desc || '',
-              set: (v) => { st.desc = v.trim() || '...'; },
-              remove: stages.length > 1 ? () => { stages.splice(idx, 1); } : null
-            });
+            desenharSlot(`st_desc_${idx}`, st.desc, sx + 10, sy + Math.max(32, boxH * 0.38), boxW - 20, Math.max(26, boxH * 0.56), {
+              weight: '600', maxFont: Math.round(13 * fatorFonte), minFont: 9, color: '#334155', align: 'left', vAlign: 'middle'
+            }, { get: () => st.desc || '', set: (v) => { st.desc = v.trim() || '...'; }, remove: stages.length > 1 ? () => { stages.splice(idx, 1); } : null });
           });
-        } else if (t === 'relacional' || t === 'mm_aranha' || t === 'mm_conceitos') {
-          if (!Array.isArray(d.nodes) || d.nodes.length === 0) d.nodes = ['Ramo 1', 'Ramo 2', 'Ramo 3', 'Ramo 4'];
-          const cx = w / 2;
-          const cy = bodyY + bodyH / 2;
-          const centerText = d.center || titulo;
-          const nodes = d.nodes;
-          const total = Math.max(1, nodes.length);
-          const rx = w * 0.36;
-          const ry = bodyH * 0.37;
+          desenharBotaoBrotar(w / 2, h - 18, corRamo(stages.length), { kind: 'stage_item' }, 12);
 
-          // Curvas Bézier suaves conectando o núcleo central a cada ramo
-          nodes.forEach((nd, idx) => {
-            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
-            const nx = cx + Math.cos(ang) * rx;
-            const ny = cy + Math.sin(ang) * ry;
-            c.strokeStyle = corRamo(idx);
-            c.lineWidth = 2.4;
-            c.beginPath();
-            c.moveTo(cx, cy);
-            c.bezierCurveTo(cx + (nx - cx) * 0.48, cy, cx + (nx - cx) * 0.52, ny, nx, ny);
-            c.stroke();
-          });
-
-          nodes.forEach((nd, idx) => {
-            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
-            const nx = cx + Math.cos(ang) * rx;
-            const ny = cy + Math.sin(ang) * ry;
-            const bw = total > 8 ? 116 : 132;
-            const bh = total > 8 ? 38 : 44;
-            c.fillStyle = '#f8fafc';
-            roundRect(c, nx - bw / 2, ny - bh / 2, bw, bh, 10);
-            c.fill();
-            c.strokeStyle = corRamo(idx);
-            c.lineWidth = 2;
-            c.stroke();
-
-            desenharSlot(`node_${idx}`, String(nd), nx - bw / 2 + 6, ny - bh / 2 + 4, bw - 12, bh - 8, {
-              weight: '700', maxFont: 12, minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
-            }, {
-              get: () => String(nodes[idx] || ''),
-              set: (v) => { nodes[idx] = v.trim() || 'Ramo'; },
-              remove: nodes.length > 1 ? () => { nodes.splice(idx, 1); } : null
-            });
-          });
-
-          c.fillStyle = ehMulti ? '#0f172a' : cor;
-          roundRect(c, cx - 78, cy - 28, 156, 56, 28);
-          c.fill();
-          desenharSlot('center', centerText, cx - 70, cy - 22, 140, 44, {
-            weight: '800', maxFont: 13.5, minFont: 9.5, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
-          }, {
-            get: () => d.center || titulo,
-            set: (v) => { d.center = v.trim() || 'Tema'; }
-          });
-        } else if (t === 'mm_ciclo') {
-          if (!Array.isArray(d.nodes) || d.nodes.length === 0) d.nodes = ['Fase 1', 'Fase 2', 'Fase 3', 'Fase 4'];
-          const cx = w / 2;
-          const cy = bodyY + bodyH / 2;
-          const nodes = d.nodes;
-          const total = Math.max(1, nodes.length);
-          const rx = w * 0.35;
-          const ry = bodyH * 0.36;
-
-          c.strokeStyle = '#cbd5e1';
-          c.lineWidth = 3;
-          c.beginPath();
-          c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-          c.stroke();
-
-          nodes.forEach((nd, idx) => {
-            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
-            const nx = cx + Math.cos(ang) * rx;
-            const ny = cy + Math.sin(ang) * ry;
-            const bw = total > 8 ? 114 : 128;
-            const bh = total > 8 ? 38 : 42;
-            c.fillStyle = '#ffffff';
-            roundRect(c, nx - bw / 2, ny - bh / 2, bw, bh, 12);
-            c.fill();
-            c.strokeStyle = corRamo(idx);
-            c.lineWidth = 2.2;
-            c.stroke();
-
-            desenharSlot(`node_${idx}`, `${idx + 1}. ${nd}`, nx - bw / 2 + 6, ny - bh / 2 + 4, bw - 12, bh - 8, {
-              weight: '700', maxFont: 11.5, minFont: 8.5, color: '#0f172a', align: 'center', vAlign: 'middle'
-            }, {
-              get: () => String(nodes[idx] || ''),
-              set: (v) => { nodes[idx] = v.trim() || 'Fase'; },
-              remove: nodes.length > 1 ? () => { nodes.splice(idx, 1); } : null
-            });
-          });
-        } else if (t === 'mm_arvore' || t === 'mm_organograma') {
-          if (!Array.isArray(d.nodes) || d.nodes.length === 0) d.nodes = ['Ramo 1', 'Ramo 2', 'Ramo 3'];
-          const rootText = d.center || titulo;
-          const nodes = d.nodes;
-          const topY = bodyY + 10;
-          const rootW = 190;
-          const rootH = 42;
-          const rootX = (w - rootW) / 2;
-
-          const midY = topY + rootH + 28;
-          const childY = midY + 24;
-          const slotW = (w - 32) / Math.max(1, nodes.length);
-
-          // Curvas Bézier orgânicas saindo da raiz para cada ramo
-          nodes.forEach((nd, idx) => {
-            const cx = 16 + idx * slotW + slotW / 2;
-            c.strokeStyle = corRamo(idx);
-            c.lineWidth = 2.3;
-            c.beginPath();
-            c.moveTo(w / 2, topY + rootH);
-            c.bezierCurveTo(w / 2, midY + 4, cx, midY - 4, cx, childY);
-            c.stroke();
-          });
-
-          c.fillStyle = ehMulti ? '#0f172a' : cor;
-          roundRect(c, rootX, topY, rootW, rootH, 10);
-          c.fill();
-          desenharSlot('center', rootText, rootX + 8, topY + 4, rootW - 16, rootH - 8, {
-            weight: '800', maxFont: 13, minFont: 9.5, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
-          }, {
-            get: () => d.center || titulo,
-            set: (v) => { d.center = v.trim() || 'Raiz'; }
-          });
-
-          nodes.forEach((nd, idx) => {
-            const cx = 16 + idx * slotW + slotW / 2;
-            const bw = Math.min(144, slotW - 10);
-            const bh = bodyH - (childY - bodyY) - 14;
-            c.fillStyle = '#f8fafc';
-            roundRect(c, cx - bw / 2, childY, bw, bh, 10);
-            c.fill();
-            c.strokeStyle = corRamo(idx);
-            c.lineWidth = 1.8;
-            c.stroke();
-
-            desenharSlot(`node_${idx}`, String(nd), cx - bw / 2 + 6, childY + 6, bw - 12, bh - 12, {
-              weight: '700', maxFont: 12, minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
-            }, {
-              get: () => String(nodes[idx] || ''),
-              set: (v) => { nodes[idx] = v.trim() || 'Ramo'; },
-              remove: nodes.length > 1 ? () => { nodes.splice(idx, 1); } : null
-            });
-          });
+        // =========================================================================
+        // 10. FLASHCARDS Q&A (Soltos, grade moldável + revelar resposta + "+")
+        // =========================================================================
         } else if (t === 'interativo') {
-          if (!Array.isArray(d.cards) || d.cards.length === 0) d.cards = [{ front: 'Pergunta?', back: 'Resposta' }];
+          if (!Array.isArray(d.cards) || d.cards.length === 0) d.cards = [{ front: 'How long have you...', back: '...lived here?' }, { front: 'Would you mind...', back: '...opening the door?' }];
           const cards = d.cards;
-          const cols = Math.min(3, cards.length);
+          const cols = h > w * 1.1 ? 1 : (w > h * 1.6 ? Math.min(3, cards.length) : Math.min(2, cards.length));
           const rows = Math.ceil(cards.length / cols);
-          const colW = (w - 36) / cols;
-          const rowH = bodyH / rows;
+          const colW = (w - 16) / cols;
+          const rowH = (h - 44) / rows;
           cards.forEach((cd, idx) => {
-            const r = Math.floor(idx / cols);
-            const col = idx % cols;
-            const cx = 18 + col * colW + 4;
-            const cy = bodyY + r * rowH + 6;
-            const bw = colW - 8;
-            const bh = rowH - 12;
+            const r = Math.floor(idx / cols), col = idx % cols;
+            const cx = 8 + col * colW + 5, cy = 8 + r * rowH + 5;
+            const bw = colW - 10, bh = rowH - 10;
             const cItem = corRamo(idx);
-            c.fillStyle = '#f8fafc';
-            roundRect(c, cx, cy, bw, bh, 10);
-            c.fill();
-            c.strokeStyle = cItem;
-            c.lineWidth = 1.8;
-            c.stroke();
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 10;
+            c.fillStyle = '#ffffff';
+            roundRect(c, cx, cy, bw, bh, 13); c.fill();
+            c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2; c.stroke();
+            c.restore();
 
-            desenharSlot(`card_front_${idx}`, `❓ ${cd.front || ''}`, cx + 8, cy + 6, bw - 16, bh * 0.42, {
-              weight: '800', maxFont: 12.5, minFont: 9, color: cItem, align: 'center', vAlign: 'middle'
-            }, {
-              get: () => cd.front || '',
-              set: (v) => { cd.front = v.trim() || 'Pergunta?'; },
-              remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null
-            });
+            desenharSlot(`card_front_${idx}`, `❓ ${cd.front || ''}`, cx + 10, cy + 6, bw - 20, bh * 0.42, {
+              weight: '800', maxFont: Math.round(13.5 * fatorFonte), minFont: 9, color: cItem, align: 'center', vAlign: 'middle'
+            }, { get: () => cd.front || '', set: (v) => { cd.front = v.trim() || 'Pergunta?'; }, remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null });
 
-            c.strokeStyle = '#e2e8f0';
-            c.beginPath();
-            c.moveTo(cx + 10, cy + bh * 0.48);
-            c.lineTo(cx + bw - 10, cy + bh * 0.48);
-            c.stroke();
+            c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.4;
+            c.beginPath(); c.moveTo(cx + 12, cy + bh * 0.48); c.lineTo(cx + bw - 12, cy + bh * 0.48); c.stroke();
 
             const ocultoAgora = !!item.hideAnswers && !cd.revealed;
             if (ocultoAgora) {
               const rx = cx + 10, ry = cy + bh * 0.54, rw = bw - 20, rh = Math.max(24, bh * 0.36);
               c.fillStyle = '#e2e8f0';
-              roundRect(c, rx, ry, rw, rh, 8);
-              c.fill();
-              desenharTextoAjustado(
-                c,
-                (role === 'aluno' && isReadonly) ? '🔒 Resposta oculta' : '👁️ Revelar resposta',
-                rx + 4, ry + 2, rw - 8, rh - 4,
-                { weight: '800', maxFont: 11.5, minFont: 8.5, color: '#475569', align: 'center', vAlign: 'middle' }
+              roundRect(c, rx, ry, rw, rh, 8); c.fill();
+              desenharTextoAjustado(c, somenteLeitura ? '🔒 Resposta oculta' : '👁️ Revelar resposta', rx + 4, ry + 2, rw - 8, rh - 4,
+                { weight: '800', maxFont: Math.round(12 * fatorFonte), minFont: 8.5, color: '#475569', align: 'center', vAlign: 'middle' }
               );
               hitZones.push({ type: 'info_reveal', idx, x: rx, y: ry, w: rw, h: rh });
             } else {
-              desenharSlot(`card_back_${idx}`, `💡 ${cd.back || ''}`, cx + 8, cy + bh * 0.52, bw - 16, bh * 0.42, {
-                weight: '600', maxFont: 12, minFont: 8.5, color: '#334155', align: 'center', vAlign: 'middle'
-              }, {
-                get: () => cd.back || '',
-                set: (v) => { cd.back = v.trim() || 'Resposta'; },
-                remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null
-              });
+              desenharSlot(`card_back_${idx}`, `💡 ${cd.back || ''}`, cx + 10, cy + bh * 0.52, bw - 20, bh * 0.42, {
+                weight: '600', maxFont: Math.round(13 * fatorFonte), minFont: 8.5, color: '#334155', align: 'center', vAlign: 'middle'
+              }, { get: () => cd.back || '', set: (v) => { cd.back = v.trim() || 'Resposta'; }, remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null });
             }
           });
+          desenharBotaoBrotar(w / 2, h - 18, corRamo(cards.length), { kind: 'card_item' }, 12);
         }
 
-        if (!(role === 'aluno' && isReadonly)) {
-          c.fillStyle = ehMulti ? '#6366f1' : cor;
-          roundRect(c, w - 24, h - 24, 22, 22, 6);
-          c.fill();
-          c.fillStyle = '#ffffff';
-          c.font = '900 12px "Segoe UI", sans-serif';
-          c.textAlign = 'center';
-          c.textBaseline = 'middle';
-          c.fillText('⤡', w - 13, h - 13);
-        }
         c.restore();
       }
 
@@ -1940,18 +2245,24 @@
         c.restore();
       }
 
-      // ✋ Moldura de seleção ao passar o cursor sobre um objeto arrastável
-      function obterRetanguloBotaoDuplicarTexto(box) {
+      // ✋ Retângulos dos botões de Duplicar e Excluir (✕) no Texto
+      function obterRetangulosBotoesTexto(box) {
         const z = camera.zoom || 1;
-        const badgeW = 128 / z;
-        const h = 21 / z;
-        const w = 68 / z;
-        const x = Math.max(box.x + box.w - w + 4, box.x + badgeW + 6 / z);
-        const y = box.y - h - 6;
-        return { x, y, w, h };
+        const badgeW = 126 / z;
+        const h = 22 / z;
+        const delW = 24 / z;
+        const dupW = 68 / z;
+        const gap = 4 / z;
+        const totalBts = dupW + gap + delW;
+        const startX = Math.max(box.x + box.w - totalBts + 4, box.x + badgeW + 6 / z);
+        const y = box.y - h - 6 / z;
+        return {
+          dup: { x: startX, y, w: dupW, h },
+          del: { x: startX + dupW + gap, y, w: delW, h }
+        };
       }
 
-      // ✋ Moldura de seleção com botãozinho de duplicar acima na ponta direita (somente fora da edição)
+      // ✋ Moldura de seleção com alças H/V/Canto e botão ✕ direto para excluir (Texto e Mapa Mental)
       function desenharDestaqueObjetoHover(c, item) {
         if (!item || (role === 'aluno' && isReadonly) || editorOuModalAberto()) return;
         const box = obterCaixaElemento(item);
@@ -1966,28 +2277,71 @@
         c.stroke();
         c.setLineDash([]);
 
-        const badgeW = 128 / z;
-        const badgeH = 21 / z;
-        c.fillStyle = '#0f172a';
-        roundRect(c, box.x - 2, box.y - badgeH - 6, badgeW, badgeH, 6 / z);
-        c.fill();
-        c.fillStyle = '#ffffff';
-        c.font = `700 ${10 / z}px "Inter", sans-serif`;
-        c.textAlign = 'left';
-        c.textBaseline = 'middle';
-        c.fillText(' Clicar 2x para editar ', box.x + 8 / z, box.y - badgeH / 2 - 6);
-
-        // 📋 Botãozinho compacto acima na ponta direita da caixa para duplicar o texto com 1 clique
         if (item.tool === 'text') {
-          const dupRect = obterRetanguloBotaoDuplicarTexto(box);
+          const badgeW = 126 / z;
+          const badgeH = 22 / z;
+          c.fillStyle = '#0f172a';
+          roundRect(c, box.x - 2, box.y - badgeH - 6 / z, badgeW, badgeH, 6 / z);
+          c.fill();
+          c.fillStyle = '#ffffff';
+          c.font = `700 ${10 / z}px "Inter", sans-serif`;
+          c.textAlign = 'left';
+          c.textBaseline = 'middle';
+          c.fillText(' Clicar 2x para editar ', box.x + 6 / z, box.y - badgeH / 2 - 6 / z);
+
+          const bts = obterRetangulosBotoesTexto(box);
           c.fillStyle = hoveredHandle === 'duplicate' ? '#059669' : '#2563eb';
-          roundRect(c, dupRect.x, dupRect.y, dupRect.w, dupRect.h, 6 / z);
+          roundRect(c, bts.dup.x, bts.dup.y, bts.dup.w, bts.dup.h, 6 / z);
           c.fill();
           c.fillStyle = '#ffffff';
           c.font = `800 ${10 / z}px "Inter", sans-serif`;
           c.textAlign = 'center';
           c.textBaseline = 'middle';
-          c.fillText('📋 Duplicar', dupRect.x + dupRect.w / 2, dupRect.y + dupRect.h / 2);
+          c.fillText('📋 Duplicar', bts.dup.x + bts.dup.w / 2, bts.dup.y + bts.dup.h / 2);
+
+          c.fillStyle = hoveredHandle === 'delete_shape' ? '#b91c1c' : '#ef4444';
+          roundRect(c, bts.del.x, bts.del.y, bts.del.w, bts.del.h, 6 / z);
+          c.fill();
+          c.fillStyle = '#ffffff';
+          c.font = `900 ${11 / z}px "Inter", sans-serif`;
+          c.fillText('✕', bts.del.x + bts.del.w / 2, bts.del.y + bts.del.h / 2);
+        }
+
+        if (item.tool === 'infographic') {
+          // Barrinha flutuante acima do mapa com Trocar, Cor, Duplicar e ✕ Excluir
+          const botoes = obterBotoesFlutuantesMapa(item, box);
+          c.font = `800 ${12 / z}px "Segoe UI", sans-serif`;
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          botoes.forEach(bt => {
+            c.fillStyle = hoveredHandle === bt.action ? '#1d4ed8' : bt.bg;
+            if (bt.action === 'delete_shape') c.fillStyle = hoveredHandle === bt.action ? '#991b1b' : '#ef4444';
+            roundRect(c, bt.x, bt.y, bt.w, bt.h, 7 / z);
+            c.fill();
+            c.fillStyle = '#ffffff';
+            c.fillText(bt.icon, bt.x + bt.w / 2, bt.y + bt.h / 2);
+          });
+
+          // Alça direita (esticar horizontal ↔)
+          const hE = 26 / z, wE = 10 / z;
+          c.fillStyle = hoveredHandle === 'resize_e' ? '#1d4ed8' : '#2563eb';
+          roundRect(c, box.x + box.w + 4 - wE / 2, box.y + box.h / 2 - hE / 2, wE, hE, 5 / z);
+          c.fill();
+
+          // Alça inferior (esticar vertical ↕)
+          const wS = 26 / z, hS = 10 / z;
+          c.fillStyle = hoveredHandle === 'resize_s' ? '#1d4ed8' : '#2563eb';
+          roundRect(c, box.x + box.w / 2 - wS / 2, box.y + box.h + 4 - hS / 2, wS, hS, 5 / z);
+          c.fill();
+
+          // Alça do canto inferior direito (⤡ livre H + V)
+          const hs = 22 / z;
+          c.fillStyle = hoveredHandle === 'resize_se' ? '#1d4ed8' : '#2563eb';
+          roundRect(c, box.x + box.w + 4 - hs / 2, box.y + box.h + 4 - hs / 2, hs, hs, 6 / z);
+          c.fill();
+          c.fillStyle = '#ffffff';
+          c.font = `900 ${12 / z}px "Segoe UI", sans-serif`;
+          c.fillText('⤡', box.x + box.w + 4, box.y + box.h + 4);
         }
 
         if (item.tool === 'text' || item.tool === 'image') {
@@ -2141,8 +2495,11 @@
         ctx.restore();
       }
 
-      // 🔍 DETETOR INTELIGENTE DE OBJETOS NO QUADRO
+      // 🔍 DETETOR INTELIGENTE DE OBJETOS, BOTÕES + (BROTAR), ✕ (APAGAR) E ALÇAS H/V/CANTO
       function encontrarElementoNoPonto(pt) {
+        const z = camera.zoom || 1;
+        const folga = 5 / z;
+
         for (let i = shapes.length - 1; i >= 0; i--) {
           const s = shapes[i];
           if (!s || s.tool === 'meta_bg' || s.tool === 'pen' || s.tool === 'highlighter' || s.tool === 'eraser') continue;
@@ -2150,46 +2507,59 @@
           if (!box) continue;
 
           if (s.tool === 'text') {
-            const dupRect = obterRetanguloBotaoDuplicarTexto(box);
-            const folga = 4 / (camera.zoom || 1);
-            if (
-              pt.x >= dupRect.x - folga &&
-              pt.x <= dupRect.x + dupRect.w + folga &&
-              pt.y >= dupRect.y - folga &&
-              pt.y <= box.y + 4
-            ) {
+            const bts = obterRetangulosBotoesTexto(box);
+            if (pt.x >= bts.del.x - folga && pt.x <= bts.del.x + bts.del.w + folga && pt.y >= bts.del.y - folga && pt.y <= box.y + 4) {
+              return { shape: s, action: 'delete_shape', box };
+            }
+            if (pt.x >= bts.dup.x - folga && pt.x <= bts.dup.x + bts.dup.w + folga && pt.y >= bts.dup.y - folga && pt.y <= box.y + 4) {
               return { shape: s, action: 'duplicate', box };
             }
           }
 
-         if (s.tool === 'infographic') {
-            const localX = (pt.x - s.x) / (box.scale || 1);
-            const localY = (pt.y - s.y) / (box.scale || 1);
-
-            const botoesTopo = obterBotoesTopoMapa(s, box.baseW);
+          if (s.tool === 'infographic') {
+            // 1. Botões flutuantes do topo (🔀, 🎨/🌈, 👁️, 📋, ✕)
+            const botoesTopo = obterBotoesFlutuantesMapa(s, box);
             for (const bt of botoesTopo) {
-              if (localX >= bt.x - 2 && localX <= bt.x + bt.w + 2 && localY >= bt.y - 2 && localY <= bt.y + bt.h + 2) {
+              if (pt.x >= bt.x - folga && pt.x <= bt.x + bt.w + folga && pt.y >= bt.y - folga && pt.y <= box.y + 4) {
                 return { shape: s, action: bt.action, box };
               }
             }
 
+            // 2. Zonas interativas internas (botões "+" de brotar, barras de % e revelar flashcard)
+            const localX = (pt.x - s.x) / (box.scale || 1);
+            const localY = (pt.y - s.y) / (box.scale || 1);
             if (Array.isArray(s._hitZones)) {
-              for (const hz of s._hitZones) {
+              for (let j = s._hitZones.length - 1; j >= 0; j--) {
+                const hz = s._hitZones[j];
                 if (localX >= hz.x && localX <= hz.x + hz.w && localY >= hz.y && localY <= hz.y + hz.h) {
                   return { shape: s, action: hz.type, zone: hz, localX, box };
                 }
               }
             }
+
+            // 3. Alça canto inferior direito (⤡ H+V), alça direita (↔ H) e alça inferior (↕ V)
+            const mCanto = 18 / z;
+            if (Math.abs(pt.x - (box.x + box.w + 4)) <= mCanto && Math.abs(pt.y - (box.y + box.h + 4)) <= mCanto) {
+              return { shape: s, action: 'resize_se', box };
+            }
+            if (Math.abs(pt.x - (box.x + box.w + 4)) <= 12 / z && Math.abs(pt.y - (box.y + box.h / 2)) <= 22 / z) {
+              return { shape: s, action: 'resize_e', box };
+            }
+            if (Math.abs(pt.x - (box.x + box.w / 2)) <= 22 / z && Math.abs(pt.y - (box.y + box.h + 4)) <= 12 / z) {
+              return { shape: s, action: 'resize_s', box };
+            }
           }
 
-          const margemResize = 26 / camera.zoom;
-          if (
-            pt.x >= box.x + box.w - margemResize &&
-            pt.x <= box.x + box.w + margemResize * 0.6 &&
-            pt.y >= box.y + box.h - margemResize &&
-            pt.y <= box.y + box.h + margemResize * 0.6
-          ) {
-            return { shape: s, action: 'resize', box };
+          if (s.tool !== 'infographic') {
+            const margemResize = 22 / z;
+            if (
+              pt.x >= box.x + box.w - margemResize &&
+              pt.x <= box.x + box.w + margemResize * 0.6 &&
+              pt.y >= box.y + box.h - margemResize &&
+              pt.y <= box.y + box.h + margemResize * 0.6
+            ) {
+              return { shape: s, action: 'resize', box };
+            }
           }
 
           if (pt.x >= box.x - 6 && pt.x <= box.x + box.w + 6 && pt.y >= box.y - 6 && pt.y <= box.y + box.h + 6) {
@@ -2444,16 +2814,16 @@
         if (!editorOuModalAberto() && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
           const hit = encontrarElementoNoPonto(pt);
           if (hit) {
-             if (hit.action === 'duplicate') {
+            if (hit.action === 'delete_shape') {
+              excluirElementoDireto(hit.shape);
+              return;
+            }
+            if (hit.action === 'duplicate') {
               duplicarObjetoTexto(hit.shape);
               return;
             }
-           if (hit.action === 'info_add') {
-              adicionarItemMapaMental(hit.shape);
-              return;
-            }
-            if (hit.action === 'info_remove') {
-              removerUltimoItemMapaMental(hit.shape);
+            if (hit.action === 'sprout' && hit.zone) {
+              brotarNoMapaMental(hit.shape, hit.zone.payload);
               return;
             }
             if (hit.action === 'info_switch') {
@@ -2480,12 +2850,23 @@
               revelarCardFlashcard(hit.shape, hit.zone.idx);
               return;
             }
-            if (hit.action === 'resize') {
+            if (['resize', 'resize_e', 'resize_s', 'resize_se'].includes(hit.action)) {
               transformBeforeSnapshot = clonarShapes(shapes);
               resizingShape = hit.shape;
-              resizeCenterPt = { x: hit.box.x, y: hit.box.y };
-              resizeStartDist = Math.max(20, Math.hypot(pt.x - resizeCenterPt.x, pt.y - resizeCenterPt.y));
-              resizeStartScale = hit.shape.scale || 1;
+              resizeMode = hit.action === 'resize_e' ? 'e' : (hit.action === 'resize_s' ? 's' : 'se');
+              resizeStartPt = pt;
+              if (hit.shape.tool === 'infographic') {
+                const dim = calcularDimensoesInfografico(hit.shape);
+                resizeStartW = Math.round(dim.w * (dim.scale || 1));
+                resizeStartH = Math.round(dim.h * (dim.scale || 1));
+                hit.shape.scale = 1;
+                hit.shape.customW = resizeStartW;
+                hit.shape.customH = resizeStartH;
+              } else {
+                resizeCenterPt = { x: hit.box.x, y: hit.box.y };
+                resizeStartDist = Math.max(20, Math.hypot(pt.x - resizeCenterPt.x, pt.y - resizeCenterPt.y));
+                resizeStartScale = hit.shape.scale || 1;
+              }
               isPointerDown = true;
               atualizarCursorCanvas();
               return;
@@ -2637,14 +3018,29 @@
 
         const pt = telaParaQuadro(e.clientX, e.clientY);
 
-        // 2. Redimensionamento pelo canto ⤡
-        if (isPointerDown && resizingShape && resizeCenterPt) {
-          const distAtual = Math.max(20, Math.hypot(pt.x - resizeCenterPt.x, pt.y - resizeCenterPt.y));
-          const novoScale = Math.max(0.45, Math.min(2.6, resizeStartScale * (distAtual / resizeStartDist)));
-          resizingShape.scale = Math.round(novoScale * 100) / 100;
-          desenharQuadro();
-          transmitirQuadroAoVivo();
-          return;
+        // 2. Redimensionamento livre (Horizontal, Vertical ou Canto para Mapas; Proporcional para Texto/Imagem)
+        if (isPointerDown && resizingShape) {
+          if (resizingShape.tool === 'infographic' && resizeStartPt) {
+            const dx = pt.x - resizeStartPt.x;
+            const dy = pt.y - resizeStartPt.y;
+            if (resizeMode === 'e' || resizeMode === 'se') {
+              resizingShape.customW = Math.round(Math.max(240, Math.min(1450, resizeStartW + dx)));
+            }
+            if (resizeMode === 's' || resizeMode === 'se') {
+              resizingShape.customH = Math.round(Math.max(170, Math.min(1150, resizeStartH + dy)));
+            }
+            desenharQuadro();
+            transmitirQuadroAoVivo();
+            return;
+          }
+          if (resizeCenterPt) {
+            const distAtual = Math.max(20, Math.hypot(pt.x - resizeCenterPt.x, pt.y - resizeCenterPt.y));
+            const novoScale = Math.max(0.45, Math.min(2.6, resizeStartScale * (distAtual / resizeStartDist)));
+            resizingShape.scale = Math.round(novoScale * 100) / 100;
+            desenharQuadro();
+            transmitirQuadroAoVivo();
+            return;
+          }
         }
 
         // 3. Arrastar objeto
@@ -3581,36 +3977,86 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       document.getElementById('btn-text-confirm').onclick = () => confirmarEditorTexto();
 
   // =========================================================================
-      // 🧠 MAPAS MENTAIS UNIFICADOS (10 FORMATOS ÚNICOS + EDIÇÃO DIRETA NA LOUSA)
+      // 🧠 MAPAS MENTAIS SOLTOS V2 (ESTRUTURAS DAS IMAGENS + BROTAR COM "+" + FORMATAÇÃO RICA)
       // =========================================================================
       const inlineMapEditor = document.getElementById('inline-map-editor');
+      const inlineMapInputWrap = document.getElementById('inline-map-input-wrap');
       const inlineMapInput = document.getElementById('inline-map-input');
       const inlineMapDelBtn = document.getElementById('inline-map-delete-item');
+      const imapFontSelect = document.getElementById('imap-font-select');
+      const imapColorInput = document.getElementById('imap-color-input');
       let activeInlineMapEdit = null; // { shape, slotKey, slot }
 
       const CORES_MAPAS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5', '#db2777'];
 
+      function excluirElementoDireto(alvo) {
+        if (!alvo) return;
+        if (activeInlineMapEdit && activeInlineMapEdit.shape === alvo) fecharEditorInlineMapa(false);
+        registrarHistoricoUndo();
+        shapes = shapes.filter(s => s !== alvo);
+        if (hoveredShape === alvo) hoveredShape = null;
+        if (selectedShape === alvo) selectedShape = null;
+        hoveredMapSlot = null;
+        hoveredHandle = null;
+        guardarEstadoNaTelaAtual();
+        atualizarBarraNumeracaoTelas();
+        atualizarCursorCanvas();
+        desenharQuadro();
+        agendarSalvamentoNuvem(20);
+      }
+
       function criarModeloMapaPadrao(tipo) {
-       const cor = ['#0f172a', '#ffffff'].includes(currentColor.toLowerCase()) ? '#2563eb' : currentColor;
+        const cor = ['#0f172a', '#ffffff'].includes(currentColor.toLowerCase()) ? '#2563eb' : currentColor;
         const modelos = {
           mm_aranha: {
-            title: 'Mapa Mental',
-            infoData: { center: 'Tema Central', nodes: ['Ideia 1', 'Ideia 2', 'Ideia 3', 'Ideia 4'] }
+            title: 'IDEIA PRINCIPAL',
+            customW: 520,
+            customH: 420,
+            infoData: { center: 'IDEIA PRINCIPAL', nodes: ['Ideia 1', 'Ideia 2', 'Ideia 3', 'Ideia 4'] }
           },
           mm_arvore: {
-            title: 'Estrutura Hierárquica',
-            infoData: { center: 'Conceito Raiz', nodes: ['Ramo 1', 'Ramo 2', 'Ramo 3'] }
+            title: 'Tema Central',
+            customW: 780,
+            customH: 340,
+            infoData: {
+              center: 'Tema Central',
+              branchesRight: [
+                { id: 'br_r1', text: 'Capítulo 1', color: '#eab308', children: [{ id: 'ch_r1a', text: 'Tópico 1.1', children: [] }] },
+                { id: 'br_r2', text: 'Capítulo 2', color: '#2563eb', children: [{ id: 'ch_r2a', text: 'Tópico 2.1', children: [] }] }
+              ],
+              branchesLeft: [
+                { id: 'br_l1', text: 'Conclusão', color: '#b48a4e', children: [{ id: 'ch_l1a', text: 'Ponto-chave', children: [] }] }
+              ]
+            }
+          },
+          comparativo: {
+            title: 'Idea A vs Idea B',
+            customW: 720,
+            customH: 430,
+            infoData: {
+              colA: 'Idea A',
+              colB: 'Idea B',
+              itemsA: ['Característica A1', 'Característica A2'],
+              both: ['Em comum'],
+              itemsB: ['Característica B1', 'Característica B2']
+            }
           },
           mm_fluxo: {
             title: 'Passo a Passo',
-            infoData: { steps: ['1. Início', '2. Desenvolvimento', '3. Prática', '4. Conclusão'] }
+            customW: 640,
+            customH: 200,
+            infoData: { steps: ['1. Início', '2. Desenvolvimento', '3. Prática'] }
           },
           mm_ciclo: {
             title: 'Ciclo Contínuo',
+            customW: 500,
+            customH: 400,
             infoData: { nodes: ['Ouvir', 'Repetir', 'Praticar', 'Revisar'] }
           },
           linha_tempo: {
             title: 'Linha do Tempo',
+            customW: 640,
+            customH: 250,
             infoData: {
               events: [
                 { time: 'Past', label: 'I studied' },
@@ -3619,21 +4065,16 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               ]
             }
           },
-          comparativo: {
-            title: 'Comparativo A vs B',
-            infoData: {
-              colA: 'Simple Past',
-              colB: 'Present Perfect',
-              itemsA: ['Tempo definido (yesterday)', 'Did / Didn\'t + verbo', 'I went to London'],
-              itemsB: ['Tempo aberto (already/yet)', 'Have / Has + particípio', 'I have been to London']
-            }
-          },
           informativo: {
-            title: 'Quadro de Tópicos',
-            infoData: { topics: ['Regra principal e uso', 'Exemplo afirmativo', 'Exemplo negativo e pergunta'] }
+            title: 'Tópicos',
+            customW: 480,
+            customH: 240,
+            infoData: { topics: ['Regra principal e uso', 'Exemplo afirmativo', 'Exemplo negativo'] }
           },
           estatistico: {
             title: 'Barras de Domínio',
+            customW: 520,
+            customH: 230,
             infoData: {
               items: [
                 { label: 'Listening', val: 85 },
@@ -3643,22 +4084,24 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             }
           },
           espaco_tempo: {
-            title: 'Cenários de Conversação',
+            title: 'Cenários',
+            customW: 640,
+            customH: 230,
             infoData: {
               stages: [
                 { place: '✈️ Airport', desc: 'Can I see your boarding pass?' },
-                { place: '🏨 Hotel', desc: 'I have a reservation.' },
-                { place: '🍽️ Restaurant', desc: 'Could we have the bill?' }
+                { place: '🏨 Hotel', desc: 'I have a reservation.' }
               ]
             }
           },
           interativo: {
             title: 'Flashcards Q&A',
+            customW: 640,
+            customH: 240,
             infoData: {
               cards: [
                 { front: 'How long have you...', back: '...lived here?' },
-                { front: 'Would you mind...', back: '...opening the door?' },
-                { front: 'I look forward to...', back: '...hearing from you!' }
+                { front: 'Would you mind...', back: '...opening the door?' }
               ]
             }
           }
@@ -3672,9 +4115,13 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           infoType: tipo,
           title: base.title,
           color: cor,
-          x: Math.max(30, Math.round(centro.x - 280)),
-          y: Math.max(30, Math.round(centro.y - 160)),
+          multicolor: true,
+          x: Math.max(30, Math.round(centro.x - (base.customW || 540) / 2)),
+          y: Math.max(30, Math.round(centro.y - (base.customH || 340) / 2)),
+          customW: base.customW,
+          customH: base.customH,
           scale: 1,
+          slotStyles: {},
           infoData: JSON.parse(JSON.stringify(base.infoData))
         };
       }
@@ -3688,13 +4135,61 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const novoMapa = criarModeloMapaPadrao(tipo);
         shapes.push(novoMapa);
         hoveredShape = novoMapa;
+        selectedShape = novoMapa;
         guardarEstadoNaTelaAtual();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
 
-        // Já abre o título selecionado para o professor só começar a digitar!
-        abrirEditorInlineMapaPorChave(novoMapa, 'title');
+        const chaveInicial = novoMapa._editSlots?.find(s => s.key === 'center' || s.key === 'colA')?.key
+          || novoMapa._editSlots?.[0]?.key;
+        if (chaveInicial) abrirEditorInlineMapaPorChave(novoMapa, chaveInicial);
+      }
+
+      function obterEstiloAtualSlotAtivo() {
+        if (!activeInlineMapEdit) return null;
+        const { shape, slotKey, slot } = activeInlineMapEdit;
+        shape.slotStyles = shape.slotStyles || {};
+        if (!shape.slotStyles[slotKey]) {
+          shape.slotStyles[slotKey] = {
+            bold: (parseInt(slot.opts?.weight, 10) || 700) >= 600,
+            italic: !!slot.opts?.italic,
+            color: slot.opts?.color || '#1e293b',
+            fontFamily: slot.opts?.fontFamily || "'Segoe UI', sans-serif",
+            align: slot.opts?.align || 'center',
+            vAlign: slot.opts?.vAlign || 'middle'
+          };
+        }
+        return shape.slotStyles[slotKey];
+      }
+
+      function sincronizarEstiloVisualEditorMapa() {
+        if (!activeInlineMapEdit || !inlineMapInput) return;
+        const st = obterEstiloAtualSlotAtivo();
+        if (!st) return;
+
+        inlineMapInput.style.fontWeight = st.bold ? '800' : '400';
+        inlineMapInput.style.fontStyle = st.italic ? 'italic' : 'normal';
+        inlineMapInput.style.color = st.color || '#0f172a';
+        inlineMapInput.style.fontFamily = st.fontFamily || "'Segoe UI', sans-serif";
+        inlineMapInput.style.textAlign = st.align || 'center';
+
+        if (inlineMapInputWrap) {
+          inlineMapInputWrap.style.alignItems = st.vAlign === 'top' ? 'flex-start' : (st.vAlign === 'bottom' ? 'flex-end' : 'center');
+          inlineMapInputWrap.style.background = (st.color?.toLowerCase() === '#ffffff') ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.90)';
+        }
+
+        document.getElementById('imap-bold')?.classList.toggle('active', !!st.bold);
+        document.getElementById('imap-italic')?.classList.toggle('active', !!st.italic);
+        if (imapColorInput && /^#[0-9a-f]{6}$/i.test(st.color || '')) imapColorInput.value = st.color;
+        if (imapFontSelect) imapFontSelect.value = st.fontFamily || "'Segoe UI', sans-serif";
+
+        document.querySelectorAll('[data-imap-align]').forEach(b => {
+          b.classList.toggle('active', b.dataset.imapAlign === (st.align || 'center'));
+        });
+        document.querySelectorAll('[data-imap-valign]').forEach(b => {
+          b.classList.toggle('active', b.dataset.imapValign === (st.vAlign || 'middle'));
+        });
       }
 
       function abrirEditorInlineMapa(shape, slot) {
@@ -3708,30 +4203,42 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const scale = shape.scale || 1;
         const fatorTela = obterFatorTelaPorMundo();
         const posTela = quadroParaTela(shape.x + slot.x * scale, shape.y + slot.y * scale);
-        const wTela = Math.max(64, Math.round(slot.w * scale * fatorTela));
-        const hTela = Math.max(26, Math.round(slot.h * scale * fatorTela));
-        const fontTela = Math.max(11, Math.min(28, Math.round((slot.opts?.maxFont || 13) * scale * fatorTela)));
+        const wTela = Math.max(82, Math.round(slot.w * scale * fatorTela));
+        const hTela = Math.max(30, Math.round(slot.h * scale * fatorTela));
+        const fontTela = Math.max(11, Math.min(30, Math.round((slot.opts?.maxFont || 13) * scale * fatorTela)));
 
-        inlineMapEditor.style.left = Math.round(posTela.x) + 'px';
-        inlineMapEditor.style.top = Math.round(posTela.y) + 'px';
+        inlineMapEditor.style.left = Math.max(8, Math.min(window.innerWidth - wTela - 8, Math.round(posTela.x))) + 'px';
+        inlineMapEditor.style.top = Math.max(8, Math.min(window.innerHeight - hTela - 8, Math.round(posTela.y))) + 'px';
         inlineMapEditor.style.width = wTela + 'px';
         inlineMapEditor.style.height = hTela + 'px';
-        inlineMapEditor.classList.toggle('bar-below', posTela.y < 85);
+        inlineMapEditor.classList.toggle('bar-below', posTela.y < 110);
 
         inlineMapInput.value = slot.get ? String(slot.get()) : '';
         inlineMapInput.style.fontSize = fontTela + 'px';
-        inlineMapInput.style.fontWeight = slot.opts?.weight || '700';
-        inlineMapInput.style.textAlign = slot.opts?.align || 'left';
-        inlineMapInput.style.color = slot.opts?.color || '#0f172a';
-        inlineMapInput.style.background = slot.opts?.darkBg ? 'rgba(15, 23, 42, 0.28)' : 'rgba(255, 255, 255, 0.85)';
 
         if (inlineMapDelBtn) {
           inlineMapDelBtn.style.display = (typeof slot.remove === 'function') ? 'inline-flex' : 'none';
         }
 
+        sincronizarEstiloVisualEditorMapa();
         inlineMapEditor.style.display = 'block';
-        desenharQuadro();
 
+        // Mantém a barrinha dentro da largura da tela
+        requestAnimationFrame(() => {
+          const bar = document.getElementById('inline-map-actions');
+          if (!bar) return;
+          bar.style.left = '0px';
+          const edRect = inlineMapEditor.getBoundingClientRect();
+          const bRect = bar.getBoundingClientRect();
+          let offset = 0;
+          if (edRect.left + bRect.width > window.innerWidth - 10) {
+            offset = (window.innerWidth - 10) - (edRect.left + bRect.width);
+          }
+          if (edRect.left + offset < 10) offset = 10 - edRect.left;
+          bar.style.left = Math.round(offset) + 'px';
+        });
+
+        desenharQuadro();
         setTimeout(() => {
           inlineMapInput.focus();
           inlineMapInput.select();
@@ -3756,102 +4263,142 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (valorNovo !== valorAntes) {
             registrarHistoricoUndo();
             slot.set(valorNovo);
-            guardarEstadoNaTelaAtual();
-            agendarSalvamentoNuvem(30);
           }
+          guardarEstadoNaTelaAtual();
+          agendarSalvamentoNuvem(30);
         }
         activeInlineMapEdit = null;
         if (inlineMapEditor) inlineMapEditor.style.display = 'none';
         desenharQuadro();
       }
 
-      function adicionarItemMapaMental(shape) {
-        if (!shape) return;
+      // Controles de formatação da barrinha do Mapa Mental
+      function aplicarMudancaEstiloMapa(fnAlterar) {
+        if (!activeInlineMapEdit) return;
+        registrarHistoricoUndo();
+        const st = obterEstiloAtualSlotAtivo();
+        if (!st) return;
+        fnAlterar(st);
+        sincronizarEstiloVisualEditorMapa();
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(40);
+      }
+
+      ['imap-bold', 'imap-italic'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('mousedown', (e) => e.preventDefault());
+      });
+      document.getElementById('imap-bold').onclick = () => aplicarMudancaEstiloMapa(st => { st.bold = !st.bold; });
+      document.getElementById('imap-italic').onclick = () => aplicarMudancaEstiloMapa(st => { st.italic = !st.italic; });
+
+      document.querySelectorAll('.imap-color-dot').forEach(dot => {
+        dot.addEventListener('mousedown', (e) => e.preventDefault());
+        dot.onclick = () => aplicarMudancaEstiloMapa(st => { st.color = dot.dataset.imapColor; });
+      });
+      if (imapColorInput) {
+        imapColorInput.oninput = (e) => aplicarMudancaEstiloMapa(st => { st.color = e.target.value; });
+      }
+      if (imapFontSelect) {
+        imapFontSelect.onchange = (e) => aplicarMudancaEstiloMapa(st => { st.fontFamily = e.target.value; });
+      }
+      document.querySelectorAll('[data-imap-align]').forEach(bt => {
+        bt.addEventListener('mousedown', (e) => e.preventDefault());
+        bt.onclick = () => aplicarMudancaEstiloMapa(st => { st.align = bt.dataset.imapAlign; });
+      });
+      document.querySelectorAll('[data-imap-valign]').forEach(bt => {
+        bt.addEventListener('mousedown', (e) => e.preventDefault());
+        bt.onclick = () => aplicarMudancaEstiloMapa(st => { st.vAlign = bt.dataset.imapValign; });
+      });
+
+      // 🌱 BROTAR NOVO RAMO / BOLHA / SUBTÓPICO EXATAMENTE ONDE O "+" FOI CLICADO
+      function brotarNoMapaMental(shape, payload) {
+        if (!shape || !payload) return;
         if (activeInlineMapEdit) fecharEditorInlineMapa(true);
         registrarHistoricoUndo();
 
         const d = shape.infoData = shape.infoData || {};
-        const t = shape.infoType;
-        let novaChave = 'title';
+        let novaChave = null;
 
-        if (t === 'comparativo') {
+        if (payload.kind === 'radial_node') {
+          d.nodes = Array.isArray(d.nodes) ? d.nodes : [];
+          d.nodes.push(`Ideia ${d.nodes.length + 1}`);
+          novaChave = `node_${d.nodes.length - 1}`;
+        } else if (payload.kind === 'tree_root') {
+          garantirEstruturaArvore(shape);
+          const lista = payload.side === 'L' ? d.branchesLeft : d.branchesRight;
+          const idx = lista.length;
+          lista.push({
+            id: 'br_' + Date.now(),
+            text: `Capítulo ${d.branchesRight.length + d.branchesLeft.length + 1}`,
+            color: PALETA_ARVORE_ORG[(idx + (payload.side === 'L' ? 4 : 0)) % PALETA_ARVORE_ORG.length],
+            children: []
+          });
+          novaChave = `tr_${payload.side}_${idx}`;
+        } else if (payload.kind === 'tree_child') {
+          garantirEstruturaArvore(shape);
+          const lista = payload.side === 'L' ? d.branchesLeft : d.branchesRight;
+          const [bIdx, cIdx] = payload.path || [];
+          const ramo = lista[bIdx];
+          if (ramo) {
+            ramo.children = Array.isArray(ramo.children) ? ramo.children : [];
+            if (cIdx === undefined) {
+              ramo.children.push({ id: 'ch_' + Date.now(), text: `Tópico ${bIdx + 1}.${ramo.children.length + 1}`, children: [] });
+              novaChave = `tr_${payload.side}_${bIdx}_${ramo.children.length - 1}`;
+            } else if (ramo.children[cIdx]) {
+              const sub = ramo.children[cIdx];
+              sub.children = Array.isArray(sub.children) ? sub.children : [];
+              sub.children.push({ id: 'dt_' + Date.now(), text: 'Detalhes...' });
+              novaChave = `tr_${payload.side}_${bIdx}_${cIdx}_${sub.children.length - 1}`;
+            }
+          }
+        } else if (payload.kind === 'comp_a') {
           d.itemsA = Array.isArray(d.itemsA) ? d.itemsA : [];
-          d.itemsB = Array.isArray(d.itemsB) ? d.itemsB : [];
-          d.itemsA.push('Novo item A');
-          d.itemsB.push('Novo item B');
+          d.itemsA.push(`Aspecto A${d.itemsA.length + 1}`);
           novaChave = `itemA_${d.itemsA.length - 1}`;
-        } else if (t === 'estatistico') {
+        } else if (payload.kind === 'comp_b') {
+          d.itemsB = Array.isArray(d.itemsB) ? d.itemsB : [];
+          d.itemsB.push(`Aspecto B${d.itemsB.length + 1}`);
+          novaChave = `itemB_${d.itemsB.length - 1}`;
+        } else if (payload.kind === 'comp_both') {
+          d.both = Array.isArray(d.both) ? d.both : [];
+          d.both.push(`Em comum ${d.both.length + 1}`);
+          novaChave = `both_${d.both.length - 1}`;
+        } else if (payload.kind === 'flow_step') {
+          d.steps = Array.isArray(d.steps) ? d.steps : [];
+          d.steps.push(`${d.steps.length + 1}. Nova etapa`);
+          novaChave = `step_${d.steps.length - 1}`;
+        } else if (payload.kind === 'timeline_event') {
+          d.events = Array.isArray(d.events) ? d.events : [];
+          d.events.push({ time: `Marco ${d.events.length + 1}`, label: 'Descrição' });
+          novaChave = `ev_time_${d.events.length - 1}`;
+        } else if (payload.kind === 'info_topic') {
+          d.topics = Array.isArray(d.topics) ? d.topics : [];
+          d.topics.push(`Tópico ${d.topics.length + 1}`);
+          novaChave = `topic_${d.topics.length - 1}`;
+        } else if (payload.kind === 'stat_item') {
           d.items = Array.isArray(d.items) ? d.items : [];
           d.items.push({ label: 'Novo item', val: 75 });
           novaChave = `stat_label_${d.items.length - 1}`;
-        } else if (t === 'linha_tempo' || t === 'mm_linha_tempo') {
-          d.events = Array.isArray(d.events) ? d.events : [];
-          d.events.push({ time: 'Novo', label: 'Descrição' });
-          novaChave = `ev_time_${d.events.length - 1}`;
-        } else if (t === 'espaco_tempo') {
+        } else if (payload.kind === 'stage_item') {
           d.stages = Array.isArray(d.stages) ? d.stages : [];
           d.stages.push({ place: '📍 Novo local', desc: 'Exemplo de frase' });
           novaChave = `st_place_${d.stages.length - 1}`;
-        } else if (t === 'interativo') {
+        } else if (payload.kind === 'card_item') {
           d.cards = Array.isArray(d.cards) ? d.cards : [];
           d.cards.push({ front: 'Nova pergunta?', back: 'Resposta...' });
           novaChave = `card_front_${d.cards.length - 1}`;
-        } else if (t === 'processos' || t === 'mm_fluxo') {
-          d.steps = Array.isArray(d.steps) ? d.steps : [];
-          d.steps.push(`Etapa ${d.steps.length + 1}`);
-          novaChave = `step_${d.steps.length - 1}`;
-        } else if (t === 'informativo' || t === 'mm_texto') {
-          d.topics = Array.isArray(d.topics) ? d.topics : [];
-          d.topics.push(`Novo tópico ${d.topics.length + 1}`);
-          novaChave = `topic_${d.topics.length - 1}`;
-        } else {
-          d.nodes = Array.isArray(d.nodes) ? d.nodes : [];
-          d.nodes.push(`Ramo ${d.nodes.length + 1}`);
-          novaChave = `node_${d.nodes.length - 1}`;
         }
 
         guardarEstadoNaTelaAtual();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
-        abrirEditorInlineMapaPorChave(shape, novaChave);
-      }
-
-      function removerUltimoItemMapaMental(shape) {
-        if (!shape) return;
-        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
-        const d = shape.infoData || {};
-        const t = shape.infoType;
-        let removeu = false;
-
-        if (t === 'comparativo') {
-          if (Array.isArray(d.itemsA) && d.itemsA.length > 1) { registrarHistoricoUndo(); d.itemsA.pop(); if (Array.isArray(d.itemsB) && d.itemsB.length > 1) d.itemsB.pop(); removeu = true; }
-        } else if (t === 'estatistico') {
-          if (Array.isArray(d.items) && d.items.length > 1) { registrarHistoricoUndo(); d.items.pop(); removeu = true; }
-        } else if (t === 'linha_tempo' || t === 'mm_linha_tempo') {
-          if (Array.isArray(d.events) && d.events.length > 1) { registrarHistoricoUndo(); d.events.pop(); removeu = true; }
-        } else if (t === 'espaco_tempo') {
-          if (Array.isArray(d.stages) && d.stages.length > 1) { registrarHistoricoUndo(); d.stages.pop(); removeu = true; }
-        } else if (t === 'interativo') {
-          if (Array.isArray(d.cards) && d.cards.length > 1) { registrarHistoricoUndo(); d.cards.pop(); removeu = true; }
-        } else if (t === 'processos' || t === 'mm_fluxo') {
-          if (Array.isArray(d.steps) && d.steps.length > 1) { registrarHistoricoUndo(); d.steps.pop(); removeu = true; }
-        } else if (t === 'informativo' || t === 'mm_texto') {
-          if (Array.isArray(d.topics) && d.topics.length > 1) { registrarHistoricoUndo(); d.topics.pop(); removeu = true; }
-        } else if (Array.isArray(d.nodes) && d.nodes.length > 1) {
-          registrarHistoricoUndo(); d.nodes.pop(); removeu = true;
-        }
-
-        if (removeu) {
-          guardarEstadoNaTelaAtual();
-          desenharQuadro();
-          agendarSalvamentoNuvem(30);
-        }
+        if (novaChave) abrirEditorInlineMapaPorChave(shape, novaChave);
       }
 
       const FORMATOS_MAPA_ORDEM = [
-        'mm_aranha', 'mm_arvore', 'mm_fluxo', 'mm_ciclo',
-        'informativo', 'linha_tempo', 'comparativo', 'estatistico',
-        'espaco_tempo', 'interativo'
+        'mm_aranha', 'mm_arvore', 'comparativo', 'mm_fluxo', 'mm_ciclo',
+        'linha_tempo', 'informativo', 'estatistico', 'espaco_tempo', 'interativo'
       ];
 
       function extrairConteudoUniversalMapa(shape) {
@@ -3860,7 +4407,13 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const center = d.center || shape.title || 'Tema Central';
         let pares = [];
 
-        if (t === 'comparativo') {
+        if (t === 'mm_arvore' || t === 'mm_organograma') {
+          garantirEstruturaArvore(shape);
+          [...(d.branchesRight || []), ...(d.branchesLeft || [])].forEach(br => {
+            const sub = (br.children || []).map(c => c.text).join(', ');
+            pares.push({ k: String(br.text || 'Ramo'), v: sub, pct: 75 });
+          });
+        } else if (t === 'comparativo') {
           const a = Array.isArray(d.itemsA) ? d.itemsA : [];
           const b = Array.isArray(d.itemsB) ? d.itemsB : [];
           const max = Math.max(a.length, b.length);
@@ -3890,11 +4443,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           lista.forEach((txt, i) => {
             const s = String(txt || `Item ${i + 1}`);
             const sep = s.indexOf(' — ');
-            if (sep > 0) {
-              pares.push({ k: s.slice(0, sep).trim(), v: s.slice(sep + 3).trim(), pct: 75 });
-            } else {
-              pares.push({ k: s, v: '', pct: 75 });
-            }
+            if (sep > 0) pares.push({ k: s.slice(0, sep).trim(), v: s.slice(sep + 3).trim(), pct: 75 });
+            else pares.push({ k: s, v: '', pct: 75 });
           });
         }
 
@@ -3922,11 +4472,25 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const textosSimples = pares.map(p => (p.v && !/^\d+%$/.test(p.v)) ? `${p.k} — ${p.v}` : p.k);
 
         const novoData = { center };
-        if (novoTipo === 'comparativo') {
-          novoData.colA = shape.infoData?.colA || 'Lado A';
-          novoData.colB = shape.infoData?.colB || 'Lado B';
+        if (novoTipo === 'mm_arvore') {
+          novoData.branchesRight = [];
+          novoData.branchesLeft = [];
+          pares.forEach((p, i) => {
+            const no = {
+              id: 'br_' + Date.now() + '_' + i,
+              text: p.k,
+              color: PALETA_ARVORE_ORG[i % PALETA_ARVORE_ORG.length],
+              children: p.v ? [{ id: 'ch_' + i, text: p.v, children: [] }] : []
+            };
+            if (i % 2 === 0) novoData.branchesRight.push(no);
+            else novoData.branchesLeft.push(no);
+          });
+        } else if (novoTipo === 'comparativo') {
+          novoData.colA = shape.infoData?.colA || 'Idea A';
+          novoData.colB = shape.infoData?.colB || 'Idea B';
           novoData.itemsA = pares.map(p => p.k);
           novoData.itemsB = pares.map((p, i) => p.v || `Detalhe ${i + 1}`);
+          novoData.both = Array.isArray(shape.infoData?.both) && shape.infoData.both.length > 0 ? shape.infoData.both : ['Em comum'];
         } else if (novoTipo === 'estatistico') {
           novoData.items = pares.map((p, i) => ({ label: p.k, val: p.pct || Math.min(95, 65 + (i * 10) % 30) }));
         } else if (novoTipo === 'linha_tempo') {
@@ -3955,20 +4519,18 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (!shape) return;
         registrarHistoricoUndo();
         const atual = String(shape.color || '#2563eb').toLowerCase();
+        const ehMulti = shape.multicolor !== false;
 
-        // Se o professor escolheu uma cor específica na paleta principal, aplica direto
-        if (!shape.multicolor && currentColor && !['#0f172a', '#ffffff'].includes(currentColor.toLowerCase()) && currentColor.toLowerCase() !== atual) {
-          shape.color = currentColor;
+        if (ehMulti) {
           shape.multicolor = false;
-        } else if (!shape.multicolor && atual === '#2563eb') {
-          // 1º clique no 🎨 a partir do azul padrão já ativa o Modo Multicolorido (🌈)!
-          shape.multicolor = true;
-        } else if (shape.multicolor) {
-          shape.multicolor = false;
-          shape.color = CORES_MAPAS[1]; // passa para o roxo e segue o ciclo
+          shape.color = (currentColor && !['#0f172a', '#ffffff'].includes(currentColor.toLowerCase())) ? currentColor : CORES_MAPAS[0];
         } else {
           const idx = CORES_MAPAS.findIndex(c => c.toLowerCase() === atual);
-          shape.color = CORES_MAPAS[(idx + 1) % CORES_MAPAS.length];
+          if (idx === CORES_MAPAS.length - 1) {
+            shape.multicolor = true;
+          } else {
+            shape.color = CORES_MAPAS[(idx + 1) % CORES_MAPAS.length];
+          }
         }
 
         guardarEstadoNaTelaAtual();
@@ -4066,7 +4628,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         }
       });
 
-      // Abertura do Popover de Mapas Mentais (Botão único no Menu + Atalho 🧠 no Topo)
+      // Abertura do Popover de Mapas Mentais
       function abrirPopoverMapasMentais(e) {
         e.stopPropagation();
         const anchorBtn = e.currentTarget;
