@@ -355,7 +355,7 @@
     .mindmap-option-btn b { font-size: 11.5px; color: #0f172a; line-height: 1.2; }
     .mindmap-option-btn span { font-size: 10px; color: #64748b; line-height: 1.2; }
 
-    /* Editor rico transparente que abre diretamente sobre qualquer texto do Mapa Mental */
+    /* Editor rico transparente + barra flutuante inteligente do Mapa Mental */
     #inline-map-editor {
       display: none; position: fixed; z-index: 72;
       background: transparent; border: none; padding: 0;
@@ -365,8 +365,8 @@
       width: 100%; height: 100%;
       display: flex; align-items: center;
       border: 1.5px dashed #2563eb; border-radius: 8px;
-      background: rgba(255, 255, 255, 0.88);
-      padding: 2px 5px;
+      background: rgba(255, 255, 255, 0.90);
+      padding: 2px 6px;
     }
     #inline-map-input {
       width: 100%; max-height: 100%; resize: none; overflow-y: auto;
@@ -377,41 +377,58 @@
       touch-action: auto !important;
     }
     #inline-map-actions {
-      position: absolute; bottom: calc(100% + 8px); left: 0;
-      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
-      width: max-content; max-width: min(460px, calc(100vw - 20px));
-      background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(12px);
-      padding: 5px 7px; border-radius: 11px; border: 1px solid #cbd5e1;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22); z-index: 74;
+      position: fixed;
+      display: flex; align-items: center; gap: 3px; flex-wrap: nowrap;
+      width: max-content; max-width: calc(100vw - 20px);
+      overflow-x: auto; scrollbar-width: none;
+      background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(14px);
+      padding: 5px 8px; border-radius: 12px; border: 1px solid #cbd5e1;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+      z-index: 76;
+      transition: left 0.15s ease, top 0.15s ease;
     }
-    #inline-map-editor.bar-below #inline-map-actions {
-      bottom: auto; top: calc(100% + 8px);
+    #inline-map-actions::-webkit-scrollbar { display: none; }
+    #inline-map-actions.dragging { transition: none; cursor: grabbing; }
+    .imap-grip {
+      cursor: move; color: #94a3b8; font-size: 13px; font-weight: 900;
+      padding: 0 4px; height: 26px; display: inline-flex; align-items: center;
+      border-radius: 6px; touch-action: none; flex-shrink: 0;
+    }
+    .imap-grip:hover { background: #f1f5f9; color: #334155; }
+    .imap-group {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: #f8fafc; border: 1px solid #e2e8f0;
+      padding: 2px; border-radius: 8px; flex-shrink: 0;
     }
     .imap-btn {
-      border: 1px solid #e2e8f0; background: #ffffff; color: #334155;
-      height: 25px; min-width: 25px; padding: 0 6px; border-radius: 6px;
+      border: 1px solid transparent; background: transparent; color: #334155;
+      height: 24px; min-width: 24px; padding: 0 5px; border-radius: 6px;
       font-size: 11.5px; font-weight: 800; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 3px;
-      transition: 0.12s;
+      transition: 0.12s; flex-shrink: 0;
     }
-    .imap-btn:hover { background: #eff6ff; border-color: #93c5fd; }
-    .imap-btn.active { background: #0f172a; border-color: #0f172a; color: #ffffff; }
-    .imap-btn.ok { background: #2563eb; border-color: #2563eb; color: #ffffff; padding: 0 9px; }
-    .imap-btn.del { background: #fff1f2; border-color: #fecdd3; color: #e11d48; }
-    .imap-sep { width: 1px; height: 18px; background: #cbd5e1; margin: 0 1px; }
+    .imap-btn:hover { background: #eff6ff; color: #1d4ed8; }
+    .imap-btn.active { background: #0f172a; color: #ffffff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25); }
+    .imap-btn.ok { background: #2563eb; color: #ffffff; padding: 0 9px; height: 26px; }
+    .imap-btn.ok:hover { background: #1d4ed8; color: #ffffff; }
+    .imap-btn.del { background: #fff1f2; border-color: #fecdd3; color: #e11d48; height: 26px; }
+    .imap-btn.del:hover { background: #ffe4e6; color: #be123c; }
+    .imap-btn.cancel { background: #f1f5f9; color: #475569; height: 26px; }
+    .imap-btn.cancel:hover { background: #e2e8f0; color: #0f172a; }
+    .imap-sep { width: 1px; height: 18px; background: #e2e8f0; margin: 0 2px; flex-shrink: 0; }
     .imap-color-dot {
       width: 15px; height: 15px; border-radius: 50%; cursor: pointer;
       border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px #cbd5e1;
-      display: inline-block; flex-shrink: 0;
+      display: inline-block; flex-shrink: 0; transition: transform 0.12s;
     }
     .imap-color-dot:hover { transform: scale(1.16); }
     #imap-color-input {
-      width: 20px; height: 20px; border: none; padding: 0; background: transparent; cursor: pointer;
+      width: 20px; height: 20px; border: none; padding: 0; background: transparent; cursor: pointer; flex-shrink: 0;
     }
     #imap-font-select {
-      width: 108px; height: 25px; padding: 0 4px;
-      border-radius: 6px; border: 1px solid #e2e8f0; font-size: 11px; font-weight: 600;
-      color: #334155; outline: none; background: #fff; cursor: pointer;
+      width: 102px; height: 26px; padding: 0 5px;
+      border-radius: 7px; border: 1px solid #e2e8f0; font-size: 11px; font-weight: 600;
+      color: #334155; outline: none; background: #fff; cursor: pointer; flex-shrink: 0;
     }
 
     /* 🎨 Seletor de Cor de Fundo da Caixa de Texto */
@@ -755,17 +772,24 @@
    <!-- EDITOR RICO DIRETO SOBRE QUALQUER TEXTO DO MAPA MENTAL -->
     <div id="inline-map-editor">
       <div id="inline-map-actions">
-        <button type="button" class="imap-btn" id="imap-bold" title="Negrito"><b>B</b></button>
-        <button type="button" class="imap-btn" id="imap-italic" title="Itálico"><i>I</i></button>
-        <div class="imap-sep"></div>
-        <span class="imap-color-dot" data-imap-color="#0f172a" style="background:#0f172a;" title="Preto"></span>
-        <span class="imap-color-dot" data-imap-color="#ffffff" style="background:#ffffff;" title="Branco"></span>
-        <span class="imap-color-dot" data-imap-color="#2563eb" style="background:#2563eb;" title="Azul"></span>
-        <span class="imap-color-dot" data-imap-color="#dc2626" style="background:#dc2626;" title="Vermelho"></span>
-        <span class="imap-color-dot" data-imap-color="#16a34a" style="background:#16a34a;" title="Verde"></span>
-        <span class="imap-color-dot" data-imap-color="#d97706" style="background:#d97706;" title="Laranja"></span>
-        <input type="color" id="imap-color-input" value="#0f172a" title="Qualquer cor">
-        <select id="imap-font-select" title="Fonte">
+        <span class="imap-grip" id="imap-drag-grip" title="Arrastar barra de ferramentas">⠿</span>
+
+        <div class="imap-group" title="Estilo">
+          <button type="button" class="imap-btn" id="imap-bold" title="Negrito"><b>B</b></button>
+          <button type="button" class="imap-btn" id="imap-italic" title="Itálico"><i>I</i></button>
+        </div>
+
+        <div class="imap-group" style="padding:2px 5px; gap:4px;" title="Cor do texto">
+          <span class="imap-color-dot" data-imap-color="#0f172a" style="background:#0f172a;" title="Preto"></span>
+          <span class="imap-color-dot" data-imap-color="#ffffff" style="background:#ffffff;" title="Branco"></span>
+          <span class="imap-color-dot" data-imap-color="#2563eb" style="background:#2563eb;" title="Azul"></span>
+          <span class="imap-color-dot" data-imap-color="#dc2626" style="background:#dc2626;" title="Vermelho"></span>
+          <span class="imap-color-dot" data-imap-color="#16a34a" style="background:#16a34a;" title="Verde"></span>
+          <span class="imap-color-dot" data-imap-color="#d97706" style="background:#d97706;" title="Laranja"></span>
+          <input type="color" id="imap-color-input" value="#0f172a" title="Escolher qualquer cor">
+        </div>
+
+        <select id="imap-font-select" title="Tipo de Fonte">
           <option value="'Segoe UI', sans-serif">Segoe UI</option>
           <option value="Arial, Helvetica, sans-serif">Arial</option>
           <option value="Georgia, serif">Georgia</option>
@@ -777,18 +801,37 @@
           <option value="'Palatino Linotype', 'Book Antiqua', serif">Palatino</option>
           <option value="'Lucida Console', Monaco, monospace">Lucida Console</option>
         </select>
-        <div class="imap-sep"></div>
-        <button type="button" class="imap-btn" data-imap-align="left" title="Alinhar à esquerda">⬅</button>
-        <button type="button" class="imap-btn" data-imap-align="center" title="Centralizar">↔</button>
-        <button type="button" class="imap-btn" data-imap-align="right" title="Alinhar à direita">➡</button>
-        <div class="imap-sep"></div>
-        <button type="button" class="imap-btn" data-imap-valign="top" title="Alinhar acima">⬆</button>
-        <button type="button" class="imap-btn" data-imap-valign="middle" title="Alinhar no meio">↕</button>
-        <button type="button" class="imap-btn" data-imap-valign="bottom" title="Alinhar abaixo">⬇</button>
+
+        <!-- Alinhamento Horizontal (Ícones profissionais de texto) -->
+        <div class="imap-group" title="Alinhamento Horizontal">
+          <button type="button" class="imap-btn" data-imap-align="left" title="Alinhar texto à esquerda">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="2" y1="8" x2="10" y2="8"/><line x1="2" y1="12.5" x2="12" y2="12.5"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-imap-align="center" title="Centralizar texto">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="3" y1="12.5" x2="13" y2="12.5"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-imap-align="right" title="Alinhar texto à direita">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="4" y1="12.5" x2="14" y2="12.5"/></svg>
+          </button>
+        </div>
+
+        <!-- Alinhamento Vertical (Ícones profissionais de posição vertical) -->
+        <div class="imap-group" title="Alinhamento Vertical">
+          <button type="button" class="imap-btn" data-imap-valign="top" title="Alinhar texto no topo">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="2" y1="2.5" x2="14" y2="2.5" stroke-width="2"/><line x1="3.5" y1="6.5" x2="12.5" y2="6.5" stroke-width="1.6"/><line x1="5" y1="10" x2="11" y2="10" stroke-width="1.6"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-imap-valign="middle" title="Centralizar texto no meio">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="2" y1="2" x2="14" y2="2" stroke-width="1.2" opacity="0.35"/><line x1="3.5" y1="6.2" x2="12.5" y2="6.2" stroke-width="1.8"/><line x1="5" y1="9.8" x2="11" y2="9.8" stroke-width="1.8"/><line x1="2" y1="14" x2="14" y2="14" stroke-width="1.2" opacity="0.35"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-imap-valign="bottom" title="Alinhar texto embaixo">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="5" y1="6" x2="11" y2="6" stroke-width="1.6"/><line x1="3.5" y1="9.5" x2="12.5" y2="9.5" stroke-width="1.6"/><line x1="2" y1="13.5" x2="14" y2="13.5" stroke-width="2"/></svg>
+          </button>
+        </div>
+
         <div class="imap-sep"></div>
         <button type="button" class="imap-btn ok" id="inline-map-ok" title="Salvar (Enter)">✔</button>
         <button type="button" class="imap-btn del" id="inline-map-delete-item" title="Excluir este ramo/bolha" style="display:none;">🗑️</button>
-        <button type="button" class="imap-btn" id="inline-map-cancel" title="Cancelar (Esc)">✕</button>
+        <button type="button" class="imap-btn cancel" id="inline-map-cancel" title="Cancelar (Esc)">✕</button>
       </div>
       <div id="inline-map-input-wrap">
         <textarea id="inline-map-input" rows="2" spellcheck="true"></textarea>
@@ -4695,9 +4738,138 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         });
       }
 
+      let imapBarPosManual = null;
+
+      function calcularSobreposicaoRects(a, b) {
+        const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        return (dx > 0 && dy > 0) ? dx * dy : 0;
+      }
+
+      function posicionarBarraMapaInteligente() {
+        const bar = document.getElementById('inline-map-actions');
+        if (!bar || !activeInlineMapEdit || inlineMapEditor.style.display !== 'block') return;
+        if (imapBarPosManual) {
+          const bRect = bar.getBoundingClientRect();
+          const lx = Math.max(8, Math.min(window.innerWidth - bRect.width - 8, imapBarPosManual.x));
+          const ty = Math.max(8, Math.min(window.innerHeight - bRect.height - 8, imapBarPosManual.y));
+          bar.style.left = Math.round(lx) + 'px';
+          bar.style.top = Math.round(ty) + 'px';
+          return;
+        }
+
+        const { shape } = activeInlineMapEdit;
+        const box = obterCaixaElemento(shape);
+        const slotRect = inlineMapEditor.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+        const dockRect = quickDockEl && quickDockEl.offsetParent !== null ? quickDockEl.getBoundingClientRect() : null;
+        const barRect = bar.getBoundingClientRect();
+        const bw = barRect.width || 460;
+        const bh = barRect.height || 38;
+
+        const leftSafe = Math.max(8, canvasRect.left + 8);
+        const rightSafe = Math.min(window.innerWidth - 8, canvasRect.right - 8);
+        const topSafe = dockRect ? (dockRect.bottom + 8) : Math.max(8, canvasRect.top + 8);
+        const bottomSafe = Math.min(window.innerHeight - 8, canvasRect.bottom - 8);
+
+        const p1 = box ? quadroParaTela(box.x, box.y) : { x: slotRect.left, y: slotRect.top };
+        const p2 = box ? quadroParaTela(box.x + box.w, box.y + box.h) : { x: slotRect.right, y: slotRect.bottom };
+        const mapRect = {
+          left: Math.min(p1.x, p2.x) - 10,
+          top: Math.min(p1.y, p2.y) - 38,
+          right: Math.max(p1.x, p2.x) + 10,
+          bottom: Math.max(p1.y, p2.y) + 12
+        };
+        const slotPad = {
+          left: slotRect.left - 14,
+          top: slotRect.top - 14,
+          right: slotRect.right + 14,
+          bottom: slotRect.bottom + 14
+        };
+
+        const clampX = (v) => Math.max(leftSafe, Math.min(rightSafe - bw, v));
+        const clampY = (v) => Math.max(topSafe, Math.min(bottomSafe - bh, v));
+        const cxMapa = (mapRect.left + mapRect.right) / 2;
+        const cxCanvas = (leftSafe + rightSafe) / 2;
+        const cySlot = (slotRect.top + slotRect.bottom) / 2;
+        const cxSlot = (slotRect.left + slotRect.right) / 2;
+
+        // Candidatos sempre priorizando áreas LIVRES fora do mapa mental inteiro
+        const candidatos = [
+          { x: clampX(cxMapa - bw / 2), y: mapRect.top - bh - 10, prio: 0 },      // 1. Acima do mapa inteiro
+          { x: clampX(cxMapa - bw / 2), y: mapRect.bottom + 10, prio: 1 },        // 2. Abaixo do mapa inteiro
+          { x: mapRect.right + 14, y: clampY(cySlot - bh / 2), prio: 2 },         // 3. À direita do mapa inteiro
+          { x: mapRect.left - bw - 14, y: clampY(cySlot - bh / 2), prio: 3 },     // 4. À esquerda do mapa inteiro
+          { x: clampX(cxCanvas - bw / 2), y: bottomSafe - bh - 6, prio: 4 },      // 5. Rodapé livre da lousa
+          { x: clampX(cxCanvas - bw / 2), y: topSafe + 4, prio: 5 }               // 6. Topo livre abaixo da barra rápida
+        ];
+
+        let melhor = null;
+        let melhorNota = Infinity;
+
+        candidatos.forEach(cand => {
+          const cabe = cand.x >= leftSafe - 2 && (cand.x + bw) <= rightSafe + 2 && cand.y >= topSafe - 2 && (cand.y + bh) <= bottomSafe + 2;
+          const x = clampX(cand.x);
+          const y = clampY(cand.y);
+          const r = { left: x, top: y, right: x + bw, bottom: y + bh };
+
+          const ovSlot = calcularSobreposicaoRects(r, slotPad);
+          const ovMap = calcularSobreposicaoRects(r, mapRect);
+          const dist = Math.hypot((x + bw / 2) - cxSlot, (y + bh / 2) - cySlot);
+
+          const nota = (cabe ? 0 : 50000) + ovSlot * 1000 + ovMap * 15 + dist * 0.25 + cand.prio * 18;
+          if (nota < melhorNota) {
+            melhorNota = nota;
+            melhor = { x, y };
+          }
+        });
+
+        if (melhor) {
+          bar.style.left = Math.round(melhor.x) + 'px';
+          bar.style.top = Math.round(melhor.y) + 'px';
+        }
+      }
+
+      // Arraste manual opcional da barra de formatação do Mapa Mental pelo ícone ⠿
+      (function configurarArrasteBarraMapa() {
+        const bar = document.getElementById('inline-map-actions');
+        const grip = document.getElementById('imap-drag-grip');
+        if (!bar || !grip) return;
+        let arrastando = false, sx = 0, sy = 0, sLeft = 0, sTop = 0;
+
+        grip.addEventListener('pointerdown', (e) => {
+          arrastando = true;
+          const r = bar.getBoundingClientRect();
+          sx = e.clientX; sy = e.clientY;
+          sLeft = r.left; sTop = r.top;
+          bar.classList.add('dragging');
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!arrastando) return;
+          const r = bar.getBoundingClientRect();
+          const nx = Math.max(8, Math.min(window.innerWidth - r.width - 8, sLeft + (e.clientX - sx)));
+          const ny = Math.max(8, Math.min(window.innerHeight - r.height - 8, sTop + (e.clientY - sy)));
+          bar.style.left = Math.round(nx) + 'px';
+          bar.style.top = Math.round(ny) + 'px';
+          imapBarPosManual = { x: nx, y: ny };
+        });
+        window.addEventListener('pointerup', () => {
+          if (!arrastando) return;
+          arrastando = false;
+          bar.classList.remove('dragging');
+        });
+        window.addEventListener('resize', () => {
+          if (activeInlineMapEdit) posicionarBarraMapaInteligente();
+        });
+      })();
+
       function abrirEditorInlineMapa(shape, slot) {
         if (!shape || !slot || !inlineMapEditor || !inlineMapInput) return;
+        const mesmoMapa = activeInlineMapEdit && activeInlineMapEdit.shape === shape;
         if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+        if (!mesmoMapa) imapBarPosManual = null;
 
         activeInlineMapEdit = { shape, slotKey: slot.key, slot };
         hoveredShape = null;
@@ -4714,7 +4886,6 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         inlineMapEditor.style.top = Math.max(8, Math.min(window.innerHeight - hTela - 8, Math.round(posTela.y))) + 'px';
         inlineMapEditor.style.width = wTela + 'px';
         inlineMapEditor.style.height = hTela + 'px';
-        inlineMapEditor.classList.toggle('bar-below', posTela.y < 110);
 
         inlineMapInput.value = slot.get ? String(slot.get()) : '';
         inlineMapInput.style.fontSize = fontTela + 'px';
@@ -4725,21 +4896,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
         sincronizarEstiloVisualEditorMapa();
         inlineMapEditor.style.display = 'block';
-
-        // Mantém a barrinha dentro da largura da tela
-        requestAnimationFrame(() => {
-          const bar = document.getElementById('inline-map-actions');
-          if (!bar) return;
-          bar.style.left = '0px';
-          const edRect = inlineMapEditor.getBoundingClientRect();
-          const bRect = bar.getBoundingClientRect();
-          let offset = 0;
-          if (edRect.left + bRect.width > window.innerWidth - 10) {
-            offset = (window.innerWidth - 10) - (edRect.left + bRect.width);
-          }
-          if (edRect.left + offset < 10) offset = 10 - edRect.left;
-          bar.style.left = Math.round(offset) + 'px';
-        });
+        requestAnimationFrame(posicionarBarraMapaInteligente);
 
         desenharQuadro();
         setTimeout(() => {
