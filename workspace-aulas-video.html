@@ -728,6 +728,38 @@
     }
     .chat-send-action-btn:hover { background: var(--primary-dark); }
 
+    .chat-attach-btn {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      background: #1e293b; border: 1px solid #475569; color: #93c5fd;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+    .chat-attach-btn:hover { background: #2563eb; border-color: #60a5fa; color: #ffffff; transform: scale(1.05); }
+
+    #live-chat-image-preview {
+      display: none; padding: 8px 10px; background: #0b1222;
+      border-top: 1px solid #334155; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    #live-chat-image-preview.open { display: flex; }
+    #live-chat-image-preview-thumb {
+      width: 54px; height: 54px; border-radius: 9px; object-fit: cover;
+      border: 1.5px solid #3b82f6; background: #050811; flex-shrink: 0;
+    }
+    .chat-msg-img-thumb {
+      display: block; max-width: 100%; max-height: 210px; border-radius: 9px;
+      margin-top: 4px; cursor: zoom-in; border: 1px solid rgba(255,255,255,0.16);
+      object-fit: contain; background: #050811;
+    }
+    #live-chat-img-lightbox {
+      display: none; position: fixed; inset: 0; z-index: 2147483646;
+      background: rgba(2, 6, 23, 0.92); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    #live-chat-img-lightbox img {
+      max-width: 94vw; max-height: 86dvh; border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7); object-fit: contain;
+    }
+
     @media (max-width: 768px) {
       #live-minichat-drawer.open {
         position: fixed !important;
@@ -1917,6 +1949,12 @@
         <button type="button" class="vc-btn primary" onclick="confirmarAutorizacaoEAbrirPipFlutuante()">✅ Autorizar e Flutuar</button>
       </div>
     </div>
+  </div>
+
+  <!-- 🔍 VISUALIZADOR AMPLIADO DE PRINTS DO CHAT AO VIVO -->
+  <div id="live-chat-img-lightbox" onclick="fecharZoomImagemChatLive()">
+    <button type="button" onclick="event.stopPropagation(); fecharZoomImagemChatLive();" style="position:absolute; top:16px; right:16px; width:40px; height:40px; border-radius:50%; background:rgba(30,41,59,0.9); border:1px solid #475569; color:#fff; font-size:18px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">✕</button>
+    <img id="live-chat-img-lightbox-el" src="" alt="Print ampliado" onclick="event.stopPropagation()">
   </div>
 
   <div id="vc-toast"></div>
@@ -4868,10 +4906,24 @@
               <button type="button" class="chat-emoji-pick-btn" onclick="inserirEmojiNoChat('💯')">💯</button>
             </div>
 
+            <div id="live-chat-image-preview">
+              <img id="live-chat-image-preview-thumb" src="" alt="Prévia do print">
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:12px; font-weight:800; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Print pronto para enviar</div>
+                <div style="font-size:11px; color:#94a3b8;">Adicione uma legenda opcional ou clique em ➤</div>
+              </div>
+              <button type="button" onclick="limparImagemPendenteChatLive()" style="width:28px; height:28px; border-radius:50%; background:#1e293b; border:1px solid #475569; color:#fda4af; font-size:13px; font-weight:800; cursor:pointer; flex-shrink:0;" title="Remover print">✕</button>
+            </div>
+
+            <input type="file" id="input-chat-live-img" accept="image/*" style="display:none;" onchange="aoSelecionarArquivoChatLive(event)">
+
             <div class="live-chat-input-bar">
-              <textarea id="live-minichat-input" rows="1" enterkeyhint="send" placeholder="Digite sua mensagem..." oninput="ajustarAlturaInputChat(this)" onfocus="aoFocarInputChatLive()" onkeydown="if(event.key==='Enter' && !event.shiftKey) { event.preventDefault(); enviarMensagemMiniChat(); }"></textarea>
+              <button type="button" id="btn-chat-add-img" class="chat-attach-btn" onclick="abrirSeletorImagemChatLive()" title="Anexar imagem ou colar print (Ctrl+V)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <textarea id="live-minichat-input" rows="1" enterkeyhint="send" placeholder="Digite ou cole um print..." oninput="ajustarAlturaInputChat(this)" onfocus="aoFocarInputChatLive()" onpaste="aoColarNoChatLive(event)" onkeydown="if(event.key==='Enter' && !event.shiftKey) { event.preventDefault(); enviarMensagemMiniChat(); }"></textarea>
               <button type="button" id="btn-chat-emoji-picker" class="chat-emoji-toggle-btn" onclick="alternarPainelEmojisChat()" title="Inserir emoji">😊</button>
-              <button type="button" class="chat-send-action-btn" onclick="enviarMensagemMiniChat()" title="Enviar mensagem">➤</button>
+              <button type="button" id="btn-chat-send-live" class="chat-send-action-btn" onclick="enviarMensagemMiniChat()" title="Enviar mensagem">➤</button>
             </div>
           </div>
 
@@ -6240,57 +6292,225 @@
       }
     }
 
+    // 🖼️ MOTOR DE PRINTS E IMAGENS NO CHAT AO VIVO (Ctrl+V, Colar Mobile, Botão + e Zoom)
+    let arquivoImagemChatPendente = null;
+    let previewUrlChatPendente = null;
+
+    function abrirSeletorImagemChatLive() {
+      const inpFile = document.getElementById('input-chat-live-img');
+      if (inpFile) inpFile.click();
+    }
+
+    function aoSelecionarArquivoChatLive(e) {
+      const file = e?.target?.files?.[0];
+      if (file && file.type && file.type.startsWith('image/')) {
+        prepararImagemPendenteChatLive(file);
+      }
+      if (e?.target) e.target.value = '';
+    }
+
+    function extrairImagemDeClipboard(clipboardData) {
+      if (!clipboardData) return null;
+      if (clipboardData.items) {
+        for (const it of clipboardData.items) {
+          if (it.type && it.type.startsWith('image/')) {
+            const f = it.getAsFile();
+            if (f) return f;
+          }
+        }
+      }
+      if (clipboardData.files && clipboardData.files.length > 0) {
+        for (const f of clipboardData.files) {
+          if (f.type && f.type.startsWith('image/')) return f;
+        }
+      }
+      return null;
+    }
+
+    function aoColarNoChatLive(e) {
+      const imgFile = extrairImagemDeClipboard(e.clipboardData || window.clipboardData);
+      if (imgFile) {
+        e.preventDefault();
+        e._chatImgHandled = true;
+        prepararImagemPendenteChatLive(imgFile);
+      }
+    }
+
+    // Permite dar Ctrl+V no PC assim que o chat estiver aberto, mesmo sem clicar antes no campo
+    window.addEventListener('paste', (e) => {
+      if (e._chatImgHandled) return;
+      const drawer = document.getElementById('live-minichat-drawer');
+      if (!drawer || !drawer.classList.contains('open')) return;
+      const imgFile = extrairImagemDeClipboard(e.clipboardData || window.clipboardData);
+      if (imgFile) {
+        e.preventDefault();
+        prepararImagemPendenteChatLive(imgFile);
+      }
+    });
+
+    function prepararImagemPendenteChatLive(file) {
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) {
+        mostrarToast('⚠️ A imagem excede 15MB.', '#f59e0b');
+        return;
+      }
+      limparImagemPendenteChatLive();
+      arquivoImagemChatPendente = file;
+      previewUrlChatPendente = URL.createObjectURL(file);
+
+      const box = document.getElementById('live-chat-image-preview');
+      const thumb = document.getElementById('live-chat-image-preview-thumb');
+      if (thumb) thumb.src = previewUrlChatPendente;
+      if (box) box.classList.add('open');
+      alternarPainelEmojisChat(false);
+      rolarMensagensChatParaFim();
+      if (!ehDispositivoMobile()) document.getElementById('live-minichat-input')?.focus();
+    }
+
+    function limparImagemPendenteChatLive() {
+      arquivoImagemChatPendente = null;
+      if (previewUrlChatPendente) {
+        try { URL.revokeObjectURL(previewUrlChatPendente); } catch (e) {}
+        previewUrlChatPendente = null;
+      }
+      const box = document.getElementById('live-chat-image-preview');
+      const thumb = document.getElementById('live-chat-image-preview-thumb');
+      if (thumb) thumb.src = '';
+      if (box) box.classList.remove('open');
+    }
+
+    function comprimirImagemChatLive(file) {
+      return new Promise((resolve) => {
+        if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/gif') {
+          return resolve(file);
+        }
+        const img = new Image();
+        const urlTmp = URL.createObjectURL(file);
+        img.onload = () => {
+          try {
+            const maxDim = 1280;
+            let w = img.naturalWidth || 800;
+            let h = img.naturalHeight || 600;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            c.toBlob((blob) => {
+              URL.revokeObjectURL(urlTmp);
+              if (!blob) return resolve(file);
+              resolve(new File([blob], `print_chat_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+            }, 'image/jpeg', 0.84);
+          } catch (err) {
+            URL.revokeObjectURL(urlTmp);
+            resolve(file);
+          }
+        };
+        img.onerror = () => { URL.revokeObjectURL(urlTmp); resolve(file); };
+        img.src = urlTmp;
+      });
+    }
+
+    function abrirZoomImagemChatLive(url) {
+      const lb = document.getElementById('live-chat-img-lightbox');
+      const img = document.getElementById('live-chat-img-lightbox-el');
+      if (!lb || !img || !url) return;
+      const host = document.fullscreenElement || document.body;
+      if (lb.parentElement !== host) host.appendChild(lb);
+      img.src = url;
+      lb.style.display = 'flex';
+    }
+
+    function fecharZoomImagemChatLive() {
+      const lb = document.getElementById('live-chat-img-lightbox');
+      const img = document.getElementById('live-chat-img-lightbox-el');
+      if (lb) lb.style.display = 'none';
+      if (img) img.src = '';
+      if (lb && lb.parentElement !== document.body) document.body.appendChild(lb);
+    }
+
     let enviandoChatAgora = false;
     async function enviarMensagemMiniChat() {
       if (enviandoChatAgora) return;
       const inp = document.getElementById('live-minichat-input');
       if (!inp) return;
       const texto = inp.value.trim();
-      if (!texto) return;
+      const arquivoImg = arquivoImagemChatPendente;
+      if (!texto && !arquivoImg) return;
 
       enviandoChatAgora = true;
-      inp.value = '';
-      inp.style.height = 'auto';
-      alternarPainelEmojisChat(false);
+      const btnSend = document.getElementById('btn-chat-send-live');
+      if (btnSend) { btnSend.disabled = true; btnSend.textContent = '⏳'; }
 
-      const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-      const payload = {
-        id: msgId,
-        tipo: 'CHAT_LIVE',
-        subtipo: 'CHAT',
-        salaCodigo: liveAtivaObj?.codigoSala || '',
-        escolaId: ESCOLA_ID,
-        autorId: obterMeuParticipantId(),
-        autorNome: USER_NAME,
-        autorRole: IS_GESTOR_OU_PROF ? 'professor' : 'aluno',
-        texto: texto
-      };
-
-      desenharMensagemMiniChat(payload, true);
-      rolarMensagensChatParaFim();
-
+      let imagemUrlFinal = null;
       try {
-        await fetch('/api/workspace/video-aulas/live/evento', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(payload)
-        });
-      } catch (e) {
-        enviarDadosParaTodosPeers(payload);
+        if (arquivoImg) {
+          const arquivoLeve = await comprimirImagemChatLive(arquivoImg);
+          const fd = new FormData();
+          fd.append('anexos', arquivoLeve, arquivoLeve.name || `print_${Date.now()}.jpg`);
+          const upRes = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: fd });
+          const upData = await upRes.json().catch(() => null);
+          if (!upRes.ok || !upData?.success || !upData.anexos?.[0]?.url) {
+            throw new Error('Não foi possível enviar o print agora.');
+          }
+          imagemUrlFinal = upData.anexos[0].url;
+        }
+
+        inp.value = '';
+        inp.style.height = 'auto';
+        limparImagemPendenteChatLive();
+        alternarPainelEmojisChat(false);
+
+        const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+        const payload = {
+          id: msgId,
+          tipo: 'CHAT_LIVE',
+          subtipo: 'CHAT',
+          salaCodigo: liveAtivaObj?.codigoSala || '',
+          escolaId: ESCOLA_ID,
+          autorId: obterMeuParticipantId(),
+          autorNome: USER_NAME,
+          autorRole: IS_GESTOR_OU_PROF ? 'professor' : 'aluno',
+          texto: texto,
+          imagemUrl: imagemUrlFinal
+        };
+
+        desenharMensagemMiniChat(payload, true);
+        rolarMensagensChatParaFim();
+
+        try {
+          await fetch('/api/workspace/video-aulas/live/evento', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+          });
+        } catch (e) {
+          enviarDadosParaTodosPeers(payload);
+        }
+      } catch (err) {
+        mostrarToast(err?.message || 'Erro ao enviar imagem no chat.', '#e11d48');
       } finally {
-        setTimeout(() => { enviandoChatAgora = false; }, 250);
+        if (btnSend) { btnSend.disabled = false; btnSend.textContent = '➤'; }
+        setTimeout(() => { enviandoChatAgora = false; }, 220);
       }
     }
 
     const mensagensLiveProcessadas = new Map();
     function desenharMensagemMiniChat(dados, isMinha = false) {
-      if (!dados || !dados.texto) return;
+      const temTexto = Boolean(dados && String(dados.texto || '').trim());
+      const imgSegura = (dados && dados.imagemUrl && /^(https?:\/\/|\/|blob:)/i.test(String(dados.imagemUrl).trim()))
+        ? String(dados.imagemUrl).trim()
+        : null;
+      if (!dados || (!temTexto && !imgSegura)) return;
       if (!isMinha && dados.autorId && String(dados.autorId) === obterMeuParticipantId()) return;
       if (!isMinha && !dados.autorId && String(dados.autorNome || '').trim() === String(USER_NAME).trim()) return;
 
       const agora = Date.now();
-      const assinaturaConteudo = `${String(dados.autorNome).trim()}_${String(dados.texto).trim()}`;
+      const assinaturaConteudo = `${dados.id || ''}_${String(dados.autorId || dados.autorNome).trim()}_${String(dados.texto || '').trim()}_${imgSegura || ''}`;
       const ultimoTempo = mensagensLiveProcessadas.get(assinaturaConteudo) || 0;
       if (agora - ultimoTempo < 4000) return;
       if (mensagensLiveProcessadas.size > 60) {
@@ -6305,7 +6525,13 @@
         const corNome = dados.autorRole === 'professor' ? '#f59e0b' : '#38bdf8';
         const div = document.createElement('div');
         div.style.cssText = `background:${isMinha ? 'rgba(37,99,235,0.25)' : 'rgba(30,41,59,0.85)'}; border:1px solid ${isMinha ? '#3b82f6' : '#334155'}; padding:8px 10px; border-radius:10px;`;
-        div.innerHTML = `<div style="font-size:11px; font-weight:800; color:${corNome}; margin-bottom:2px;">${esc(dados.autorNome)}</div><div style="color:#f8fafc; line-height:1.35;">${esc(dados.texto)}</div>`;
+        const imgHtml = imgSegura
+          ? `<img src="${esc(imgSegura)}" alt="Print enviado no chat" class="chat-msg-img-thumb" onclick="abrirZoomImagemChatLive(this.src)" onload="rolarMensagensChatParaFim()">`
+          : '';
+        const txtHtml = temTexto
+          ? `<div style="color:#f8fafc; line-height:1.35; ${imgSegura ? 'margin-top:6px;' : ''}">${esc(dados.texto)}</div>`
+          : '';
+        div.innerHTML = `<div style="font-size:11px; font-weight:800; color:${corNome}; margin-bottom:2px;">${esc(dados.autorNome)}</div>${imgHtml}${txtHtml}`;
         box.appendChild(div);
         box.scrollTop = box.scrollHeight;
       }
@@ -6315,7 +6541,10 @@
         const bubble = document.createElement('div');
         bubble.className = 'onscreen-chat-bubble';
         const badgeProf = dados.autorRole === 'professor' ? '👨‍🏫 ' : '💬 ';
-        bubble.innerHTML = `<strong style="color:#60a5fa;">${badgeProf}${esc(dados.autorNome)}:</strong> ${esc(dados.texto)}`;
+        const resumoMsg = imgSegura
+          ? (temTexto ? `🖼️ ${esc(dados.texto)}` : '🖼️ Enviou uma imagem no chat')
+          : esc(dados.texto);
+        bubble.innerHTML = `<strong style="color:#60a5fa;">${badgeProf}${esc(dados.autorNome)}:</strong> ${resumoMsg}`;
         overlay.appendChild(bubble);
         setTimeout(() => {
           bubble.style.opacity = '0';
