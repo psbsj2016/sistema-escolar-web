@@ -6011,15 +6011,6 @@
           }
           atualizarFundoCamaraPrincipal();
         }
-       
-          videoMain.muted = true;
-          videoMain.volume = 0;
-          if (videoMain.srcObject !== remoteStream) {
-            videoMain.srcObject = remoteStream;
-          }
-          videoMain.play().catch(() => {});
-        }
-        atualizarFundoCamaraPrincipal();
         return;
       }
 
