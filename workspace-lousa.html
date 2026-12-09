@@ -986,16 +986,12 @@
           canvas.style.cursor = 'default';
           return;
         }
-        if (isPanningBoard) {
+        if (isPanningBoard || movingShape) {
           canvas.style.cursor = 'grabbing';
           return;
         }
-        if (isSpacePressed || currentTool === 'pan') {
+        if (isSpacePressed) {
           canvas.style.cursor = 'grab';
-          return;
-        }
-        if (movingShape) {
-          canvas.style.cursor = 'grabbing';
           return;
         }
         if ((resizingShape && resizeMode === 'e') || hoveredHandle === 'resize_e') {
@@ -1014,8 +1010,8 @@
           canvas.style.cursor = 'pointer';
           return;
         }
-        if (hoveredMapSlot && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
-          canvas.style.cursor = 'text';
+        if (currentTool === 'pan') {
+          canvas.style.cursor = 'grab';
           return;
         }
         if (hoveredShape && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
@@ -2920,7 +2916,7 @@
         ctx.translate(camera.x, camera.y);
         ctx.scale(camera.zoom, camera.zoom);
 
-        const alvoDestaque = movingShape || resizingShape || hoveredShape;
+        const alvoDestaque = movingShape || resizingShape || hoveredShape || selectedShape;
         if (alvoDestaque && !editorOuModalAberto() && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
           desenharDestaqueObjetoHover(ctx, alvoDestaque);
         }
@@ -3301,8 +3297,8 @@
         const pt = telaParaQuadro(e.clientX, e.clientY);
         lastFocusPoint = pt;
 
-        // 1. Modo Panorâmica (Arrastar a Tela)
-        if (currentTool === 'pan' || isSpacePressed || e.button === 1) {
+        // 1. Panorâmica forçada (Barra de Espaço ou botão do meio do mouse)
+        if (isSpacePressed || e.button === 1) {
           isPanningBoard = true;
           panStartScreenPt = { x: e.clientX, y: e.clientY };
           panStartCam = { x: camera.x, y: camera.y };
@@ -3310,7 +3306,7 @@
           return;
         }
 
-        // 2. Arraste e Redimensionamento Automático de Objetos (Textos, Formas, Infográficos)
+        // 2. Arraste, Redimensionamento e Interação com Mapas Mentais, Textos, Imagens e Formas
         if (!editorOuModalAberto() && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
           const hit = encontrarElementoNoPonto(pt);
           if (hit) {
@@ -3351,6 +3347,7 @@
               return;
             }
             if (['resize', 'resize_e', 'resize_s', 'resize_se'].includes(hit.action)) {
+              selectedShape = hit.shape;
               transformBeforeSnapshot = clonarShapes(shapes);
               resizingShape = hit.shape;
               resizeMode = hit.action === 'resize_e' ? 'e' : (hit.action === 'resize_s' ? 's' : 'se');
@@ -3389,7 +3386,17 @@
 
         selectedShape = null;
 
-        // 3. Ferramenta Texto: digita diretamente no ponto clicado da lousa
+        // 3. Ferramenta Mão no espaço vazio: arrasta a tela normalmente
+        if (currentTool === 'pan') {
+          isPanningBoard = true;
+          panStartScreenPt = { x: e.clientX, y: e.clientY };
+          panStartCam = { x: camera.x, y: camera.y };
+          atualizarCursorCanvas();
+          desenharQuadro();
+          return;
+        }
+
+        // 3.1 Ferramenta Texto: digita diretamente no ponto clicado da lousa
         if (currentTool === 'text') {
           abrirEditorTextoNoPonto(pt, e.clientX, e.clientY, null);
           return;
@@ -4638,12 +4645,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         selectedShape = novoMapa;
         guardarEstadoNaTelaAtual();
         atualizarBarraNumeracaoTelas();
-        desenharQuadro();
+        selecionarFerramenta('pan');
         agendarSalvamentoNuvem(30);
-
-        const chaveInicial = novoMapa._editSlots?.find(s => s.key === 'center' || s.key === 'colA')?.key
-          || novoMapa._editSlots?.[0]?.key;
-        if (chaveInicial) abrirEditorInlineMapaPorChave(novoMapa, chaveInicial);
       }
 
       function obterEstiloAtualSlotAtivo() {
@@ -4769,6 +4772,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         }
         activeInlineMapEdit = null;
         if (inlineMapEditor) inlineMapEditor.style.display = 'none';
+        atualizarCursorCanvas();
         desenharQuadro();
       }
 
