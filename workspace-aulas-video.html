@@ -6037,6 +6037,19 @@
           desenharMensagemMiniChat(dados, false);
         } else if (dados.tipo === 'PROJETAR_LOUSA') {
           aplicarProjecaoLousaVisual(dados.lousaAtiva);
+        } else if (dados.tipo === 'SILENCIAR_TODOS') {
+          aplicarSilenciamentoRemotoForcado('🔇 O professor silenciou todos os microfones da turma.');
+        } else if (dados.tipo === 'SILENCIAR_ALUNO') {
+          if (dados.alvoId && meusIdsVinculados.includes(String(dados.alvoId))) {
+            aplicarSilenciamentoRemotoForcado('🔇 O professor silenciou o seu microfone.');
+          }
+        } else if (dados.tipo === 'REMOVER_ALUNO') {
+          if (dados.alvoId && meusIdsVinculados.includes(String(dados.alvoId))) {
+            mostrarToast('🚫 Você foi removido desta transmissão pelo professor.', '#e11d48');
+            sairDaChamadaAluno();
+          } else if (dados.alvoId) {
+            removerParticipanteDaGrelha(dados.alvoNome, dados.alvoId);
+          }
         } else if (dados.tipo === 'SAIU_ALUNO') {
           removerParticipanteDaGrelha(dados.nome || dados.autorNome, autorId);
         }
