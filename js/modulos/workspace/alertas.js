@@ -794,9 +794,7 @@ Workspace.Alertas = {
 
                 if (Workspace.Alertas.primeiraBuscaConcluida && novas.length > 0) {
                     const esc = (v) => Workspace.escapeHTML(v || '');
-                    const sanitizarHtml = (v) => (typeof DOMPurify !== 'undefined')
-                        ? DOMPurify.sanitize(String(v || ''), { ALLOWED_TAGS: ['strong', 'b', 'em', 'i', 'br', 'span'] })
-                        : esc(v);
+                    const sanitizarHtml = (v) => Workspace.Alertas.sanitizarMensagemHTML(v);
 
                     novas.forEach((novaNoti, index) => {
                         setTimeout(async () => {
@@ -942,6 +940,28 @@ Workspace.Alertas = {
         } catch (e) {}
     },
 
+    // 🛡️ Sanitiza HTML das notificações preservando negrito/itálico/cor mesmo sem DOMPurify
+    sanitizarMensagemHTML: (texto) => {
+        const bruto = String(texto || '');
+        if (typeof DOMPurify !== 'undefined') {
+            return DOMPurify.sanitize(bruto, {
+                ALLOWED_TAGS: ['strong', 'b', 'em', 'i', 'br', 'span'],
+                ALLOWED_ATTR: ['style']
+            });
+        }
+        let seguro = bruto
+            .replace(/&(?!amp;|lt;|gt;|quot;|#39;)/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        seguro = seguro.replace(/&lt;(\/?)(strong|b|em|i)&gt;/gi, '<$1$2>');
+        seguro = seguro.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+        seguro = seguro.replace(/&lt;span&gt;/gi, '<span>');
+        seguro = seguro.replace(/&lt;span\s+style=(?:&quot;|')\s*color\s*:\s*(#[0-9a-f]{3,6})\s*;?\s*(?:&quot;|')&gt;/gi, '<span style="color:$1;">');
+        seguro = seguro.replace(/&lt;\/span&gt;/gi, '</span>');
+        return seguro;
+    },
+
     atualizarInterface: () => {
         const badges = document.querySelectorAll('#ws-noti-count');
         const dropdown = document.getElementById('ws-noti-dropdown');
@@ -994,9 +1014,7 @@ Workspace.Alertas = {
                         const avatarSino = window.Workspace.renderizarAvatar(nomeRemetente, 36, n.remetenteAvatar || null);
                         const msgBruta = String(n.mensagem || '');
                         const msgEspacada = msgBruta.startsWith(' ') ? msgBruta : ' ' + msgBruta;
-                        const msgSegura = typeof DOMPurify !== 'undefined'
-                            ? DOMPurify.sanitize(msgEspacada, { ALLOWED_TAGS: ['strong', 'b', 'em', 'i', 'br', 'span'] })
-                            : Workspace.escapeHTML(msgEspacada);
+                        const msgSegura = Workspace.Alertas.sanitizarMensagemHTML(msgEspacada);
 
                         return `
                         <div class="ws-noti-item" id="notif-item-${n.id}">
