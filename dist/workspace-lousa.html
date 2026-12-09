@@ -40,15 +40,18 @@
           </div>
         </div>
 
-        <!-- 2. MAPAS MENTAIS & MÍDIA -->
+        <!-- 2. MAPAS MENTAIS, TABELAS & MÍDIA -->
         <div class="sidebar-section" id="ui-studio-bar">
-          <div class="sidebar-section-title">🧠 Mapas &amp; Mídia</div>
+          <div class="sidebar-section-title">🧠 Mapas, Tabelas &amp; Mídia</div>
           <div class="tools-grid-compact">
             <button type="button" class="tool-btn" id="btn-open-mindmaps-popover" title="Inserir Mapa Mental ou Esquema direto na lousa">
               🧠 Mapas ▾
             </button>
             <button type="button" class="tool-btn" id="btn-insert-image" title="Inserir imagem do aparelho ou colar print (Ctrl+V)">
               🖼️ Imagem
+            </button>
+            <button type="button" class="tool-btn full-row" id="btn-insert-table" title="Inserir Tabela Editável Direta na Lousa">
+              ⊞ Tabela Editável
             </button>
           </div>
           <input type="file" id="input-lousa-img" accept="image/*" style="display:none;">
@@ -134,6 +137,7 @@
         <button type="button" class="qd-btn" data-qd-tool="pan" title="Arrastar a Tela">🖐️</button>
         <button type="button" class="qd-btn" id="qd-btn-shapes" title="Figuras Geométricas">📐</button>
         <button type="button" class="qd-btn" id="qd-btn-mindmaps" title="Mapas Mentais (10 Formatos)">🧠</button>
+        <button type="button" class="qd-btn" id="qd-btn-table" title="Inserir Tabela Editável">⊞</button>
         <button type="button" class="qd-btn" id="qd-btn-img" title="Inserir Imagem ou Colar Print (Ctrl+V)">🖼️</button>
         <div class="qd-divider"></div>
         <button type="button" class="qd-btn" id="qd-undo" title="Desfazer (Ctrl+Z)">↩</button>
@@ -414,7 +418,7 @@
       </div>
 
       <div class="imap-sep"></div>
-      <button type="button" class="imap-btn ok" id="sfb-text-ok" title="Concluir texto (Enter)" style="display:none;">✔</button>
+      <button type="button" class="imap-btn ok" id="sfb-text-ok" title="Concluir texto (Ctrl+Enter)" style="display:none;">✔</button>
       <button type="button" class="imap-btn" id="sfb-duplicate" title="Duplicar figura com mesmo tamanho" style="background:#ecfdf5; color:#059669; height:26px;">📋</button>
       <button type="button" class="imap-btn del" id="sfb-delete" title="Excluir figura">✕</button>
     </div>
@@ -732,8 +736,10 @@
         if (selectFundo) selectFundo.value = currentBg;
         undoStack = (sc.id && undoByScreen.get(sc.id)) ? undoByScreen.get(sc.id) : [];
         redoStack = (sc.id && redoByScreen.get(sc.id)) ? redoByScreen.get(sc.id) : [];
+        confirmarEditoresAbertosAntesDeSalvar();
         hoveredShape = null;
         selectedShape = null;
+        esconderBarraFlutuanteForma();
         atualizarVisorZoom();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
@@ -1311,11 +1317,13 @@
       function obterBotoesFlutuantesMapa(item, box) {
         const z = camera.zoom || 1;
         const ehFlashcard = item && item.infoType === 'interativo';
+        const ehTabela = item && item.infoType === 'mm_tabela';
         const ehMulti = item && item.multicolor !== false;
-        const lista = [
-          { action: 'info_switch', icon: '🔀', bg: '#0f172a' },
-          { action: 'info_color', icon: ehMulti ? '🌈' : '🎨', bg: '#0f172a' }
-        ];
+        const lista = [];
+        if (!ehTabela) {
+          lista.push({ action: 'info_switch', icon: '🔀', bg: '#0f172a' });
+        }
+        lista.push({ action: 'info_color', icon: ehMulti ? '🌈' : '🎨', bg: '#0f172a' });
         if (ehFlashcard) {
           lista.push({ action: 'info_eye', icon: item.hideAnswers ? '🙈' : '👁️', bg: '#0f172a' });
         }
@@ -1370,7 +1378,12 @@
         let baseW = 620;
         let baseH = 380;
 
-        if (t === 'relacional' || t === 'mm_aranha' || t === 'mm_conceitos') {
+        if (t === 'mm_tabela') {
+          const cols = Math.max(1, (d.headers || []).length || 3);
+          const rows = Math.max(1, (d.rows || []).length || 3);
+          baseW = Math.max(460, Math.min(960, cols * 165 + 24));
+          baseH = Math.max(220, Math.min(720, (rows + 1) * 52 + 24));
+        } else if (t === 'relacional' || t === 'mm_aranha' || t === 'mm_conceitos') {
           baseW = 540;
           baseH = 440;
         } else if (t === 'mm_arvore' || t === 'mm_organograma') {
@@ -1411,7 +1424,7 @@
         }
 
         if (Number.isFinite(item.customW) && item.customW >= 240) baseW = item.customW;
-        if (Number.isFinite(item.customH) && item.customH >= 160) baseH = item.customH;
+        if (Number.isFinite(item.customH) && item.customH >= 150) baseH = item.customH;
 
         item.w = baseW;
         item.h = baseH;
@@ -2196,6 +2209,107 @@
             }
           });
           desenharBotaoBrotar(w / 2, h - 18, corRamo(cards.length), { kind: 'card_item' }, 12);
+
+        // =========================================================================
+        // 11. TABELA EDITÁVEL DIRETA NA LOUSA (Grade limpa + botões "+" Coluna e Linha)
+        // =========================================================================
+        } else if (t === 'mm_tabela') {
+          if (!Array.isArray(d.headers) || d.headers.length === 0) d.headers = ['Coluna 1', 'Coluna 2', 'Coluna 3'];
+          if (!Array.isArray(d.rows) || d.rows.length === 0) d.rows = [['', '', ''], ['', '', ''], ['', '', '']];
+          const headers = d.headers;
+          const rows = d.rows;
+          const cols = headers.length;
+          rows.forEach(r => {
+            while (r.length < cols) r.push('');
+            if (r.length > cols) r.length = cols;
+          });
+
+          const padR = somenteLeitura ? 4 : 22;
+          const padB = somenteLeitura ? 4 : 22;
+          const tw = Math.max(160, w - padR);
+          const th = Math.max(120, h - padB);
+          const colW = tw / cols;
+          const headerH = Math.max(36, Math.min(54, th / (rows.length + 1)));
+          const rowH = Math.max(28, (th - headerH) / Math.max(1, rows.length));
+
+          // Cartão externo com cantos arredondados e recorte interno limpo
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.10)';
+          c.shadowBlur = 12;
+          c.shadowOffsetY = 4;
+          c.fillStyle = '#ffffff';
+          roundRect(c, 0, 0, tw, th, 12);
+          c.fill();
+          c.restore();
+
+          c.save();
+          roundRect(c, 0, 0, tw, th, 12);
+          c.clip();
+
+          // Cabeçalho colorido (cor única ou colunas multicoloridas)
+          for (let cIdx = 0; cIdx < cols; cIdx++) {
+            c.fillStyle = ehMulti ? PALETA_MULTICOLOR_MAPA[cIdx % PALETA_MULTICOLOR_MAPA.length] : cor;
+            c.fillRect(cIdx * colW, 0, colW + 0.5, headerH);
+          }
+
+          // Linhas alternadas (zebra suave)
+          for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+            c.fillStyle = rIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
+            c.fillRect(0, headerH + rIdx * rowH, tw, rowH + 0.5);
+          }
+
+          // Grade interna limpa
+          c.strokeStyle = '#cbd5e1';
+          c.lineWidth = 1.2;
+          for (let cIdx = 1; cIdx < cols; cIdx++) {
+            const gx = Math.round(cIdx * colW) + 0.5;
+            c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, th); c.stroke();
+          }
+          for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+            const gy = Math.round(headerH + rIdx * rowH) + 0.5;
+            c.beginPath(); c.moveTo(0, gy); c.lineTo(tw, gy); c.stroke();
+          }
+          c.restore();
+
+          // Borda externa da tabela
+          c.save();
+          roundRect(c, 0, 0, tw, th, 12);
+          c.strokeStyle = ehMulti ? '#94a3b8' : cor;
+          c.lineWidth = 2;
+          c.stroke();
+          c.restore();
+
+          // Células do cabeçalho
+          headers.forEach((hTxt, cIdx) => {
+            desenharSlot(`tbl_h_${cIdx}`, String(hTxt || ''), cIdx * colW + 8, 4, colW - 16, headerH - 8, {
+              weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
+            }, {
+              get: () => String(headers[cIdx] || ''),
+              set: (v) => { headers[cIdx] = v.trim(); },
+              remove: cols > 1 ? () => {
+                headers.splice(cIdx, 1);
+                rows.forEach(r => r.splice(cIdx, 1));
+              } : null
+            });
+          });
+
+          // Células do corpo
+          rows.forEach((rowArr, rIdx) => {
+            const ry = headerH + rIdx * rowH;
+            rowArr.forEach((cellTxt, cIdx) => {
+              desenharSlot(`tbl_c_${rIdx}_${cIdx}`, String(cellTxt || ''), cIdx * colW + 8, ry + 4, colW - 16, rowH - 8, {
+                weight: '600', maxFont: Math.round(13.5 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'left', vAlign: 'middle'
+              }, {
+                get: () => String(rows[rIdx][cIdx] || ''),
+                set: (v) => { rows[rIdx][cIdx] = v.trim(); },
+                remove: rows.length > 1 ? () => { rows.splice(rIdx, 1); } : null
+              });
+            });
+          });
+
+          // Botões "+" direto na borda direita (nova coluna) e inferior (nova linha)
+          desenharBotaoBrotar(tw + 10, th / 2, cor, { kind: 'table_add_col' }, 11);
+          desenharBotaoBrotar(tw / 2, th + 10, cor, { kind: 'table_add_row' }, 11);
         }
 
         c.restore();
@@ -2363,7 +2477,24 @@
         }
       }
 
-      function obterCaixaTextoFigura(s) {
+      function obterFatoresInternosForma(tool) {
+        if (tool === 'triangle') return { wRatio: 0.64, hRatio: 0.56, padX: 0, padY: 0 };
+        if (tool === 'diamond') return { wRatio: 0.64, hRatio: 0.64, padX: 0, padY: 0 };
+        if (tool === 'star') return { wRatio: 0.52, hRatio: 0.48, padX: 0, padY: 0 };
+        if (tool === 'circle') return { wRatio: 0.76, hRatio: 0.76, padX: 0, padY: 0 };
+        if (tool === 'cloud') return { wRatio: 0.70, hRatio: 0.56, padX: 0, padY: 0 };
+        if (tool === 'pentagon' || tool === 'hexagon') return { wRatio: 0.68, hRatio: 0.72, padX: 0, padY: 0 };
+        if (tool === 'parallelogram') return { wRatio: 0.68, hRatio: 1, padX: 0, padY: 12 };
+        if (tool === 'callout') return { wRatio: 1, hRatio: 0.78, padX: 20, padY: 12 };
+        if (tool === 'pill') return { wRatio: 1, hRatio: 1, padX: 34, padY: 12 };
+        return { wRatio: 1, hRatio: 1, padX: 16, padY: 12 };
+      }
+
+      function obterTamanhoFonteForma(s) {
+        return Number(s?.textStyle?.fontSize) || 18;
+      }
+
+      function obterCaixaTextoFigura(s, textoOverride = null) {
         if (FORMAS_LINHAS.includes(s.tool)) {
           let mx = (s.x1 + s.x2) / 2, my = (s.y1 + s.y2) / 2;
           if (s.tool === 'curved_arrow') {
@@ -2371,20 +2502,33 @@
             mx = 0.25 * s.x1 + 0.5 * cpx + 0.25 * s.x2;
             my = 0.25 * s.y1 + 0.5 * cpy + 0.25 * s.y2;
           }
-          return { x: mx - 70, y: my - 16, w: 140, h: 32 };
+          const txtRef = textoOverride !== null ? textoOverride : (s.text || '');
+          const ts = s.textStyle || {};
+          const fSize = obterTamanhoFonteForma(s);
+          ctx.save();
+          ctx.font = `${ts.italic ? 'italic ' : ''}${ts.bold !== false ? '700 ' : '400 '}${fSize}px ${ts.fontFamily || "'Segoe UI', sans-serif"}`;
+          const pars = String(txtRef).replace(/\r/g, '').split('\n');
+          const maxWLine = Math.max(88, ...pars.map(p => ctx.measureText(p || ' ').width));
+          const boxW = Math.min(340, Math.max(120, Math.ceil(maxWLine + 24)));
+          const linhas = quebrarLinhas(ctx, txtRef, Math.max(40, boxW - 16));
+          ctx.restore();
+          const boxH = Math.max(34, Math.ceil(linhas.length * (fSize * 1.26) + 12));
+          return { x: mx - boxW / 2, y: my - boxH / 2, w: boxW, h: boxH };
         }
         const x = Math.min(s.x1 ?? 0, s.x2 ?? 0);
         const y = Math.min(s.y1 ?? 0, s.y2 ?? 0);
         const w = Math.max(24, Math.abs((s.x2 ?? 0) - (s.x1 ?? 0)));
         const h = Math.max(24, Math.abs((s.y2 ?? 0) - (s.y1 ?? 0)));
-        if (s.tool === 'triangle') return { x: x + w * 0.22, y: y + h * 0.36, w: w * 0.56, h: h * 0.54 };
-        if (s.tool === 'diamond') return { x: x + w * 0.22, y: y + h * 0.22, w: w * 0.56, h: h * 0.56 };
-        if (s.tool === 'star') return { x: x + w * 0.26, y: y + h * 0.28, w: w * 0.48, h: h * 0.46 };
-        if (s.tool === 'circle') return { x: x + w * 0.15, y: y + h * 0.15, w: w * 0.70, h: h * 0.70 };
-        if (s.tool === 'cloud') return { x: x + w * 0.18, y: y + h * 0.24, w: w * 0.64, h: h * 0.52 };
-        if (s.tool === 'callout') return { x: x + 10, y: y + 8, w: Math.max(20, w - 20), h: Math.max(18, h * 0.78 - 14) };
-        if (s.tool === 'parallelogram') return { x: x + w * 0.18, y: y + 8, w: Math.max(20, w * 0.64), h: Math.max(18, h - 16) };
-        return { x: x + 12, y: y + 8, w: Math.max(20, w - 24), h: Math.max(18, h - 16) };
+        if (s.tool === 'triangle') return { x: x + w * 0.18, y: y + h * 0.34, w: w * 0.64, h: h * 0.56 };
+        if (s.tool === 'diamond') return { x: x + w * 0.18, y: y + h * 0.18, w: w * 0.64, h: h * 0.64 };
+        if (s.tool === 'star') return { x: x + w * 0.24, y: y + h * 0.26, w: w * 0.52, h: h * 0.48 };
+        if (s.tool === 'circle') return { x: x + w * 0.12, y: y + h * 0.12, w: w * 0.76, h: h * 0.76 };
+        if (s.tool === 'cloud') return { x: x + w * 0.15, y: y + h * 0.22, w: w * 0.70, h: h * 0.56 };
+        if (s.tool === 'pentagon' || s.tool === 'hexagon') return { x: x + w * 0.16, y: y + h * 0.14, w: w * 0.68, h: h * 0.72 };
+        if (s.tool === 'callout') return { x: x + 10, y: y + 6, w: Math.max(20, w - 20), h: Math.max(18, h * 0.78 - 12) };
+        if (s.tool === 'parallelogram') return { x: x + w * 0.16, y: y + 6, w: Math.max(20, w * 0.68), h: Math.max(18, h - 12) };
+        if (s.tool === 'pill') return { x: x + Math.min(20, w * 0.16), y: y + 6, w: Math.max(20, w - Math.min(40, w * 0.32)), h: Math.max(18, h - 12) };
+        return { x: x + 8, y: y + 6, w: Math.max(20, w - 16), h: Math.max(18, h - 12) };
       }
 
       // 🎨 RENDERIZADOR DE CADA ELEMENTO SOBRE A CAMADA DE TINTA (inkCtx)
@@ -2546,14 +2690,14 @@
             c.restore();
           }
 
-          desenharTextoAjustado(c, s.text, tBox.x, tBox.y, tBox.w, tBox.h, {
+          desenharTextoAjustado(c, s.text, tBox.x + 2, tBox.y + 2, Math.max(16, tBox.w - 4), Math.max(16, tBox.h - 4), {
             weight: ts.bold !== false ? '700' : '400',
             italic: !!ts.italic,
             color: ts.color || corDefault,
             fontFamily: ts.fontFamily || "'Segoe UI', sans-serif",
             align: ts.align || 'center',
             vAlign: ts.vAlign || 'middle',
-            maxFont: Math.max(13, Math.min(28, Math.round(tBox.h * 0.34))),
+            maxFont: obterTamanhoFonteForma(s),
             minFont: 9
           });
         }
@@ -3297,6 +3441,23 @@
       let moveDidDrag = false;
       let pendingMapSlotHit = null;
 
+      // 🎯 Decide se o clique deve interagir com o objeto ou desenhar por cima dele
+      function podeInteragirComHit(hit) {
+        if (!hit || !hit.shape) return false;
+        const a = hit.action;
+        if (['delete_shape', 'duplicate', 'sprout', 'info_switch', 'info_color', 'info_eye', 'info_dup', 'info_bar', 'info_reveal'].includes(a)) {
+          return true;
+        }
+        if (['resize', 'resize_e', 'resize_s', 'resize_se', 'resize_p1', 'resize_p2'].includes(a)) {
+          return (currentTool === 'pan' || hit.shape === selectedShape);
+        }
+        if (currentTool === 'pan') return true;
+        if (currentTool === 'pen') return hit.shape.tool === 'text';
+        if (TODAS_FORMAS_GEO.includes(currentTool)) return false;
+        if (currentTool === 'text') return hit.shape.tool === 'text';
+        return false;
+      }
+
       canvas.addEventListener('pointerdown', (e) => {
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
         fecharPopoversFlutuantes();
@@ -3349,10 +3510,10 @@
           return;
         }
 
-        // 2. Arraste, Redimensionamento e Interação com Mapas, Figuras, Textos e Imagens
+        // 2. Arraste, Redimensionamento e Botões (sem roubar desenho do Lápis/Setas!)
         if (!editorOuModalAberto() && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
           const hit = encontrarElementoNoPonto(pt);
-          if (hit) {
+          if (hit && podeInteragirComHit(hit)) {
             if (hit.action === 'delete_shape') {
               excluirElementoDireto(hit.shape);
               return;
@@ -3522,18 +3683,19 @@
             points: [pt]
           };
         } else if (TODAS_FORMAS_GEO.includes(currentTool)) {
+          const espessuraForma = currentSize <= 3 ? 2 : (currentSize <= 7 ? 4 : 8);
           activeShape = {
             id: 'sh_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
             tool: currentTool,
             color: currentColor,
             fillColor: 'transparent',
-            size: Math.min(currentSize, 6),
+            size: espessuraForma,
             x1: pt.x,
             y1: pt.y,
             x2: pt.x,
             y2: pt.y,
             text: '',
-            textStyle: { bold: true, italic: false, fontFamily: "'Segoe UI', sans-serif", align: 'center', vAlign: 'middle' }
+            textStyle: { bold: true, italic: false, fontSize: 18, fontFamily: "'Segoe UI', sans-serif", align: 'center', vAlign: 'middle' }
           };
         }
         desenharQuadro();
@@ -3585,7 +3747,7 @@
 
         const pt = telaParaQuadro(e.clientX, e.clientY);
 
-        // 2. Redimensionamento livre (Mapas, Figuras Fechadas com Snap de Mesmo Tamanho, Pontas de Setas e Texto/Imagem)
+        // 2. Redimensionamento livre
         if (isPointerDown && resizingShape) {
           if (resizingShape.tool === 'infographic' && resizeStartPt) {
             const dx = pt.x - resizeStartPt.x;
@@ -3594,7 +3756,7 @@
               resizingShape.customW = Math.round(Math.max(240, Math.min(1450, resizeStartW + dx)));
             }
             if (resizeMode === 's' || resizeMode === 'se') {
-              resizingShape.customH = Math.round(Math.max(170, Math.min(1150, resizeStartH + dy)));
+              resizingShape.customH = Math.round(Math.max(150, Math.min(1150, resizeStartH + dy)));
             }
             aplicarGuiasTamanhoForma(resizingShape, resizeMode);
             desenharQuadro();
@@ -3688,7 +3850,7 @@
           return;
         }
 
-        // 6. Desenho ativo (Lápis, Marca-Texto e 16 Figuras com sinal inteligente de mesmo tamanho!)
+        // 6. Desenho ativo (Lápis, Marca-Texto e 16 Figuras)
         if (isPointerDown && activeShape) {
           lastFocusPoint = pt;
           if (activeShape.tool === 'highlighter' && activeShape.rectMode) {
@@ -3711,7 +3873,7 @@
           return;
         }
 
-        // 7. Hover sobre objetos, borracha e marcador
+        // 7. Hover sincronizado com podeInteragirComHit (cursor sempre fiel à ação!)
         if (!isPointerDown && !editorOuModalAberto() && e.target === canvas) {
           if (currentTool === 'eraser') {
             eraserHoverPt = pt;
@@ -3727,7 +3889,8 @@
             return;
           }
 
-          const hit = encontrarElementoNoPonto(pt);
+          const hitBruto = encontrarElementoNoPonto(pt);
+          const hit = (hitBruto && podeInteragirComHit(hitBruto)) ? hitBruto : null;
           const novoHover = hit ? hit.shape : null;
           const novoHandle = hit ? hit.action : null;
           let novoSlotHover = null;
@@ -3782,6 +3945,9 @@
           isPanningBoard = false;
           panStartScreenPt = null;
           atualizarCursorCanvas();
+          if (selectedShape && TODAS_FORMAS_GEO.includes(selectedShape.tool)) {
+            atualizarBarraFlutuanteForma();
+          }
           agendarSalvamentoNuvem(80);
           return;
         }
@@ -3840,7 +4006,6 @@
         if (isPointerDown && activeShape) {
           registrarHistoricoUndo();
           const novaForma = activeShape;
-          // Se o professor só deu 1 clique com uma figura geométrica, cria um tamanho inicial pronto para usar!
           if (FORMAS_FECHADAS.includes(novaForma.tool)) {
             if (Math.abs(novaForma.x2 - novaForma.x1) < 16 && Math.abs(novaForma.y2 - novaForma.y1) < 16) {
               novaForma.x2 = novaForma.x1 + 170;
@@ -3876,15 +4041,17 @@
         }
       });
 
-      // 🖱️ DUPLO CLIQUE: Edita Texto, Mapa Mental OU digita direto dentro de qualquer Figura Geométrica!
+      // 🖱️ DUPLO CLIQUE: Edita Texto, Mapa/Tabela OU digita direto dentro de qualquer Figura Geométrica!
       canvas.addEventListener('dblclick', (e) => {
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
         const pt = telaParaQuadro(e.clientX, e.clientY);
         const hit = encontrarElementoNoPonto(pt);
         if (!hit || !hit.shape) return;
         if (hit.shape.tool === 'text') {
+          esconderBarraFlutuanteForma();
           abrirEditorTextoNoPonto({ x: hit.shape.x, y: hit.shape.y }, e.clientX, e.clientY, hit.shape);
         } else if (hit.shape.tool === 'infographic') {
+          esconderBarraFlutuanteForma();
           const slotAlvo = encontrarSlotNoMapa(hit.shape, pt) || (hit.shape._editSlots && hit.shape._editSlots[0]);
           if (slotAlvo) abrirEditorInlineMapa(hit.shape, slotAlvo);
         } else if (TODAS_FORMAS_GEO.includes(hit.shape.tool)) {
@@ -3892,19 +4059,19 @@
         }
       });
 
-      // 🔍 ZOOM COM A RODA DO RATO
+      // 🔍 ZOOM COM A RODA DO RATO (bloqueado enquanto digita em qualquer editor!)
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
-        if (role === 'aluno' && isReadonly) return;
+        if ((role === 'aluno' && isReadonly) || editorOuModalAberto()) return;
         const fator = e.deltaY < 0 ? 1.12 : 0.89;
         aplicarZoomNoPonto(fator, e.clientX, e.clientY);
       }, { passive: false });
 
       function aplicarZoomNoPonto(fator, clientX = null, clientY = null) {
-                     validarCameraSegura();
-                     const rect = canvas.getBoundingClientRect();
-                     const cx = clientX !== null ? (clientX - rect.left) * (viewW / Math.max(1, rect.width)) : viewW / 2;
-                     const cy = clientY !== null ? (clientY - rect.top) * (viewH / Math.max(1, rect.height)) : viewH / 2;
+        validarCameraSegura();
+        const rect = canvas.getBoundingClientRect();
+        const cx = clientX !== null ? (clientX - rect.left) * (viewW / Math.max(1, rect.width)) : viewW / 2;
+        const cy = clientY !== null ? (clientY - rect.top) * (viewH / Math.max(1, rect.height)) : viewH / 2;
 
         const worldX = (cx - camera.x) / camera.zoom;
         const worldY = (cy - camera.y) / camera.zoom;
@@ -3916,6 +4083,7 @@
 
         atualizarVisorZoom();
         desenharQuadro();
+        if (shapeFloatingBar && shapeFloatingBar.style.display === 'flex') posicionarBarraFlutuanteForma();
         agendarSalvamentoNuvem(120);
       }
 
@@ -3923,6 +4091,7 @@
         camera = { x: 0, y: 0, zoom: 1 };
         atualizarVisorZoom();
         desenharQuadro();
+        if (shapeFloatingBar && shapeFloatingBar.style.display === 'flex') posicionarBarraFlutuanteForma();
         agendarSalvamentoNuvem(60);
       }
 
@@ -3961,8 +4130,9 @@
         }
         if (novaTool !== 'eraser') eraserHoverPt = null;
         if (novaTool !== 'highlighter') highlighterHoverSnap = null;
-        if (['eraser', 'laser', 'highlighter'].includes(novaTool)) {
+        if (['pen', 'text', 'eraser', 'laser', 'highlighter'].includes(novaTool)) {
           fecharEditorTextoForma(true);
+          selectedShape = null;
           esconderBarraFlutuanteForma();
         }
 
@@ -4060,7 +4230,7 @@
       });
 
       // =========================================================================
-      // 📐 MENUZINHO FLUTUANTE INTELIGENTE E EDITOR INTERNO DAS FIGURAS GEOMÉTRICAS
+      // 📐 MENUZINHO FLUTUANTE INTELIGENTE E AUTO-CRESCIMENTO DAS FIGURAS GEOMÉTRICAS
       // =========================================================================
       const shapeFloatingBar = document.getElementById('shape-floating-bar');
       const shapeInlineEditor = document.getElementById('shape-inline-editor');
@@ -4136,6 +4306,64 @@
         }
       }
 
+      // 🧠 AUTO-CRESCIMENTO INTELIGENTE: Expande a figura H ou V conforme o texto, sempre deixando tudo visível!
+      function sincronizarCaixaEditorTextoForma(shape, textoAtual) {
+        if (!activeShapeTextEdit || !shapeInlineEditor || !shapeInlineInput) return;
+        const ts = shape.textStyle || {};
+        const fSize = obterTamanhoFonteForma(shape);
+        const fontStr = `${ts.italic ? 'italic ' : ''}${ts.bold !== false ? '700 ' : '400 '}${fSize}px ${ts.fontFamily || "'Segoe UI', sans-serif"}`;
+
+        if (FORMAS_FECHADAS.includes(shape.tool)) {
+          const fat = obterFatoresInternosForma(shape.tool);
+          const baseInnerW = Math.max(40, activeShapeTextEdit.baseW * fat.wRatio - fat.padX);
+          const baseInnerH = Math.max(28, activeShapeTextEdit.baseH * fat.hRatio - fat.padY);
+          const maxAutoInnerW = Math.max(baseInnerW, 380);
+
+          ctx.save();
+          ctx.font = fontStr;
+          const paragrafos = String(textoAtual || '').replace(/\r/g, '').split('\n');
+          const maxLineW = Math.max(0, ...paragrafos.map(p => ctx.measureText(p || '').width));
+          const targetInnerW = maxLineW + 18 > baseInnerW
+            ? Math.min(maxAutoInnerW, Math.ceil(maxLineW + 22))
+            : baseInnerW;
+          const linhasWrapped = quebrarLinhas(ctx, textoAtual || '', Math.max(24, targetInnerW - 8));
+          ctx.restore();
+
+          const lineH = fSize * 1.28;
+          const targetInnerH = Math.max(baseInnerH, Math.ceil(linhasWrapped.length * lineH + 10));
+
+          const reqOuterW = Math.ceil((targetInnerW + fat.padX) / fat.wRatio);
+          const reqOuterH = Math.ceil((targetInnerH + fat.padY) / fat.hRatio);
+
+          const finalW = Math.min(1150, Math.max(activeShapeTextEdit.baseW, reqOuterW));
+          const finalH = Math.min(820, Math.max(activeShapeTextEdit.baseH, reqOuterH));
+
+          shape.x2 = shape.x1 + finalW;
+          shape.y2 = shape.y1 + finalH;
+        }
+
+        const tBox = obterCaixaTextoFigura(shape, textoAtual);
+        const fatorTela = obterFatorTelaPorMundo();
+        const posTela = quadroParaTela(tBox.x, tBox.y);
+        const wTela = Math.max(96, Math.round(tBox.w * fatorTela));
+        const hTela = Math.max(34, Math.round(tBox.h * fatorTela));
+        const fontTela = Math.max(11, Math.min(34, Math.round(fSize * fatorTela)));
+
+        shapeInlineEditor.style.left = Math.max(8, Math.min(window.innerWidth - wTela - 8, Math.round(posTela.x))) + 'px';
+        shapeInlineEditor.style.top = Math.max(8, Math.min(window.innerHeight - hTela - 8, Math.round(posTela.y))) + 'px';
+        shapeInlineEditor.style.width = wTela + 'px';
+        shapeInlineEditor.style.height = hTela + 'px';
+        shapeInlineInput.style.fontSize = fontTela + 'px';
+
+        // Ajusta altura interna da textarea para que o alinhamento vertical (Topo/Meio/Embaixo) apareça ao vivo!
+        shapeInlineInput.style.height = 'auto';
+        const scrollH = shapeInlineInput.scrollHeight || Math.ceil(fontTela * 1.3);
+        shapeInlineInput.style.height = Math.min(Math.max(24, hTela - 6), Math.max(Math.ceil(fontTela * 1.28), scrollH)) + 'px';
+
+        desenharQuadro();
+        posicionarBarraFlutuanteForma();
+      }
+
       function atualizarBarraFlutuanteForma() {
         if (!shapeFloatingBar) return;
         const alvo = activeShapeTextEdit?.shape || selectedShape;
@@ -4151,13 +4379,17 @@
         const btnOk = document.getElementById('sfb-text-ok');
         if (btnOk) btnOk.style.display = activeShapeTextEdit ? 'inline-flex' : 'none';
 
-        alvo.textStyle = alvo.textStyle || { bold: true, italic: false, fontFamily: "'Segoe UI', sans-serif", align: 'center', vAlign: 'middle' };
+        alvo.textStyle = alvo.textStyle || { bold: true, italic: false, fontSize: 18, fontFamily: "'Segoe UI', sans-serif", align: 'center', vAlign: 'middle' };
         const ts = alvo.textStyle;
 
         document.getElementById('sfb-bold')?.classList.toggle('active', ts.bold !== false);
         document.getElementById('sfb-italic')?.classList.toggle('active', !!ts.italic);
 
-        const corTextoAtual = ts.color || ((alvo.fillColor && alvo.fillColor !== 'transparent') ? (ehCorEscuraHex(alvo.fillColor) ? '#ffffff' : '#0f172a') : '#0f172a');
+        // Contraste automático respeitando também o Fundo Escuro / Lousa Verde!
+        const corTextoAtual = ts.color || ((alvo.fillColor && alvo.fillColor !== 'transparent')
+          ? (ehCorEscuraHex(alvo.fillColor) ? '#ffffff' : '#0f172a')
+          : obterCorTextoAutoFundo());
+
         const inpFill = document.getElementById('sfb-fill-input');
         const inpStroke = document.getElementById('sfb-stroke-input');
         const inpTColor = document.getElementById('sfb-tcolor-input');
@@ -4189,8 +4421,10 @@
           shapeInlineInput.style.textAlign = ts.align || 'center';
           if (shapeInlineWrap) {
             shapeInlineWrap.style.alignItems = ts.vAlign === 'top' ? 'flex-start' : (ts.vAlign === 'bottom' ? 'flex-end' : 'center');
-            shapeInlineWrap.style.background = corTextoAtual.toLowerCase() === '#ffffff' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.88)';
+            const fundoInputEscuro = corTextoAtual.toLowerCase() === '#ffffff' || corTextoAtual.toLowerCase() === '#f8fafc';
+            shapeInlineWrap.style.background = fundoInputEscuro ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.88)';
           }
+          sincronizarCaixaEditorTextoForma(alvo, shapeInlineInput.value);
         }
       }
 
@@ -4198,27 +4432,27 @@
         if (!shape || !TODAS_FORMAS_GEO.includes(shape.tool) || !shapeInlineEditor || !shapeInlineInput) return;
         if (activeShapeTextEdit) fecharEditorTextoForma(true);
 
+        const beforeSnapshot = clonarShapes(shapes);
+        if (FORMAS_FECHADAS.includes(shape.tool)) {
+          const nx1 = Math.min(shape.x1, shape.x2), ny1 = Math.min(shape.y1, shape.y2);
+          const nx2 = Math.max(shape.x1, shape.x2), ny2 = Math.max(shape.y1, shape.y2);
+          shape.x1 = nx1; shape.y1 = ny1; shape.x2 = nx2; shape.y2 = ny2;
+        }
+
+        const box = obterCaixaElemento(shape);
         selectedShape = shape;
-        activeShapeTextEdit = { shape };
+        activeShapeTextEdit = {
+          shape,
+          baseW: Math.round(box?.w || 170),
+          baseH: Math.round(box?.h || 90),
+          origRect: { x1: shape.x1, y1: shape.y1, x2: shape.x2, y2: shape.y2 },
+          beforeSnapshot
+        };
         hoveredShape = null;
 
-        const tBox = obterCaixaTextoFigura(shape);
-        const fatorTela = obterFatorTelaPorMundo();
-        const posTela = quadroParaTela(tBox.x, tBox.y);
-        const wTela = Math.max(92, Math.round(tBox.w * fatorTela));
-        const hTela = Math.max(32, Math.round(tBox.h * fatorTela));
-        const fontTela = Math.max(12, Math.min(28, Math.round(Math.max(13, tBox.h * 0.30) * fatorTela)));
-
-        shapeInlineEditor.style.left = Math.max(8, Math.min(window.innerWidth - wTela - 8, Math.round(posTela.x))) + 'px';
-        shapeInlineEditor.style.top = Math.max(8, Math.min(window.innerHeight - hTela - 8, Math.round(posTela.y))) + 'px';
-        shapeInlineEditor.style.width = wTela + 'px';
-        shapeInlineEditor.style.height = hTela + 'px';
         shapeInlineInput.value = shape.text || '';
-        shapeInlineInput.style.fontSize = fontTela + 'px';
-
         shapeInlineEditor.style.display = 'block';
         atualizarBarraFlutuanteForma();
-        desenharQuadro();
 
         setTimeout(() => {
           shapeInlineInput.focus();
@@ -4231,15 +4465,19 @@
           if (shapeInlineEditor) shapeInlineEditor.style.display = 'none';
           return;
         }
-        const { shape } = activeShapeTextEdit;
+        const { shape, origRect, beforeSnapshot } = activeShapeTextEdit;
         if (salvar && shape) {
-          const novoTxt = shapeInlineInput.value.trim();
-          if (novoTxt !== (shape.text || '')) {
-            registrarHistoricoUndo();
+          const novoTxt = shapeInlineInput.value.replace(/\s+$/g, '');
+          const mudouDim = origRect && (shape.x2 !== origRect.x2 || shape.y2 !== origRect.y2);
+          if (novoTxt !== (shape.text || '') || mudouDim) {
+            registrarHistoricoUndo(beforeSnapshot);
             shape.text = novoTxt;
             guardarEstadoNaTelaAtual();
             agendarSalvamentoNuvem(30);
           }
+        } else if (!salvar && shape && origRect) {
+          shape.x1 = origRect.x1; shape.y1 = origRect.y1;
+          shape.x2 = origRect.x2; shape.y2 = origRect.y2;
         }
         activeShapeTextEdit = null;
         if (shapeInlineEditor) shapeInlineEditor.style.display = 'none';
@@ -4275,7 +4513,7 @@
         const alvo = activeShapeTextEdit?.shape || selectedShape;
         if (!alvo || !TODAS_FORMAS_GEO.includes(alvo.tool)) return;
         registrarHistoricoUndo();
-        alvo.textStyle = alvo.textStyle || { bold: true, italic: false, fontFamily: "'Segoe UI', sans-serif", align: 'center', vAlign: 'middle' };
+        alvo.textStyle = alvo.textStyle || { bold: true, italic: false, fontSize: 18, fontFamily: "'Segoe UI', sans-serif", align: 'center', vAlign: 'middle' };
         fn(alvo, alvo.textStyle);
         guardarEstadoNaTelaAtual();
         atualizarBarraFlutuanteForma();
@@ -4283,20 +4521,21 @@
         agendarSalvamentoNuvem(30);
       }
 
-      // Eventos dos botões da barrinha flutuante da figura
       document.querySelectorAll('[data-sfb-fill]').forEach(dot => {
         dot.addEventListener('mousedown', (e) => e.preventDefault());
         dot.onclick = () => alterarEstiloFormaAtiva((s, ts) => {
           s.fillColor = dot.dataset.sfbFill;
-          if (!ts.color || ['#0f172a', '#ffffff'].includes(ts.color.toLowerCase())) {
-            ts.color = ehCorEscuraHex(s.fillColor) ? '#ffffff' : '#0f172a';
+          if (!ts.color || ['#0f172a', '#ffffff', '#f8fafc'].includes(ts.color.toLowerCase())) {
+            ts.color = s.fillColor === 'transparent'
+              ? obterCorTextoAutoFundo()
+              : (ehCorEscuraHex(s.fillColor) ? '#ffffff' : '#0f172a');
           }
         });
       });
       document.getElementById('sfb-fill-input')?.addEventListener('input', (e) => {
         alterarEstiloFormaAtiva((s, ts) => {
           s.fillColor = e.target.value;
-          if (!ts.color || ['#0f172a', '#ffffff'].includes(ts.color.toLowerCase())) {
+          if (!ts.color || ['#0f172a', '#ffffff', '#f8fafc'].includes(ts.color.toLowerCase())) {
             ts.color = ehCorEscuraHex(s.fillColor) ? '#ffffff' : '#0f172a';
           }
         });
@@ -4334,6 +4573,7 @@
       });
       document.getElementById('sfb-font-select')?.addEventListener('change', (e) => {
         alterarEstiloFormaAtiva((_, ts) => { ts.fontFamily = e.target.value; });
+        if (activeShapeTextEdit) shapeInlineInput?.focus();
       });
       document.querySelectorAll('[data-sfb-align]').forEach(bt => {
         bt.addEventListener('mousedown', (e) => e.preventDefault());
@@ -4357,8 +4597,14 @@
         }
       };
 
+      // ✨ Auto-crescimento ao vivo enquanto digita + Enter quebra linha (Ctrl+Enter conclui!)
+      shapeInlineInput?.addEventListener('input', () => {
+        if (activeShapeTextEdit && activeShapeTextEdit.shape) {
+          sincronizarCaixaEditorTextoForma(activeShapeTextEdit.shape, shapeInlineInput.value);
+        }
+      });
       shapeInlineInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
           e.preventDefault();
           fecharEditorTextoForma(true);
         } else if (e.key === 'Escape') {
@@ -5075,6 +5321,19 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
                 { front: 'Would you mind...', back: '...opening the door?' }
               ]
             }
+          },
+          mm_tabela: {
+            title: 'Tabela',
+            customW: 560,
+            customH: 240,
+            infoData: {
+              headers: ['Coluna 1', 'Coluna 2', 'Coluna 3'],
+              rows: [
+                ['', '', ''],
+                ['', '', ''],
+                ['', '', '']
+              ]
+            }
           }
         };
 
@@ -5470,6 +5729,23 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           d.cards = Array.isArray(d.cards) ? d.cards : [];
           d.cards.push({ front: 'Nova pergunta?', back: 'Resposta...' });
           novaChave = `card_front_${d.cards.length - 1}`;
+        } else if (payload.kind === 'table_add_col') {
+          d.headers = Array.isArray(d.headers) ? d.headers : ['Coluna 1'];
+          d.rows = Array.isArray(d.rows) ? d.rows : [['']];
+          if (d.headers.length < 10) {
+            d.headers.push(`Coluna ${d.headers.length + 1}`);
+            d.rows.forEach(r => r.push(''));
+            const minW = Math.min(1150, d.headers.length * 140 + 24);
+            if (!shape.customW || shape.customW < minW) shape.customW = minW;
+            novaChave = `tbl_h_${d.headers.length - 1}`;
+          }
+        } else if (payload.kind === 'table_add_row') {
+          d.headers = Array.isArray(d.headers) ? d.headers : ['Coluna 1', 'Coluna 2', 'Coluna 3'];
+          d.rows = Array.isArray(d.rows) ? d.rows : [];
+          d.rows.push(Array(d.headers.length).fill(''));
+          const minH = Math.min(880, (d.rows.length + 1) * 48 + 24);
+          if (!shape.customH || shape.customH < minH) shape.customH = minH;
+          novaChave = `tbl_c_${d.rows.length - 1}_0`;
         }
 
         guardarEstadoNaTelaAtual();
@@ -5732,6 +6008,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       document.querySelectorAll('.mindmap-option-btn').forEach(btn => {
         btn.onclick = () => inserirMapaDiretoNaLousa(btn.dataset.mapType);
       });
+      document.getElementById('btn-insert-table')?.addEventListener('click', () => inserirMapaDiretoNaLousa('mm_tabela'));
+      document.getElementById('qd-btn-table')?.addEventListener('click', () => inserirMapaDiretoNaLousa('mm_tabela'));
 
       // =========================================================================
       // 🖥️ NAVEGAÇÃO ENTRE TELAS, ZOOM, HISTÓRICO, LIMPAR E ATALHOS
@@ -5855,9 +6133,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
       function executarUndo() {
         if (undoStack.length === 0) return;
+        fecharEditorTextoForma(false);
+        esconderBarraFlutuanteForma();
         redoStack.push(clonarShapes(shapes));
         shapes = undoStack.pop();
         hoveredShape = null;
+        selectedShape = null;
         guardarEstadoNaTelaAtual();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
@@ -5866,16 +6147,19 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
       function executarRedo() {
         if (redoStack.length === 0) return;
+        fecharEditorTextoForma(false);
+        esconderBarraFlutuanteForma();
         undoStack.push(clonarShapes(shapes));
         shapes = redoStack.pop();
         hoveredShape = null;
+        selectedShape = null;
         guardarEstadoNaTelaAtual();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
       }
 
-    function executarLimparTela() {
+      function executarLimparTela() {
         if (shapes.length === 0) return;
         abrirConfirmacaoBonita({
           icone: '🧹',
@@ -5883,9 +6167,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           mensagem: 'Todos os desenhos, textos e mapas desta tela serão apagados. Você ainda poderá usar Ctrl+Z se mudar de ideia.',
           textoConfirmar: 'Sim, limpar',
           onConfirm: () => {
+            fecharEditorTextoForma(false);
+            esconderBarraFlutuanteForma();
             registrarHistoricoUndo();
             shapes = [];
             hoveredShape = null;
+            selectedShape = null;
             guardarEstadoNaTelaAtual();
             atualizarBarraNumeracaoTelas();
             desenharQuadro();
@@ -5906,23 +6193,29 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       document.getElementById('qd-clear').onclick = executarLimparTela;
 
       function renderizarTelaParaDataUrl(sc, idxTela) {
+        const expW = Math.max(1280, viewW);
+        const expH = Math.max(720, viewH);
         const off = document.createElement('canvas');
-        off.width = 1280;
-        off.height = 720;
+        off.width = expW;
+        off.height = expH;
         const offCtx = off.getContext('2d');
 
         const bgOrig = currentBg;
         const camOrig = { ...camera };
         const idxOrig = activeScreenIndex;
+        const selOrig = selectedShape;
+        const hovOrig = hoveredShape;
         try {
+          selectedShape = null;
+          hoveredShape = null;
           currentBg = sc.bgType || 'bg-grade';
           camera = (sc.cam && Number.isFinite(sc.cam.zoom)) ? { ...sc.cam } : { x: 0, y: 0, zoom: 1 };
           activeScreenIndex = idxTela;
-          desenharFundoCanvas(offCtx, 1280, 720);
+          desenharFundoCanvas(offCtx, expW, expH);
 
           const offInk = document.createElement('canvas');
-          offInk.width = 1280;
-          offInk.height = 720;
+          offInk.width = expW;
+          offInk.height = expH;
           const offInkCtx = offInk.getContext('2d');
           offInkCtx.save();
           offInkCtx.translate(camera.x, camera.y);
@@ -5931,6 +6224,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           offInkCtx.restore();
           offCtx.drawImage(offInk, 0, 0);
         } finally {
+          selectedShape = selOrig;
+          hoveredShape = hovOrig;
           currentBg = bgOrig;
           camera = camOrig;
           activeScreenIndex = idxOrig;
@@ -5939,15 +6234,18 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       }
 
       document.getElementById('btn-download').onclick = () => {
+        confirmarEditoresAbertosAntesDeSalvar();
+        guardarEstadoNaTelaAtual();
         const link = document.createElement('a');
         link.download = `Lousa_Tela_${activeScreenIndex + 1}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.href = renderizarTelaParaDataUrl(screens[activeScreenIndex], activeScreenIndex);
         link.click();
       };
 
       const btnPdfEl = document.getElementById('btn-download-pdf');
       if (btnPdfEl) {
         btnPdfEl.onclick = () => {
+          confirmarEditoresAbertosAntesDeSalvar();
           guardarEstadoNaTelaAtual();
           const imagens = screens.map((sc, idx) => renderizarTelaParaDataUrl(sc, idx));
           const win = window.open('', '_blank');
@@ -6087,9 +6385,9 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               onConfirm: () => {
                 registrarHistoricoUndo();
                 shapes = shapes.filter(s => s !== alvoApagar);
-                if (hoveredShape === alvoApagar) hoveredShape = null;
-                if (selectedShape === alvoApagar) selectedShape = null;
-                hoveredMapSlot = null;
+                                           if (hoveredShape === alvoApagar) hoveredShape = null;
+                                           if (selectedShape === alvoApagar) { selectedShape = null; esconderBarraFlutuanteForma(); }
+                                           hoveredMapSlot = null;
                 guardarEstadoNaTelaAtual();
                 atualizarBarraNumeracaoTelas();
                 desenharQuadro();
