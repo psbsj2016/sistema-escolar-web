@@ -1427,6 +1427,172 @@
       font-size: 13px; font-weight: 600; color: #334155;
     }
 
+    /* ==========================================================================
+       GRUPO 4: PROGRESSO POR SEQUÊNCIA, CONTINUAR ASSISTINDO, TIMESTAMPS E CADERNO
+       ========================================================================== */
+    .playlist-progress-card {
+      background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%);
+      border: 1px solid #bfdbfe; border-radius: 14px;
+      padding: 13px 16px; margin-bottom: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .playlist-progress-bar-bg {
+      width: 100%; height: 9px; background: #dbeafe; border-radius: 999px; overflow: hidden;
+    }
+    .playlist-progress-bar-fill {
+      height: 100%; background: linear-gradient(90deg, #1d7dfa 0%, #10b981 100%);
+      border-radius: 999px; transition: width 0.35s ease;
+    }
+
+    .continue-watching-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 14px 16px; margin-bottom: 18px;
+    }
+    .continue-watching-strip {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .continue-card {
+      min-width: 245px; max-width: 265px; flex-shrink: 0;
+      background: #ffffff; border: 1px solid #dbeafe; border-radius: 13px;
+      padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04); transition: 0.18s;
+    }
+    .continue-card:hover { border-color: #3b82f6; transform: translateY(-2px); }
+
+    .ts-jump-btn {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd;
+      border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      cursor: pointer; vertical-align: baseline; transition: 0.15s;
+    }
+    .ts-jump-btn:hover { background: #1d7dfa; color: #ffffff; border-color: #1d7dfa; }
+
+    .video-notes-card {
+      background: #fffdf5; border: 1px solid #fde68a; border-left: 5px solid #f59e0b;
+      border-radius: 18px; padding: 16px 20px; margin-top: 14px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+    .video-notes-textarea {
+      width: 100%; min-height: 92px; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid #fcd34d; background: #ffffff; color: #0f172a;
+      font-size: 13.5px; line-height: 1.5; font-family: inherit; outline: none;
+      resize: vertical;
+    }
+    .video-notes-textarea:focus { border-color: #d97706; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+
+    /* ==========================================================================
+       GRUPOS 1, 2, 3 + JANELA FLUTUANTE COM CHAT E MINIATURAS RESPONSIVAS
+       ========================================================================== */
+    .chat-btn-wrap { position: relative; display: inline-flex; }
+    #chat-unread-badge {
+      display: none; position: absolute; top: -4px; right: -4px;
+      min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
+      background: #ef4444; color: #ffffff; font-size: 10.5px; font-weight: 900;
+      border: 2px solid #0b1222; align-items: center; justify-content: center;
+      pointer-events: none; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.55);
+    }
+    #chat-unread-badge.has-unread { display: inline-flex; }
+
+    #live-chat-pinned-bar {
+      display: none; padding: 8px 12px; background: rgba(30, 58, 138, 0.48);
+      border-bottom: 1px solid #3b82f6; align-items: flex-start; gap: 8px; flex-shrink: 0;
+    }
+    #live-chat-pinned-bar.open { display: flex; }
+
+    #live-chat-reply-preview {
+      display: none; padding: 7px 10px; background: #111c33;
+      border-top: 1px solid #334155; border-left: 3px solid #38bdf8;
+      align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    #live-chat-reply-preview.open { display: flex; }
+
+    .chat-reply-quote {
+      background: rgba(15, 23, 42, 0.72); border-left: 3px solid #38bdf8;
+      border-radius: 6px; padding: 4px 8px; margin-bottom: 5px;
+      font-size: 11px; color: #cbd5e1;
+    }
+    .chat-link-auto { color: #60a5fa; text-decoration: underline; word-break: break-all; }
+    .chat-msg-actions { display: inline-flex; align-items: center; gap: 3px; }
+    .chat-msg-act-btn {
+      background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1; border-radius: 6px; padding: 1px 5px; font-size: 11px;
+      cursor: pointer; line-height: 1.3; transition: 0.14s;
+    }
+    .chat-msg-act-btn:hover { background: #2563eb; color: #fff; border-color: #60a5fa; }
+    .chat-react-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .chat-react-pill {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid #475569; color: #f8fafc;
+      border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+    }
+    .chat-react-pill.mine { border-color: #38bdf8; background: rgba(37, 99, 235, 0.32); }
+
+    /* Botão rápido de virar câmara (Frontal ↔ Traseira) no palco */
+    #btn-flip-cam-quick {
+      display: none; position: absolute; top: 12px; right: 12px; z-index: 22;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.4); color: #ffffff;
+      font-size: 17px; cursor: pointer; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45); transition: 0.18s;
+    }
+    #btn-flip-cam-quick.visible { display: inline-flex; }
+    #btn-flip-cam-quick:hover { background: #2563eb; border-color: #60a5fa; }
+
+    /* Cronômetro visual de atividade na tela */
+    #live-timer-overlay {
+      display: none; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 36; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(10px);
+      border: 1.5px solid #38bdf8; border-radius: 999px; padding: 6px 14px;
+      color: #ffffff; align-items: center; gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); white-space: nowrap;
+    }
+    #live-timer-overlay.open { display: inline-flex; }
+    #live-timer-overlay.ending { border-color: #f43f5e; background: rgba(136, 19, 55, 0.94); animation: pulseRed 1s infinite; }
+
+    /* Faixa flutuante de destaque / vocabulário rápido */
+    #live-spotlight-banner {
+      display: none; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+      z-index: 34; width: min(640px, calc(100% - 28px));
+      background: rgba(6, 22, 58, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.55); border-left: 5px solid #38bdf8;
+      border-radius: 14px; padding: 10px 14px; color: #ffffff;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); align-items: center; gap: 12px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    #live-spotlight-banner.open { display: flex; }
+
+    /* Indicador discreto de qualidade de rede (🟢 / 🟡 / 🔴) */
+    .net-quality-dot {
+      display: none; position: absolute; top: 5px; left: 6px; z-index: 5;
+      font-size: 9px; line-height: 1; background: rgba(15, 23, 42, 0.78);
+      padding: 2px 4px; border-radius: 99px; pointer-events: none;
+    }
+    .net-quality-dot.visible { display: inline-flex; align-items: center; }
+
+    /* Fallback PiP Interno: exibe botão do Chat + miniaturas responsivas dos alunos abaixo da projeção */
+    body.modo-pip-interno #webrtc-video-grid {
+      display: flex !important;
+      height: clamp(46px, 24%, 94px) !important;
+      min-height: 46px !important;
+      padding: 4px 6px !important;
+      gap: 5px !important;
+      background: #050811 !important;
+      border-top: 1px solid #1e293b !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      scrollbar-width: none;
+    }
+    body.modo-pip-interno #webrtc-video-grid:empty { display: none !important; }
+    body.modo-pip-interno #webrtc-video-grid .participant-tile {
+      height: 100% !important; width: auto !important;
+      aspect-ratio: 16 / 10 !important; min-width: 64px !important;
+      border-radius: 8px !important;
+    }
+    body.modo-pip-interno #btn-toggle-minichat { display: inline-flex !important; }
+
     #vc-toast {
       position: fixed; bottom: 24px; right: 24px; background: #10b981; color: #fff;
       padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 13px;
@@ -1563,6 +1729,23 @@
             </div>
           </div>
 
+          <!-- 📓 CADERNO DE ANOTAÇÕES PRIVADO DA AULA (VISÍVEL SÓ PARA O PRÓPRIO ALUNO) -->
+          <div class="video-notes-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:17px;">📓</span>
+                <strong style="font-size:14.5px; color:#0f172a;">Meu Caderno de Anotações</strong>
+                <span style="font-size:11px; font-weight:700; background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px;">🔒 Privado</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span id="status-caderno-aula" style="font-size:11.5px; color:#64748b; font-weight:600;">Salvo automaticamente</span>
+                <button type="button" class="vc-btn" style="padding:5px 10px; font-size:11.5px; background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="inserirTempoAtualNoCaderno()" title="Inserir o minuto atual do vídeo">⏱️ Marcar minuto</button>
+                <button type="button" class="vc-btn" style="padding:5px 10px; font-size:11.5px;" onclick="copiarAnotacoesCadernoAtual()" title="Copiar minhas anotações">📋 Copiar</button>
+              </div>
+            </div>
+            <textarea id="input-caderno-aula" class="video-notes-textarea" placeholder="Anote palavras novas, resumos ou trechos importantes desta aula (só você vê este caderno)..." oninput="aoDigitarCadernoPrivado(this.value)"></textarea>
+          </div>
+
           <!-- CARTÃO 2: DÚVIDAS E COMENTÁRIOS (SEÇÃO INDEPENDENTE) -->
           <div class="video-comments-card">
             <h4 style="margin: 0 0 12px 0; font-size: 15px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
@@ -1635,6 +1818,8 @@
           </div>
         </div>
 
+        <div id="continuar-assistindo-wrap" style="display: none;"></div>
+        <div id="playlist-progress-banner" style="display: none;"></div>
         <div id="catalogo-grid" class="videos-grid"></div>
       </div>
     </section>
@@ -1951,6 +2136,75 @@
     </div>
   </div>
 
+  <!-- ⏱️ MODAL CRONÔMETRO DE ATIVIDADE NA LIVE (PROFESSOR) -->
+  <div class="vc-modal" id="modal-timer-live" style="z-index: 2147483647;">
+    <div class="vc-modal-card" style="max-width: 410px; background: #0f172a; color: #fff; border-color: #334155;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:17px; color:#fff;">⏱️ Cronômetro de Atividade</h3>
+        <button type="button" class="vc-btn" style="background:#1e293b; color:#fff; border-color:#334155;" onclick="fecharModalTimerLive()">✕</button>
+      </div>
+      <label class="vc-label" style="color:#cbd5e1; margin-top:0;">Nome da Atividade</label>
+      <input type="text" id="timer-input-titulo" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" value="Prática Cronometrada" placeholder="Ex: Leitura, Conversação, Exercício...">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
+        <button type="button" class="vc-btn" style="padding:6px 11px; font-size:12px; background:#1e293b; color:#93c5fd; border-color:#334155;" onclick="definirPresetTimerLive(1)">1 min</button>
+        <button type="button" class="vc-btn" style="padding:6px 11px; font-size:12px; background:#1e293b; color:#93c5fd; border-color:#334155;" onclick="definirPresetTimerLive(2)">2 min</button>
+        <button type="button" class="vc-btn" style="padding:6px 11px; font-size:12px; background:#1e293b; color:#93c5fd; border-color:#334155;" onclick="definirPresetTimerLive(5)">5 min</button>
+        <button type="button" class="vc-btn" style="padding:6px 11px; font-size:12px; background:#1e293b; color:#93c5fd; border-color:#334155;" onclick="definirPresetTimerLive(10)">10 min</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
+        <div>
+          <label class="vc-label" style="color:#cbd5e1;">Minutos</label>
+          <input type="number" id="timer-input-min" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" min="0" max="120" value="2">
+        </div>
+        <div>
+          <label class="vc-label" style="color:#cbd5e1;">Segundos</label>
+          <input type="number" id="timer-input-seg" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" min="0" max="59" value="0">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="vc-btn" style="background:#1e293b; color:#cbd5e1; border-color:#334155;" onclick="fecharModalTimerLive()">Cancelar</button>
+        <button type="button" class="vc-btn primary" onclick="iniciarCronometroAtividadeLive()">▶ Iniciar na Tela</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🏷️ MODAL FAIXA DE DESTAQUE / VOCABULÁRIO RÁPIDO (PROFESSOR) -->
+  <div class="vc-modal" id="modal-faixa-live" style="z-index: 2147483647;">
+    <div class="vc-modal-card" style="max-width: 440px; background: #0f172a; color: #fff; border-color: #334155;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:17px; color:#fff;">🏷️ Faixa de Destaque / Vocabulário</h3>
+        <button type="button" class="vc-btn" style="background:#1e293b; color:#fff; border-color:#334155;" onclick="fecharModalFaixaLive()">✕</button>
+      </div>
+      <label class="vc-label" style="color:#cbd5e1; margin-top:0;">Palavra, Frase ou Correção *</label>
+      <input type="text" id="faixa-input-texto" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" placeholder="Ex: Could you repeat that, please?">
+      <label class="vc-label" style="color:#cbd5e1;">Tradução / Pronúncia / Nota (Opcional)</label>
+      <input type="text" id="faixa-input-sub" class="vc-input" style="background:#1e293b; color:#fff; border-color:#334155;" placeholder="Ex: Você poderia repetir isso, por favor?">
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="vc-btn danger-soft" onclick="removerFaixaDestaqueLive(); fecharModalFaixaLive();">Remover</button>
+        <button type="button" class="vc-btn primary" onclick="publicarFaixaDestaqueLive()">✨ Exibir na Tela</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📋 MODAL RESUMO PÓS-LIVE AO ENCERRAR (PROFESSOR) -->
+  <div class="vc-modal" id="modal-resumo-pos-live" style="z-index: 2147483647;">
+    <div class="vc-modal-card" style="max-width: 520px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0; font-size:18px; color:#0f172a;">✅ Resumo da Aula Encerrada</h3>
+          <div id="resumo-live-subtitulo" style="font-size:12px; color:#64748b; margin-top:2px;"></div>
+        </div>
+        <button type="button" class="vc-btn" onclick="document.getElementById('modal-resumo-pos-live').style.display='none'">✕</button>
+      </div>
+      <div id="resumo-live-metricas" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;"></div>
+      <div id="resumo-live-presenca" style="display:flex; flex-direction:column; gap:7px; max-height:36vh; overflow-y:auto; margin-bottom:16px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="vc-btn" onclick="baixarChatResumoPosLive()">💾 Baixar Chat (.txt)</button>
+        <button type="button" class="vc-btn primary" onclick="copiarChamadaResumoPosLive()">📋 Copiar Chamada</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 🔍 VISUALIZADOR AMPLIADO DE PRINTS DO CHAT AO VIVO -->
   <div id="live-chat-img-lightbox" onclick="fecharZoomImagemChatLive()">
     <button type="button" onclick="event.stopPropagation(); fecharZoomImagemChatLive();" style="position:absolute; top:16px; right:16px; width:40px; height:40px; border-radius:50%; background:rgba(30,41,59,0.9); border:1px solid #475569; color:#fff; font-size:18px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">✕</button>
@@ -2109,7 +2363,24 @@
         gain.connect(ctx.destination);
 
         const agora = ctx.currentTime;
-        if (tipo === 'mao') {
+        if (tipo === 'portaria') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(659.25, agora);
+          osc.frequency.setValueAtTime(783.99, agora + 0.12);
+          gain.gain.setValueAtTime(0.14, agora);
+          gain.gain.exponentialRampToValueAtTime(0.001, agora + 0.42);
+          osc.start(agora);
+          osc.stop(agora + 0.42);
+        } else if (tipo === 'timer') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, agora);
+          osc.frequency.setValueAtTime(659.25, agora + 0.15);
+          osc.frequency.setValueAtTime(880, agora + 0.3);
+          gain.gain.setValueAtTime(0.2, agora);
+          gain.gain.exponentialRampToValueAtTime(0.001, agora + 0.55);
+          osc.start(agora);
+          osc.stop(agora + 0.55);
+        } else if (tipo === 'mao') {
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(523.25, agora);
           osc.frequency.setValueAtTime(659.25, agora + 0.09);
@@ -2818,7 +3089,16 @@
       dl.innerHTML = catalogoSequencias.map(s => `<option value="${esc(s.assunto)}">`).join('');
     }
 
-    // 2. RENDERIZAR BARRA DE ASSUNTOS E GRELHA
+    // 2. RENDERIZAR BARRA DE ASSUNTOS, PROGRESSO DA SEQUÊNCIA E "CONTINUAR ASSISTINDO"
+    function calcularProgressoListaVideos(lista) {
+      const total = Array.isArray(lista) ? lista.length : 0;
+      const concluidas = total > 0
+        ? lista.filter(v => Array.isArray(v.concluidosPor) && v.concluidosPor.includes(USER_ID)).length
+        : 0;
+      const pct = total > 0 ? Math.round((concluidas / total) * 100) : 0;
+      return { total, concluidas, pct };
+    }
+
     function renderizarBarraAssuntos() {
       const bar = document.getElementById('bar-assuntos');
       const btnCopySeq = document.getElementById('btn-copy-active-subject');
@@ -2831,15 +3111,101 @@
 
       catalogoSequencias.forEach(seq => {
         const ativo = assuntoFiltroAtual === seq.slug ? 'active' : '';
+        const st = calcularProgressoListaVideos(seq.videos);
+        const seloPct = st.concluidas > 0 ? ` • ${st.pct}%` : '';
         html += `
           <button type="button" class="vc-subject-pill ${ativo}" onclick="filtrarPorAssunto('${esc(seq.slug)}')">
-            🎓 ${esc(seq.assunto)} <span style="opacity:0.75;">(${seq.totalVideos})</span>
+            🎓 ${esc(seq.assunto)} <span style="opacity:0.8;">(${seq.totalVideos}${seloPct})</span>
           </button>
         `;
       });
 
       bar.innerHTML = html;
       btnCopySeq.style.display = assuntoFiltroAtual !== 'TODOS' ? 'inline-flex' : 'none';
+      renderizarProgressoPlaylistEContinuar();
+    }
+
+    function renderizarProgressoPlaylistEContinuar() {
+      const wrapCont = document.getElementById('continuar-assistindo-wrap');
+      const wrapProg = document.getElementById('playlist-progress-banner');
+      const permitidos = catalogoVideos.filter(v => itemPermitidoParaMinhaTurma(v));
+
+      // 1️⃣ Faixa "Continuar Assistindo" (aulas em andamento não concluídas)
+      if (wrapCont) {
+        const termo = (document.getElementById('input-search')?.value || '').trim();
+        const emAndamento = permitidos
+          .filter(v => {
+            const concluido = Array.isArray(v.concluidosPor) && v.concluidosPor.includes(USER_ID);
+            if (concluido) return false;
+            const p = obterProgressoVideo(v);
+            return p.seg >= 5;
+          })
+          .map(v => ({ video: v, prog: obterProgressoVideo(v) }))
+          .slice(0, 6);
+
+        if (emAndamento.length > 0 && !termo && assuntoFiltroAtual === 'TODOS') {
+          wrapCont.style.display = 'block';
+          wrapCont.innerHTML = `
+            <div class="continue-watching-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="font-size:14px; color:#0f172a; display:flex; align-items:center; gap:7px;">⏩ Continuar Assistindo</strong>
+                <span style="font-size:11.5px; color:#64748b; font-weight:700;">${emAndamento.length} aula(s) em andamento</span>
+              </div>
+              <div class="continue-watching-strip">
+                ${emAndamento.map(({ video: v, prog }) => {
+                  const pct = prog.duracao > 0 ? Math.min(99, Math.round((prog.seg / prog.duracao) * 100)) : 20;
+                  return `
+                    <div class="continue-card" onclick="reproduzirVideo('${esc(v.id)}')">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <span class="subject-tag-chip" style="font-size:10.5px; padding:2px 9px;">${esc(v.assunto)}</span>
+                        <span style="font-size:11px; color:#1d7dfa; font-weight:800;">▶ ${formatarDuracao(prog.seg)}</span>
+                      </div>
+                      <div style="font-size:13.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(v.titulo)}</div>
+                      <div class="playlist-progress-bar-bg" style="height:5px;">
+                        <div class="playlist-progress-bar-fill" style="width:${pct}%;"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          wrapCont.style.display = 'none';
+          wrapCont.innerHTML = '';
+        }
+      }
+
+      // 2️⃣ Barra de Progresso por Sequência (ou Progresso Geral no Catálogo)
+      if (wrapProg) {
+        const listaRef = assuntoFiltroAtual === 'TODOS'
+          ? permitidos
+          : permitidos.filter(v => v.assuntoSlug === assuntoFiltroAtual);
+        const st = calcularProgressoListaVideos(listaRef);
+        if (st.total > 0) {
+          const seqAtiva = catalogoSequencias.find(s => s.slug === assuntoFiltroAtual);
+          const tituloProg = assuntoFiltroAtual === 'TODOS'
+            ? 'Seu Progresso Geral nas Videoaulas'
+            : `Progresso da Sequência: ${seqAtiva ? seqAtiva.assunto : 'Assunto'}`;
+          wrapProg.style.display = 'block';
+          wrapProg.innerHTML = `
+            <div class="playlist-progress-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <strong style="font-size:13.5px; color:#0f172a;">📈 ${esc(tituloProg)}</strong>
+                <span style="font-size:12.5px; font-weight:800; color:${st.pct === 100 ? '#059669' : '#1d4ed8'};">
+                  ${st.concluidas} de ${st.total} aula(s) concluída(s) • ${st.pct}%
+                </span>
+              </div>
+              <div class="playlist-progress-bar-bg">
+                <div class="playlist-progress-bar-fill" style="width:${st.pct}%;"></div>
+              </div>
+            </div>
+          `;
+        } else {
+          wrapProg.style.display = 'none';
+          wrapProg.innerHTML = '';
+        }
+      }
     }
 
     function filtrarPorAssunto(slug) {
@@ -2971,6 +3337,107 @@
       });
     }
 
+    // ⏱️ TIMESTAMPS CLICÁVEIS (EX: 03:45 OU 1:12:30 PULA DIRETO NO PLAYER!)
+    function formatarTextoComTimestamps(textoBruto) {
+      const seguro = esc(textoBruto || '');
+      return seguro.replace(/(^|[\s(\[])((?:\d{1,2}:)?\d{1,2}:\d{2})(?=$|[\s.,!?;:)\]])/g, (match, pref, tempo) => {
+        const partes = tempo.split(':').map(n => parseInt(n, 10));
+        let seg = 0;
+        if (partes.length === 3) seg = (partes[0] * 3600) + (partes[1] * 60) + partes[2];
+        else if (partes.length === 2) seg = (partes[0] * 60) + partes[1];
+        if (isNaN(seg)) return match;
+        return `${pref}<button type="button" class="ts-jump-btn" onclick="pularParaTimestampVideo(${seg})" title="Ir para ${tempo}">⏱️ ${tempo}</button>`;
+      });
+    }
+
+    function pularParaTimestampVideo(segundos) {
+      const seg = Math.max(0, Math.floor(Number(segundos) || 0));
+      const vidEl = document.getElementById('active-html5-video');
+      if (vidEl) {
+        vidEl.currentTime = seg;
+        vidEl.play().catch(() => {});
+        mostrarToast(`⏩ Pulando para ${formatarDuracao(seg)}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      // Suporte também para aulas incorporadas do YouTube
+      const iframeYt = document.querySelector('#player-stage iframe');
+      if (iframeYt && iframeYt.src && iframeYt.src.includes('youtube.com/embed/')) {
+        try {
+          const u = new URL(iframeYt.src);
+          u.searchParams.set('start', String(seg));
+          u.searchParams.set('autoplay', '1');
+          iframeYt.src = u.toString();
+          mostrarToast(`⏩ Pulando para ${formatarDuracao(seg)}`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {}
+      }
+    }
+
+    // 📓 CADERNO DE ANOTAÇÕES PRIVADO POR AULA (LOCAL + NUVEM)
+    let timerSalvarCaderno = null;
+    function obterMapaCadernoLocal() {
+      try { return JSON.parse(localStorage.getItem(`ws_vid_notes_${USER_ID || 'anon'}`) || '{}'); }
+      catch (e) { return {}; }
+    }
+
+    function carregarCadernoPrivadoVideo(video) {
+      const area = document.getElementById('input-caderno-aula');
+      const status = document.getElementById('status-caderno-aula');
+      if (!area || !video) return;
+      const localMap = obterMapaCadernoLocal();
+      const textoLocal = localMap[video.id];
+      const textoFinal = (video.minhaAnotacao !== undefined && video.minhaAnotacao !== '')
+        ? video.minhaAnotacao
+        : (textoLocal || '');
+      area.value = textoFinal;
+      if (status) status.textContent = textoFinal ? '✅ Salvo na nuvem' : 'Salvo automaticamente';
+    }
+
+    function aoDigitarCadernoPrivado(valor) {
+      if (!videoAtualObj) return;
+      const vidId = videoAtualObj.id;
+      const status = document.getElementById('status-caderno-aula');
+      videoAtualObj.minhaAnotacao = valor;
+
+      const localMap = obterMapaCadernoLocal();
+      localMap[vidId] = valor;
+      try { localStorage.setItem(`ws_vid_notes_${USER_ID || 'anon'}`, JSON.stringify(localMap)); } catch (e) {}
+
+      if (status) status.textContent = '💾 Salvando...';
+      clearTimeout(timerSalvarCaderno);
+      timerSalvarCaderno = setTimeout(async () => {
+        try {
+          const res = await fetch(`/api/workspace/video-aulas/videos/${encodeURIComponent(vidId)}/interagir`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ acao: 'anotacao', userId: USER_ID, textoAnotacao: valor })
+          });
+          if (status) status.textContent = res.ok ? '✅ Salvo na nuvem' : '💾 Salvo neste aparelho';
+        } catch (e) {
+          if (status) status.textContent = '💾 Salvo neste aparelho';
+        }
+      }, 1100);
+    }
+
+    function inserirTempoAtualNoCaderno() {
+      const area = document.getElementById('input-caderno-aula');
+      const vidEl = document.getElementById('active-html5-video');
+      if (!area) return;
+      const tempoStr = vidEl ? formatarDuracao(Math.floor(vidEl.currentTime || 0)) : '00:00';
+      const prefixo = area.value && !area.value.endsWith('\n') ? '\n' : '';
+      area.value += `${prefixo}[${tempoStr}] `;
+      area.focus();
+      aoDigitarCadernoPrivado(area.value);
+    }
+
+    function copiarAnotacoesCadernoAtual() {
+      const area = document.getElementById('input-caderno-aula');
+      if (!area || !area.value.trim()) return mostrarToast('📓 O caderno desta aula ainda está vazio.', '#f59e0b');
+      navigator.clipboard.writeText(area.value).then(() => mostrarToast('📋 Anotações copiadas!')).catch(() => {});
+    }
+
     // 3. REPRODUTOR COM SEQUÊNCIA AUTOMÁTICA, VELOCIDADE, MATERIAL DE APOIO E RETOMADA DE PROGRESSO
     function reproduzirVideo(videoId) {
       const video = catalogoVideos.find(v => v.id === videoId);
@@ -3064,7 +3531,8 @@
       document.getElementById('player-ordem-badge').innerText = `Aula ${video.ordem || 1} de ${sequenciaAtualLista.length}`;
       document.getElementById('player-views-badge').innerText = `👁 ${totalViewsAgora} visualizações`;
       document.getElementById('player-titulo').innerText = video.titulo;
-      document.getElementById('player-descricao').innerText = video.descricao || 'Sem descrição adicional.';
+      document.getElementById('player-descricao').innerHTML = formatarTextoComTimestamps(video.descricao || 'Sem descrição adicional.');
+      carregarCadernoPrivadoVideo(video);
 
       atualizarBotoesInteracaoPlayer();
       renderizarComentariosPlayer();
@@ -3245,7 +3713,7 @@
                 ${podeApagar ? `<button type="button" onclick="apagarComentarioVideo('${esc(c.id)}')" style="border:none; background:transparent; color:#e11d48; font-size:12px; cursor:pointer; padding:0;" title="Apagar comentário">🗑️</button>` : ''}
               </span>
             </div>
-            <div style="font-size: 13px; color: #1e293b; line-height:1.45;">${esc(c.texto)}</div>
+            <div style="font-size: 13px; color: #1e293b; line-height:1.45;">${formatarTextoComTimestamps(c.texto)}</div>
           </div>
         `;
       }).join('');
@@ -3975,6 +4443,10 @@
       renderizarPainelMaosLevantadas();
       if (!manterCronometro) {
         pararCronometroDuracaoLive();
+        if (typeof pararMonitorQualidadeRede === 'function') pararMonitorQualidadeRede();
+        if (typeof aplicarCronometroLive === 'function') aplicarCronometroLive(null);
+        if (typeof aplicarFaixaDestaqueLive === 'function') aplicarFaixaDestaqueLive(null);
+        if (typeof limparChatMemoriaLive === 'function') limparChatMemoriaLive();
       }
       if (activeSpeakerTimer) { clearInterval(activeSpeakerTimer); activeSpeakerTimer = null; }
       activeSpeakerAnalysers.clear();
@@ -4677,6 +5149,12 @@
         <button type="button" class="more-menu-item" id="menu-item-projetar-lousa" onclick="fecharMenuTresPontos(); alternarProjecaoLousaNaLive();">
           <span>🖍️</span> <span id="label-projetar-lousa">Projetar Lousa</span>
         </button>
+        <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); abrirModalTimerLive();">
+          <span>⏱️</span> <span>Cronômetro de Atividade</span>
+        </button>
+        <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); abrirModalFaixaLive();">
+          <span>🏷️</span> <span>Faixa de Destaque</span>
+        </button>
         <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); abrirModalEnqueteLive();">
           <span>📊</span> <span>Enquete Relâmpago</span>
         </button>
@@ -4716,7 +5194,7 @@
           <!-- ÁREA PRINCIPAL DA LIVE -->
           <div id="live-main-area" style="flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; position:relative; overflow:hidden;">
 
-            <!-- Barra de Topo Compacta (Auto-oculta durante projeções e Tela Cheia para não atrapalhar!) -->
+            <!-- Barra de Topo Compacta -->
             <div id="live-top-header" style="padding:8px 12px; background:rgba(15,23,42,0.96); border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; flex-wrap:nowrap; gap:8px; z-index:20; flex-shrink:0;">
               <div style="display:flex; align-items:center; gap:7px; flex:1; min-width:0; overflow:hidden;">
                 <span id="webrtc-status-badge" class="live-badge-blinking" style="background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.45); color:#34d399; font-size:11px; font-weight:800; padding:4px 10px; border-radius:99px; flex-shrink:0; white-space:nowrap;">🟢 Ao Vivo</span>
@@ -4739,7 +5217,7 @@
               </div>
             </div>
 
-            <!-- Palco Principal de Vídeo (100% livre para visualização) -->
+            <!-- Palco Principal de Vídeo -->
             <div id="live-stage-body" style="flex:1; width:100%; min-height:0; min-width:0; display:flex; flex-direction:column; position:relative; background:#000; overflow:hidden;">
               <div id="card-video-principal" onclick="alternarUiLimpaPaisagem(event)" style="flex:1; width:100%; height:100%; min-height:0; min-width:0; position:relative; display:flex; align-items:center; justify-content:center; background:#090d16; overflow:hidden;">
                 <div id="main-camera-avatar-layer" class="camera-avatar-backdrop">
@@ -4748,12 +5226,21 @@
                 </div>
                 <video id="video-prof-main" autoplay playsinline controlsList="nodownload nofullscreen noremoteplayback" style="position:relative; z-index:2; max-width:100%; max-height:100%; width:100%; height:100%; object-fit:contain !important; background:transparent;"></video>
 
-                <!-- Etiqueta discreta que desaparece automaticamente (sem botão Soltar preso!) -->
+                <!-- 🔄 Botão rápido de virar câmara (Frontal ↔ Traseira) -->
+                <button type="button" id="btn-flip-cam-quick" onclick="event.stopPropagation(); alternarCameraFrontalTraseira();" title="Alternar Câmara Frontal / Traseira">🔄</button>
+
+                <!-- ⏱️ Cronômetro visual de atividade -->
+                <div id="live-timer-overlay" onclick="event.stopPropagation()"></div>
+
+                <!-- 🏷️ Faixa de destaque / vocabulário rápido -->
+                <div id="live-spotlight-banner" onclick="event.stopPropagation()"></div>
+
+                <!-- Etiqueta discreta que desaparece automaticamente -->
                 <div id="main-stage-caption" class="caption-oculta" style="position:absolute; bottom:10px; left:12px; background:rgba(15,23,42,0.72); color:#e2e8f0; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; z-index:5; pointer-events:none;">
                   <span id="main-stage-caption-text">${IS_GESTOR_OU_PROF ? esc(USER_NAME) : esc(liveAtivaObj?.professorNome || 'Professor')}</span>
                 </div>
 
-                <!-- 🖍️ CAMADA DE PROJEÇÃO DA LOUSA (100% DA TELA LIVRE) -->
+                <!-- 🖍️ CAMADA DE PROJEÇÃO DA LOUSA -->
                 <div id="lousa-live-overlay-wrap" style="display:none; position:absolute; inset:0; z-index:25; background:#0f172a; flex-direction:column;">
                   ${IS_GESTOR_OU_PROF ? `
                     <div style="height:34px; background:#0f172a; border-bottom:1px solid #334155; display:flex; align-items:center; justify-content:space-between; padding:0 12px; flex-shrink:0;">
@@ -4764,7 +5251,7 @@
                   <iframe id="iframe-lousa-live" src="" style="flex:1; width:100%; height:100%; border:none; background:#fff;"></iframe>
                 </div>
 
-                <!-- 🔄 SOLICITAÇÃO DISCRETA PARA VIRAR O CELULAR (Só aparece se o aparelho bloquear rotação automática) -->
+                <!-- 🔄 SOLICITAÇÃO DISCRETA PARA VIRAR O CELULAR -->
                 <div id="live-rotate-prompt" onclick="event.stopPropagation()">
                   <div class="rotate-phone-anim">${ICONES_LIVE.rotatePhone(28)}</div>
                   <div style="font-size:15px; font-weight:900; margin-bottom:5px;">Gire o aparelho para a horizontal</div>
@@ -4832,11 +5319,17 @@
                     <span id="icon-toggle-speaker">🔊</span> <span class="btn-text-label" id="lbl-toggle-speaker">Saída de Som</span>
                   </button>
 
-                  <button type="button" class="meet-circle-btn" id="btn-toggle-minichat" onclick="alternarMiniChatLive()" title="Mini Chat na Tela">💬</button>
+                  <div class="chat-btn-wrap">
+                    <button type="button" class="meet-circle-btn" id="btn-toggle-minichat" onclick="alternarMiniChatLive()" title="Chat da Aula">💬</button>
+                    <span id="chat-unread-badge">0</span>
+                  </div>
 
                   <div class="more-menu-wrapper" id="wrap-menu-tres-pontos">
                     <button type="button" class="meet-circle-btn" id="btn-live-more-menu" onclick="alternarMenuTresPontos(event)" title="Mais Opções">⋯</button>
                     <div id="live-more-dropdown" class="more-dropdown-menu">
+                      <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); alternarCameraFrontalTraseira();">
+                        <span>🔄</span> <span>Virar Câmara (Frontal/Traseira)</span>
+                      </button>
                       <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); partilharEcraNaLive();">
                         <span>🖥️</span> <span>Partilhar Tela</span>
                       </button>
@@ -4868,12 +5361,18 @@
           <!-- 🎉 CAMADA DE REAÇÕES -->
           <div id="live-reactions-layer"></div>
 
-          <!-- 💬 GAVETA DO MINI CHAT AO VIVO (ESTILO WHATSAPP + EMOJIS) -->
+          <!-- 💬 GAVETA DO MINI CHAT AO VIVO (HISTÓRICO + FIXAR + RESPONDER + REAGIR + PRINTS) -->
           <div id="live-minichat-drawer">
-            <div style="padding:max(10px, env(safe-area-inset-top)) 14px 10px 14px; background:#0b1222; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+            <div style="padding:max(10px, env(safe-area-inset-top)) 14px 10px 14px; background:#0b1222; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0;">
               <strong style="font-size:13.5px; color:#38bdf8;">💬 Chat da Aula Ao Vivo</strong>
-              <button type="button" onclick="alternarMiniChatLive(false)" style="background:#1e293b; border:1px solid #475569; color:#f8fafc; border-radius:8px; width:32px; height:32px; cursor:pointer; font-size:14px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center;">✕</button>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" onclick="baixarHistoricoChatLive()" style="background:#1e293b; border:1px solid #475569; color:#93c5fd; border-radius:8px; height:32px; padding:0 9px; cursor:pointer; font-size:12px; font-weight:800; display:inline-flex; align-items:center;" title="Baixar resumo do chat (.txt)">💾</button>
+                <button type="button" onclick="alternarMiniChatLive(false)" style="background:#1e293b; border:1px solid #475569; color:#f8fafc; border-radius:8px; width:32px; height:32px; cursor:pointer; font-size:14px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center;">✕</button>
+              </div>
             </div>
+
+            <!-- 📌 MENSAGEM FIXADA NO TOPO DO CHAT -->
+            <div id="live-chat-pinned-bar"></div>
 
             <div id="live-minichat-messages">
               <div style="color:#64748b; text-align:center; font-size:11.5px; margin-top:10px;">As mensagens enviadas aparecem na tela da chamada!</div>
@@ -4904,6 +5403,14 @@
               <button type="button" class="chat-emoji-pick-btn" onclick="inserirEmojiNoChat('🎯')">🎯</button>
               <button type="button" class="chat-emoji-pick-btn" onclick="inserirEmojiNoChat('⭐')">⭐</button>
               <button type="button" class="chat-emoji-pick-btn" onclick="inserirEmojiNoChat('💯')">💯</button>
+            </div>
+
+            <div id="live-chat-reply-preview">
+              <div style="flex:1; min-width:0;">
+                <div id="live-chat-reply-author" style="font-size:11px; font-weight:800; color:#38bdf8;"></div>
+                <div id="live-chat-reply-text" style="font-size:11.5px; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+              </div>
+              <button type="button" onclick="limparRespostaChatLive()" style="background:transparent; border:none; color:#94a3b8; font-size:14px; font-weight:800; cursor:pointer;" title="Cancelar resposta">✕</button>
             </div>
 
             <div id="live-chat-image-preview">
@@ -4949,9 +5456,16 @@
       atualizarRotuloBotaoTelaCheia();
       agendarAutoHideBarraLive(true);
 
-      if (liveAtivaObj && liveAtivaObj.enqueteAtiva) {
-        renderizarEnqueteNaTela(liveAtivaObj.enqueteAtiva);
+      if (liveAtivaObj) {
+        if (liveAtivaObj.enqueteAtiva) renderizarEnqueteNaTela(liveAtivaObj.enqueteAtiva);
+        if (Array.isArray(liveAtivaObj.chatMensagens) && liveAtivaObj.chatMensagens.length > 0) {
+          hidratarHistoricoChatDaLive(liveAtivaObj.chatMensagens);
+        }
+        renderizarMensagemFixadaChat(liveAtivaObj.mensagemFixada || null);
+        aplicarCronometroLive(liveAtivaObj.cronometroAtivo || null);
+        aplicarFaixaDestaqueLive(liveAtivaObj.faixaDestaque || null);
       }
+      atualizarBadgeChatNaoLidas(0);
       iniciarConexaoWebRTCSala(codigoSala);
     }
 
@@ -5657,8 +6171,98 @@
       } catch (e) {}
     }
 
+    // 🖼️ MINIATURAS RESPONSIVAS DOS ALUNOS NA JANELA FLUTUANTE (DIMINUEM E AUMENTAM COM A JANELA!)
+    function sincronizarTelinhasAlunosNoPip() {
+      if (!janelaPipFlutuante || janelaPipFlutuante.closed) return;
+      const d = janelaPipFlutuante.document;
+      const strip = d?.getElementById('pip-students-strip');
+      const gridOrigem = document.getElementById('webrtc-video-grid');
+      if (!strip || !gridOrigem) return;
+
+      const cardsVisiveis = Array.from(gridOrigem.querySelectorAll('.participant-tile')).filter(c => c.style.display !== 'none');
+      const idsAtuais = new Set();
+
+      cardsVisiveis.forEach(orig => {
+        const pId = String(orig.getAttribute('data-participant-id') || '').trim();
+        if (!pId) return;
+        idsAtuais.add(pId);
+
+        const ehProfTile = pId === '__PROF__';
+        const nomeChip = orig.querySelector('[data-chip-nome]')?.textContent?.trim() || (ehProfTile ? 'Professor' : 'Aluno');
+        const nomeAvatar = orig.querySelector('[data-tile-avatar]')?.getAttribute('data-tile-avatar') || nomeChip;
+        const streamAlvo = ehProfTile
+          ? (IS_GESTOR_OU_PROF ? (streamTransmissaoAtual || meuStreamLocal) : streamsPorParticipantId.get('__PROF__'))
+          : streamsPorParticipantId.get(pId);
+        const camLigada = ehProfTile
+          ? (IS_GESTOR_OU_PROF ? Boolean(camAtiva || profTelaPartilhadaAtiva) : Boolean(profCamAtiva))
+          : Boolean(estadoCamsPorId[pId]);
+        const micLigado = ehProfTile ? true : Boolean(estadoMicsPorId[pId]);
+        const maoUp = !ehProfTile && maosLevantadasMap.has(pId);
+        const falando = orig.classList.contains('speaking-active');
+
+        let tile = strip.querySelector(`[data-pip-pid="${CSS.escape(pId)}"]`);
+        if (!tile) {
+          tile = d.createElement('div');
+          tile.className = 'pip-student-tile';
+          tile.setAttribute('data-pip-pid', pId);
+          tile.title = ehProfTile ? 'Voltar Professor para a tela grande' : `Destacar ${nomeAvatar}`;
+          tile.innerHTML = `
+            <span class="pip-tile-hand">✋</span>
+            <div class="pip-tile-avatar"><div class="pip-tile-av-circle"></div></div>
+            <video autoplay playsinline muted></video>
+            <div class="pip-tile-bar">
+              <span class="pip-tile-name"></span>
+              <span class="pip-tile-mic"></span>
+            </div>
+          `;
+          tile.addEventListener('click', () => {
+            if (ehProfTile) soltarSpotlightPalco();
+            else fixarSpotlightParticipante(pId, nomeAvatar);
+            sincronizarJanelaPipFlutuante();
+          });
+          strip.appendChild(tile);
+        }
+
+        tile.classList.toggle('speaking-active', falando);
+        tile.classList.toggle('hand-up', maoUp);
+        const handEl = tile.querySelector('.pip-tile-hand');
+        if (handEl) handEl.style.display = maoUp ? 'inline-flex' : 'none';
+
+        const avWrap = tile.querySelector('.pip-tile-avatar');
+        const avCircle = tile.querySelector('.pip-tile-av-circle');
+        if (avCircle && avCircle.dataset.avNome !== nomeAvatar) {
+          avCircle.dataset.avNome = nomeAvatar;
+          avCircle.innerHTML = gerarHtmlAvatarCentro(nomeAvatar);
+        }
+        const vid = tile.querySelector('video');
+        const mostrarVid = Boolean(streamAlvo && camLigada);
+        if (vid) {
+          vid.muted = true;
+          vid.volume = 0;
+          if (streamAlvo && vid.srcObject !== streamAlvo) {
+            vid.srcObject = streamAlvo;
+            vid.play().catch(() => {});
+          }
+          vid.style.opacity = mostrarVid ? '1' : '0';
+        }
+        if (avWrap) avWrap.style.display = mostrarVid ? 'none' : 'flex';
+
+        const nameEl = tile.querySelector('.pip-tile-name');
+        if (nameEl) nameEl.textContent = nomeChip;
+        const micEl = tile.querySelector('.pip-tile-mic');
+        if (micEl) {
+          micEl.style.display = ehProfTile ? 'none' : 'inline-block';
+          micEl.style.background = micLigado ? '#10b981' : '#e11d48';
+        }
+      });
+
+      Array.from(strip.querySelectorAll('[data-pip-pid]')).forEach(el => {
+        if (!idsAtuais.has(el.getAttribute('data-pip-pid'))) el.remove();
+      });
+      strip.classList.toggle('has-tiles', idsAtuais.size > 0);
+    }
+
     function sincronizarJanelaPipFlutuante() {
-      // Atualiza indicadores do MediaSession (para Video PiP nativo)
       try {
         if ('mediaSession' in navigator) {
           if (typeof navigator.mediaSession.setMicrophoneActive === 'function') {
@@ -5674,19 +6278,23 @@
       const d = janelaPipFlutuante.document;
       if (!d) return;
 
-      // 1. Sincroniza Vídeo Principal e Avatar quando a câmara estiver desligada
       const videoMain = document.getElementById('video-prof-main');
       const pipVideo = d.getElementById('pip-ext-video');
       const pipAvatarWrap = d.getElementById('pip-ext-avatar');
       const pipAvatarCircle = d.getElementById('pip-ext-avatar-circle');
       const pipAvatarNome = d.getElementById('pip-ext-avatar-nome');
 
-      const nomeExibido = IS_GESTOR_OU_PROF
+      let nomeExibido = IS_GESTOR_OU_PROF
         ? USER_NAME
         : (professorPrincipalNome || liveAtivaObj?.professorNome || 'Professor');
-      const mostrarVideoReal = IS_GESTOR_OU_PROF
+      let mostrarVideoReal = IS_GESTOR_OU_PROF
         ? Boolean(camAtiva || profTelaPartilhadaAtiva)
         : Boolean(profCamAtiva);
+
+      if (spotlightParticipantId) {
+        nomeExibido = document.getElementById('main-camera-avatar-label')?.textContent || nomeExibido;
+        mostrarVideoReal = Boolean(streamsPorParticipantId.get(spotlightParticipantId) && estadoCamsPorId[spotlightParticipantId]);
+      }
 
       if (pipVideo && videoMain && videoMain.srcObject && pipVideo.srcObject !== videoMain.srcObject) {
         pipVideo.srcObject = videoMain.srcObject;
@@ -5697,7 +6305,6 @@
       if (pipAvatarCircle) pipAvatarCircle.innerHTML = gerarHtmlAvatarCentro(nomeExibido);
       if (pipAvatarNome) pipAvatarNome.textContent = nomeExibido;
 
-      // 2. Sincroniza Botão de Microfone (SVG)
       const btnMic = d.getElementById('pip-btn-mic');
       if (btnMic) {
         btnMic.innerHTML = micAtivo ? ICONES_LIVE.micOn(17) : ICONES_LIVE.micOff(17);
@@ -5705,7 +6312,6 @@
         btnMic.title = micAtivo ? 'Desligar Microfone' : 'Ligar Microfone';
       }
 
-      // 3. Sincroniza Botão de Câmara (SVG)
       const btnCam = d.getElementById('pip-btn-cam');
       if (btnCam) {
         btnCam.innerHTML = camAtiva ? ICONES_LIVE.camOn(17) : ICONES_LIVE.camOff(17);
@@ -5713,12 +6319,18 @@
         btnCam.title = camAtiva ? 'Desligar Câmara' : 'Ligar Câmara';
       }
 
-   // 3.5 Sincroniza Botão da Mão e Barra de Mãos Levantadas
       const btnHandPip = d.getElementById('pip-btn-hand');
       if (btnHandPip) {
         btnHandPip.className = `pip-btn ${minhaMaoLevantada ? 'hand-active' : ''}`;
         btnHandPip.title = minhaMaoLevantada ? 'Abaixar a Mão' : 'Levantar a Mão';
       }
+
+      const pipBadgeChat = d.getElementById('pip-chat-unread-badge');
+      if (pipBadgeChat) {
+        pipBadgeChat.textContent = mensagensNaoLidasChat > 99 ? '99+' : String(mensagensNaoLidasChat);
+        pipBadgeChat.style.display = mensagensNaoLidasChat > 0 ? 'inline-flex' : 'none';
+      }
+
       const handsBanner = d.getElementById('pip-hands-banner');
       const handsText = d.getElementById('pip-hands-text');
       if (handsBanner && handsText) {
@@ -5732,11 +6344,12 @@
         }
       }
 
-      // 4. Sincroniza Rótulos do Menu de Três Pontos (⋯)
       const lblSom = d.getElementById('pip-menu-som-lbl');
       if (lblSom) lblSom.textContent = somSaidaAtivo ? '🔇 Bloquear Som da Sala' : '🔊 Ativar Som da Sala';
       const lblLousa = d.getElementById('pip-menu-lousa-lbl');
       if (lblLousa) lblLousa.textContent = lousaProjetadaAtiva ? '🖍️ Fechar Lousa Projetada' : '🖍️ Projetar Lousa';
+
+      sincronizarTelinhasAlunosNoPip();
     }
 
     function construirInterfaceDocumentPip(pipWin) {
@@ -5748,26 +6361,87 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
         html, body { width: 100%; height: 100%; background: #050811; color: #fff; overflow: hidden; user-select: none; }
         .pip-shell { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; background: #050811; }
-        .pip-top { position: absolute; top: 0; left: 0; right: 0; padding: 8px 10px; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: linear-gradient(to bottom, rgba(2,6,23,0.92), transparent); }
+        .pip-top { position: absolute; top: 0; left: 0; right: 0; padding: 7px 10px; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: linear-gradient(to bottom, rgba(2,6,23,0.9), transparent); }
         .pip-badge { background: rgba(225,29,72,0.92); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; }
         .pip-back-btn { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
         .pip-back-btn:hover { background: #1d4ed8; }
         .pip-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; background: #090d16; overflow: hidden; }
         .pip-stage video { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2; transition: opacity 0.2s; }
         .pip-avatar { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: radial-gradient(circle, #172554 0%, #090d16 100%); z-index: 1; }
-        .pip-avatar-circle { width: 66px; height: 66px; border-radius: 50%; overflow: hidden; border: 2px solid #60a5fa; background: #1d4ed8; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #fff; }
+        .pip-avatar-circle { width: clamp(44px, 18vh, 72px); height: clamp(44px, 18vh, 72px); border-radius: 50%; overflow: hidden; border: 2px solid #60a5fa; background: #1d4ed8; display: flex; align-items: center; justify-content: center; font-size: clamp(18px, 7vh, 28px); font-weight: 800; color: #fff; }
         .pip-avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .pip-avatar-nome { font-size: 11.5px; font-weight: 700; color: #cbd5e1; background: rgba(15,23,42,0.75); padding: 2px 9px; border-radius: 99px; }
-        .pip-dock { padding: 8px 10px; background: #0b1222; border-top: 1px solid #1e293b; display: flex; justify-content: space-evenly; align-items: center; gap: 6px; position: relative; z-index: 30; flex-shrink: 0; }
-        .pip-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14); background: #1e293b; color: #fff; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: 0.16s; flex-shrink: 0; }
+        .pip-avatar-nome { font-size: 11px; font-weight: 700; color: #cbd5e1; background: rgba(15,23,42,0.75); padding: 2px 9px; border-radius: 99px; }
+
+        /* Faixa responsiva de miniaturas dos alunos no espaço preto abaixo da projeção */
+        .pip-students-strip {
+          display: none; align-items: center; gap: clamp(4px, 1.4vw, 8px);
+          padding: clamp(3px, 1.2vh, 7px) clamp(6px, 1.8vw, 10px);
+          background: #050811; border-top: 1px solid #1e293b;
+          height: clamp(44px, 23vh, 112px); flex-shrink: 0;
+          overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+        }
+        .pip-students-strip::-webkit-scrollbar { display: none; }
+        .pip-students-strip.has-tiles { display: flex; }
+        .pip-student-tile {
+          position: relative; height: 100%; aspect-ratio: 16 / 10;
+          min-width: clamp(58px, 24vw, 146px); flex-shrink: 0;
+          border-radius: clamp(6px, 1.5vw, 10px); overflow: hidden;
+          background: #090d16; border: 1.5px solid #334155;
+          display: flex; align-items: center; justify-content: center;
+          cursor: pointer; transition: border-color 0.16s, box-shadow 0.16s;
+        }
+        .pip-student-tile.speaking-active {
+          border-color: #22c55e !important;
+          box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.7), 0 0 12px rgba(34, 197, 94, 0.4) !important;
+        }
+        .pip-student-tile.hand-up {
+          border-color: #f59e0b !important;
+          box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55) !important;
+        }
+        .pip-student-tile video { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2; transition: opacity 0.2s; }
+        .pip-tile-avatar { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #172554 0%, #090d16 100%); z-index: 1; }
+        .pip-tile-av-circle {
+          width: clamp(22px, 11vh, 42px); height: clamp(22px, 11vh, 42px);
+          border-radius: 50%; overflow: hidden; border: 1.5px solid #60a5fa;
+          background: #2563eb; color: #fff; font-size: clamp(10px, 4.5vh, 16px); font-weight: 800;
+          display: flex; align-items: center; justify-content: center;
+        }
+        .pip-tile-av-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .pip-tile-hand {
+          display: none; position: absolute; top: 3px; left: 4px; z-index: 6;
+          background: #f59e0b; color: #0f172a; border-radius: 99px;
+          padding: 1px 5px; font-size: clamp(8px, 3vh, 10px); font-weight: 900;
+        }
+        .pip-tile-bar {
+          position: absolute; bottom: 2px; left: 4px; right: 4px; z-index: 5;
+          display: flex; align-items: center; justify-content: space-between; gap: 4px; pointer-events: none;
+        }
+        .pip-tile-name {
+          background: rgba(15,23,42,0.85); color: #f8fafc;
+          padding: 1px 5px; border-radius: 5px; font-size: clamp(8.5px, 2.8vh, 10.5px);
+          font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 82%;
+        }
+        .pip-tile-mic {
+          width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+          border: 1px solid rgba(255,255,255,0.65);
+        }
+
+        .pip-dock { padding: 7px 8px; background: #0b1222; border-top: 1px solid #1e293b; display: flex; justify-content: space-evenly; align-items: center; gap: 5px; position: relative; z-index: 30; flex-shrink: 0; }
+        .pip-btn { position: relative; width: 35px; height: 35px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14); background: #1e293b; color: #fff; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: 0.16s; flex-shrink: 0; }
         .pip-btn:hover { background: #334155; transform: scale(1.06); }
         .pip-btn.primary { background: #1d7dfa; border-color: #60a5fa; }
         .pip-btn.danger { background: #e11d48; border-color: #fb7185; }
         .pip-btn.hand-active { background: #f59e0b; color: #0f172a; border-color: #fde68a; box-shadow: 0 0 12px rgba(245,158,11,0.55); }
+        .pip-badge-unread {
+          display: none; position: absolute; top: -4px; right: -4px;
+          min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+          background: #ef4444; color: #fff; font-size: 9.5px; font-weight: 900;
+          border: 2px solid #0b1222; align-items: center; justify-content: center;
+        }
         .pip-popover { display: none; position: absolute; bottom: calc(100% + 8px); left: 8px; right: 8px; background: rgba(15,23,42,0.98); border: 1px solid #475569; border-radius: 12px; padding: 8px; box-shadow: 0 12px 30px rgba(0,0,0,0.65); z-index: 40; }
         .pip-popover.open { display: flex; }
         .pip-emoji-bar { justify-content: space-around; align-items: center; gap: 4px; }
-        .pip-emoji-item { background: transparent; border: none; font-size: 21px; cursor: pointer; padding: 4px; border-radius: 8px; transition: 0.15s; }
+        .pip-emoji-item { background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 4px; border-radius: 8px; transition: 0.15s; }
         .pip-emoji-item:hover { background: rgba(255,255,255,0.12); transform: scale(1.2); }
         .pip-menu-list { flex-direction: column; gap: 4px; }
         .pip-menu-btn { width: 100%; background: transparent; border: none; color: #f1f5f9; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 700; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; }
@@ -5790,7 +6464,10 @@
             <video id="pip-ext-video" autoplay playsinline muted></video>
           </div>
 
-          <div id="pip-hands-banner" style="display:none; padding:5px 10px; background:rgba(245,158,11,0.18); border-top:1px solid rgba(245,158,11,0.45); color:#fde68a; font-size:11px; font-weight:800; align-items:center; justify-content:space-between; gap:6px; flex-shrink:0;">
+          <!-- Miniaturas responsivas dos alunos (diminuem e aumentam junto com a janela!) -->
+          <div id="pip-students-strip" class="pip-students-strip"></div>
+
+          <div id="pip-hands-banner" style="display:none; padding:4px 10px; background:rgba(245,158,11,0.18); border-top:1px solid rgba(245,158,11,0.45); color:#fde68a; font-size:10.5px; font-weight:800; align-items:center; justify-content:space-between; gap:6px; flex-shrink:0;">
             <span id="pip-hands-text" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
           </div>
 
@@ -5806,15 +6483,16 @@
             </div>
 
             <div id="pip-popover-more" class="pip-popover pip-menu-list">
+              <button type="button" class="pip-menu-btn" id="pip-menu-flip-cam">🔄 Virar Câmara</button>
               <button type="button" class="pip-menu-btn" id="pip-menu-tela">🖥️ Partilhar Tela</button>
               <button type="button" class="pip-menu-btn" id="pip-menu-som"><span id="pip-menu-som-lbl">🔇 Bloquear Som da Sala</span></button>
-              <button type="button" class="pip-menu-btn" id="pip-menu-chat">💬 Abrir Chat da Aula</button>
               ${IS_GESTOR_OU_PROF ? `<button type="button" class="pip-menu-btn" id="pip-menu-lousa"><span id="pip-menu-lousa-lbl">🖍️ Projetar Lousa</span></button>` : ''}
               <button type="button" class="pip-menu-btn" id="pip-menu-voltar-item">🗖 Voltar à Tela Cheia</button>
             </div>
 
-            <button type="button" class="pip-btn danger" id="pip-btn-mic" title="Microfone">🔇</button>
-            <button type="button" class="pip-btn danger" id="pip-btn-cam" title="Câmara">🚫</button>
+            <button type="button" class="pip-btn danger" id="pip-btn-mic" title="Microfone"></button>
+            <button type="button" class="pip-btn danger" id="pip-btn-cam" title="Câmara"></button>
+            <button type="button" class="pip-btn" id="pip-btn-chat" title="Ir direto para o Chat">💬<span id="pip-chat-unread-badge" class="pip-badge-unread">0</span></button>
             <button type="button" class="pip-btn" id="pip-btn-emoji" title="Reações">😊</button>
             <button type="button" class="pip-btn" id="pip-btn-hand" title="Levantar / Abaixar a Mão">✋</button>
             <button type="button" class="pip-btn" id="pip-btn-more" title="Mais Opções">⋯</button>
@@ -5828,21 +6506,21 @@
         d.getElementById('pip-popover-more')?.classList.remove('open');
       };
 
-      // 1. Microfone
       d.getElementById('pip-btn-mic')?.addEventListener('click', async () => {
         fecharPopoversPip();
         await alternarMeuMicrofone();
         sincronizarJanelaPipFlutuante();
       });
-
-      // 2. Câmara
       d.getElementById('pip-btn-cam')?.addEventListener('click', async () => {
         fecharPopoversPip();
         await alternarMinhaCamara();
         sincronizarJanelaPipFlutuante();
       });
-
-      // 3. Emoji
+      d.getElementById('pip-btn-chat')?.addEventListener('click', () => {
+        fecharPopoversPip();
+        maximizarChamadaAoVivo();
+        setTimeout(() => alternarMiniChatLive(true), 160);
+      });
       d.getElementById('pip-btn-emoji')?.addEventListener('click', (ev) => {
         ev.stopPropagation();
         d.getElementById('pip-popover-more')?.classList.remove('open');
@@ -5854,19 +6532,20 @@
           if (btn.dataset.emoji) enviarReacaoLive(btn.dataset.emoji);
         });
       });
-
-      // 3.5 Mão Levantada / Abaixada (ao lado do Emoji)
       d.getElementById('pip-btn-hand')?.addEventListener('click', async () => {
         fecharPopoversPip();
         await levantarMaoNaAula();
         sincronizarJanelaPipFlutuante();
       });
-
-      // 4. Menu de Três Pontos (⋯)
       d.getElementById('pip-btn-more')?.addEventListener('click', (ev) => {
         ev.stopPropagation();
         d.getElementById('pip-popover-emoji')?.classList.remove('open');
         d.getElementById('pip-popover-more')?.classList.toggle('open');
+      });
+      d.getElementById('pip-menu-flip-cam')?.addEventListener('click', async () => {
+        fecharPopoversPip();
+        await alternarCameraFrontalTraseira();
+        sincronizarJanelaPipFlutuante();
       });
       d.getElementById('pip-menu-tela')?.addEventListener('click', async () => {
         fecharPopoversPip();
@@ -5878,11 +6557,6 @@
         alternarSaidaDeSom();
         sincronizarJanelaPipFlutuante();
       });
-      d.getElementById('pip-menu-chat')?.addEventListener('click', () => {
-        fecharPopoversPip();
-        maximizarChamadaAoVivo();
-        setTimeout(() => alternarMiniChatLive(true), 180);
-      });
       d.getElementById('pip-menu-lousa')?.addEventListener('click', async () => {
         fecharPopoversPip();
         await alternarProjecaoLousaNaLive();
@@ -5890,8 +6564,6 @@
       });
       d.getElementById('pip-menu-voltar-item')?.addEventListener('click', () => maximizarChamadaAoVivo());
       d.getElementById('pip-btn-voltar')?.addEventListener('click', () => maximizarChamadaAoVivo());
-
-      // 5. Desligar (📞)
       d.getElementById('pip-btn-hangup')?.addEventListener('click', () => {
         fecharJanelaPipFlutuanteSemRestaurar();
         if (IS_GESTOR_OU_PROF) encerrarSalaAoVivo();
@@ -5902,7 +6574,11 @@
         if (!ev.target.closest('.pip-dock')) fecharPopoversPip();
       });
 
+      // Mantém destaque de fala, câmaras, mãos, mics e entradas/saídas 100% sincronizados no PiP
+      const pipSyncTimer = setInterval(() => sincronizarJanelaPipFlutuante(), 450);
+
       pipWin.addEventListener('pagehide', () => {
+        clearInterval(pipSyncTimer);
         janelaPipFlutuante = null;
         if (!fechandoPipPorDesligar && liveAtivaObj && liveAtivaObj.ativa) {
           maximizarChamadaAoVivo();
@@ -5916,7 +6592,7 @@
       prepararSaidaTelaCheiaParaPip();
       const topWin = obterJanelaTopoSegura();
 
-      // 1️⃣ PRIORIDADE MÁXIMA (PC Chrome/Edge): Document Picture-in-Picture com TODOS os 5 botões funcionais
+      // 1️⃣ PRIORIDADE MÁXIMA (PC Chrome/Edge): Document PiP com Chat + Miniaturas Responsivas dos Alunos
       if (topWin && topWin.documentPictureInPicture && typeof topWin.documentPictureInPicture.requestWindow === 'function') {
         try {
           if (janelaPipFlutuante && !janelaPipFlutuante.closed) {
@@ -5924,25 +6600,24 @@
             return true;
           }
           const pipWin = await topWin.documentPictureInPicture.requestWindow({
-            width: 370,
-            height: 270
+            width: 420,
+            height: 330
           });
           janelaPipFlutuante = pipWin;
           construirInterfaceDocumentPip(pipWin);
 
-          // Oculta 100% o quadro interno do WorkSpace (ZERO duplicação, ZERO sobreposição na partilha de tela!)
           document.body.classList.add('modo-minimizado-pip');
           if (window.parent && window.parent !== window) {
             window.parent.postMessage({ type: 'MINIMIZAR_VIDEO_AULAS', minimizar: true, ocultarDomExterno: true }, '*');
           }
-          mostrarToast('🪟 Janela flutuante ativa! Ela acompanha você em qualquer aba ou aplicativo.');
+          mostrarToast('🪟 Janela flutuante ativa com chat e miniaturas dos alunos!');
           return true;
         } catch (errDocPip) {
           console.warn('Document PiP não abriu, tentando Video PiP nativo:', errDocPip);
         }
       }
 
-      // 2️⃣ FALLBACK NATIVO (Celular Android Chrome / Safari): Video PiP externo + MediaSession (sem duplicar quadro interno!)
+      // 2️⃣ FALLBACK NATIVO (Android Chrome / Safari)
       registrarControlesMediaSessionPip();
       const abriuVideoPip = await ativarPipFlutuanteNativo(false);
       if (abriuVideoPip) {
@@ -5954,7 +6629,7 @@
         return true;
       }
 
-      // 3️⃣ FALLBACK INTERNO MÓVEL E REDIMENSIONÁVEL (Firefox / iOS dentro de iframe)
+      // 3️⃣ FALLBACK INTERNO MÓVEL E REDIMENSIONÁVEL (com chat e miniaturas responsivas abaixo)
       document.body.classList.remove('modo-cinema-live', 'modo-minimizado-pip');
       document.body.classList.add('modo-pip-interno');
       document.getElementById('view-live').style.display = 'block';
@@ -6262,6 +6937,12 @@
       const vaiAbrir = forcarEstado !== null ? Boolean(forcarEstado) : !drawer.classList.contains('open');
       const mobile = ehDispositivoMobile();
 
+      if (vaiAbrir && document.body.classList.contains('modo-pip-interno')) {
+        maximizarChamadaAoVivo();
+        setTimeout(() => alternarMiniChatLive(true), 140);
+        return;
+      }
+
       if (vaiAbrir) {
         if (mobile) {
           drawer.classList.add('chat-mobile-fullscreen');
@@ -6272,6 +6953,7 @@
           }
         }
         drawer.classList.add('open');
+        atualizarBadgeChatNaoLidas(0);
         ajustarChatAoTecladoMobile();
         rolarMensagensChatParaFim();
         setTimeout(() => {
@@ -6432,6 +7114,215 @@
       if (lb && lb.parentElement !== document.body) document.body.appendChild(lb);
     }
 
+    // 💬 GRUPO 1: HISTÓRICO, NÃO LIDAS, LINKS CLICÁVEIS, FIXAR, CITAR, REAGIR E EXPORTAR
+    let chatHistoricoMemoria = [];
+    let mensagensNaoLidasChat = 0;
+    let replyChatPendente = null;
+
+    function limparChatMemoriaLive() {
+      chatHistoricoMemoria = [];
+      mensagensLiveProcessadas.clear();
+      limparRespostaChatLive();
+      limparImagemPendenteChatLive();
+      atualizarBadgeChatNaoLidas(0);
+      renderizarMensagemFixadaChat(null);
+    }
+
+    function atualizarBadgeChatNaoLidas(valor = 0) {
+      mensagensNaoLidasChat = Math.max(0, Number(valor) || 0);
+      const badge = document.getElementById('chat-unread-badge');
+      if (badge) {
+        badge.textContent = mensagensNaoLidasChat > 99 ? '99+' : String(mensagensNaoLidasChat);
+        badge.classList.toggle('has-unread', mensagensNaoLidasChat > 0);
+      }
+      sincronizarJanelaPipFlutuante();
+    }
+
+    function linkificarTextoSeguro(textoBruto) {
+      const seguro = esc(textoBruto || '');
+      return seguro.replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi, (url) => {
+        const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+        return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="chat-link-auto">${url}</a>`;
+      });
+    }
+
+    function prepararRespostaChatLive(msgId) {
+      const alvo = chatHistoricoMemoria.find(m => String(m.id) === String(msgId));
+      if (!alvo) return;
+      replyChatPendente = {
+        id: alvo.id,
+        autorNome: alvo.autorNome || 'Participante',
+        texto: String(alvo.texto || '').slice(0, 140),
+        temImagem: Boolean(alvo.imagemUrl)
+      };
+      const bar = document.getElementById('live-chat-reply-preview');
+      const auth = document.getElementById('live-chat-reply-author');
+      const txt = document.getElementById('live-chat-reply-text');
+      if (auth) auth.textContent = `↩ Respondendo a ${replyChatPendente.autorNome}`;
+      if (txt) txt.textContent = replyChatPendente.texto || '🖼️ Imagem enviada';
+      if (bar) bar.classList.add('open');
+      document.getElementById('live-minichat-input')?.focus();
+    }
+
+    function limparRespostaChatLive() {
+      replyChatPendente = null;
+      document.getElementById('live-chat-reply-preview')?.classList.remove('open');
+    }
+
+    async function reagirMensagemChatLive(msgId, emoji) {
+      if (!msgId || !emoji || !liveAtivaObj) return;
+      const payload = {
+        tipo: 'CHAT_REACAO',
+        subtipo: 'CHAT_REACAO',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        msgId: String(msgId),
+        emoji: String(emoji),
+        autorId: obterMeuParticipantId()
+      };
+      try {
+        const res = await fetch('/api/workspace/video-aulas/live/evento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => null);
+        if (data?.success && data.reacoes) {
+          atualizarReacoesNoCardChat(msgId, data.reacoes);
+        }
+      } catch (e) {
+        enviarDadosParaTodosPeers(payload);
+      }
+    }
+
+    function atualizarReacoesNoCardChat(msgId, reacoesObj) {
+      const idStr = String(msgId || '');
+      const mem = chatHistoricoMemoria.find(m => String(m.id) === idStr);
+      if (mem) mem.reacoes = reacoesObj || {};
+
+      const card = document.querySelector(`#live-minichat-messages [data-chat-msg-id="${CSS.escape(idStr)}"]`);
+      const row = card?.querySelector('.chat-react-row');
+      if (!row) return;
+      const entradas = Object.entries(reacoesObj || {}).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+      const meuUid = String(USER_ID || obterMeuParticipantId());
+      const idJs = idStr.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      row.innerHTML = entradas.map(([em, arr]) => {
+        const minha = arr.map(String).includes(meuUid);
+        return `<button type="button" class="chat-react-pill ${minha ? 'mine' : ''}" onclick="reagirMensagemChatLive('${idJs}', '${esc(em)}')">${esc(em)} <span>${arr.length}</span></button>`;
+      }).join('');
+    }
+
+    async function fixarMensagemChatLive(msgId) {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      const alvo = chatHistoricoMemoria.find(m => String(m.id) === String(msgId));
+      if (!alvo) return;
+      const objPin = {
+        id: alvo.id,
+        autorNome: alvo.autorNome || USER_NAME,
+        texto: String(alvo.texto || '').slice(0, 300),
+        imagemUrl: alvo.imagemUrl || null
+      };
+      renderizarMensagemFixadaChat(objPin);
+      const payload = {
+        tipo: 'CHAT_FIXAR',
+        subtipo: 'CHAT_FIXAR',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        mensagemFixada: objPin
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    async function desafixarMensagemChatLive() {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      renderizarMensagemFixadaChat(null);
+      const payload = {
+        tipo: 'CHAT_FIXAR',
+        subtipo: 'CHAT_FIXAR',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        mensagemFixada: null
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    function renderizarMensagemFixadaChat(msgFixada) {
+      const bar = document.getElementById('live-chat-pinned-bar');
+      if (liveAtivaObj) liveAtivaObj.mensagemFixada = msgFixada || null;
+      if (!bar) return;
+      if (!msgFixada || (!msgFixada.texto && !msgFixada.imagemUrl)) {
+        bar.classList.remove('open');
+        bar.innerHTML = '';
+        return;
+      }
+      const resumo = msgFixada.texto
+        ? linkificarTextoSeguro(msgFixada.texto)
+        : `<span style="color:#93c5fd;">🖼️ Imagem fixada</span>`;
+      bar.innerHTML = `
+        <div style="flex:1; min-width:0; font-size:11.5px; line-height:1.35;">
+          <div style="font-weight:800; color:#60a5fa;">📌 Fixada • ${esc(msgFixada.autorNome || 'Professor')}</div>
+          <div style="color:#f8fafc; word-break:break-word;">${resumo}</div>
+        </div>
+        ${IS_GESTOR_OU_PROF ? `<button type="button" onclick="desafixarMensagemChatLive()" style="background:transparent; border:none; color:#cbd5e1; font-size:14px; font-weight:800; cursor:pointer; flex-shrink:0;" title="Desafixar">✕</button>` : ''}
+      `;
+      bar.classList.add('open');
+    }
+
+    function hidratarHistoricoChatDaLive(listaMsgs) {
+      if (!Array.isArray(listaMsgs) || listaMsgs.length === 0) return;
+      listaMsgs.forEach(m => {
+        const ehMinha = Boolean(m.autorId && String(m.autorId) === obterMeuParticipantId());
+        desenharMensagemMiniChat(m, ehMinha, true);
+      });
+      rolarMensagensChatParaFim();
+    }
+
+    function baixarHistoricoChatLive(listaOpcional = null, tituloOpcional = null) {
+      const lista = Array.isArray(listaOpcional) ? listaOpcional : chatHistoricoMemoria;
+      if (!lista || lista.length === 0) {
+        return mostrarToast('💬 Ainda não há mensagens para exportar.', '#f59e0b');
+      }
+      const titulo = tituloOpcional || liveAtivaObj?.titulo || 'Aula Ao Vivo';
+      const linhas = [
+        `CHAT DA AULA AO VIVO — ${titulo}`,
+        `Exportado em: ${new Date().toLocaleString('pt-BR')}`,
+        `Total de mensagens: ${lista.length}`,
+        `==================================================`,
+        ''
+      ];
+      lista.forEach(m => {
+        const hora = m.horario ? new Date(m.horario).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+        const resp = m.replyTo ? ` [em resposta a ${m.replyTo.autorNome}: "${m.replyTo.texto || 'imagem'}"]` : '';
+        linhas.push(`[${hora}] ${m.autorNome || 'Participante'}${resp}:`);
+        if (m.texto) linhas.push(`  ${m.texto}`);
+        if (m.imagemUrl) linhas.push(`  [Imagem/Print]: ${m.imagemUrl}`);
+        linhas.push('');
+      });
+      const blob = new Blob([linhas.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chat_${normalizarStr(titulo).replace(/[^a-z0-9]+/g, '_') || 'live'}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      mostrarToast('💾 Histórico do chat baixado (.txt)!');
+    }
+
     let enviandoChatAgora = false;
     async function enviarMensagemMiniChat() {
       if (enviandoChatAgora) return;
@@ -6459,9 +7350,11 @@
           imagemUrlFinal = upData.anexos[0].url;
         }
 
+        const replyPayload = replyChatPendente ? { ...replyChatPendente } : null;
         inp.value = '';
         inp.style.height = 'auto';
         limparImagemPendenteChatLive();
+        limparRespostaChatLive();
         alternarPainelEmojisChat(false);
 
         const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
@@ -6475,10 +7368,12 @@
           autorNome: USER_NAME,
           autorRole: IS_GESTOR_OU_PROF ? 'professor' : 'aluno',
           texto: texto,
-          imagemUrl: imagemUrlFinal
+          imagemUrl: imagemUrlFinal,
+          replyTo: replyPayload,
+          horario: new Date().toISOString()
         };
 
-        desenharMensagemMiniChat(payload, true);
+        desenharMensagemMiniChat(payload, true, false);
         rolarMensagensChatParaFim();
 
         try {
@@ -6500,40 +7395,87 @@
     }
 
     const mensagensLiveProcessadas = new Map();
-    function desenharMensagemMiniChat(dados, isMinha = false) {
+    function desenharMensagemMiniChat(dados, isMinha = false, silenciosoHistorico = false) {
       const temTexto = Boolean(dados && String(dados.texto || '').trim());
       const imgSegura = (dados && dados.imagemUrl && /^(https?:\/\/|\/|blob:)/i.test(String(dados.imagemUrl).trim()))
         ? String(dados.imagemUrl).trim()
         : null;
       if (!dados || (!temTexto && !imgSegura)) return;
-      if (!isMinha && dados.autorId && String(dados.autorId) === obterMeuParticipantId()) return;
-      if (!isMinha && !dados.autorId && String(dados.autorNome || '').trim() === String(USER_NAME).trim()) return;
+      if (!silenciosoHistorico && !isMinha && dados.autorId && String(dados.autorId) === obterMeuParticipantId()) return;
+      if (!silenciosoHistorico && !isMinha && !dados.autorId && String(dados.autorNome || '').trim() === String(USER_NAME).trim()) return;
 
+      const msgId = String(dados.id || ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)));
       const agora = Date.now();
-      const assinaturaConteudo = `${dados.id || ''}_${String(dados.autorId || dados.autorNome).trim()}_${String(dados.texto || '').trim()}_${imgSegura || ''}`;
-      const ultimoTempo = mensagensLiveProcessadas.get(assinaturaConteudo) || 0;
-      if (agora - ultimoTempo < 4000) return;
-      if (mensagensLiveProcessadas.size > 60) {
-        for (const [k, ts] of mensagensLiveProcessadas) {
-          if (agora - ts > 15000) mensagensLiveProcessadas.delete(k);
-        }
+      const assinaturaConteudo = `${msgId}_${String(dados.autorId || dados.autorNome).trim()}_${String(dados.texto || '').trim()}_${imgSegura || ''}`;
+      if (mensagensLiveProcessadas.has(assinaturaConteudo)) return;
+      if (mensagensLiveProcessadas.size > 220) {
+        const primeira = mensagensLiveProcessadas.keys().next().value;
+        if (primeira) mensagensLiveProcessadas.delete(primeira);
       }
       mensagensLiveProcessadas.set(assinaturaConteudo, agora);
+
+      if (!chatHistoricoMemoria.some(m => String(m.id) === msgId)) {
+        chatHistoricoMemoria.push({
+          id: msgId,
+          autorId: dados.autorId || '',
+          autorNome: dados.autorNome || 'Participante',
+          autorRole: dados.autorRole || 'aluno',
+          texto: String(dados.texto || ''),
+          imagemUrl: imgSegura,
+          replyTo: dados.replyTo || null,
+          reacoes: dados.reacoes || {},
+          horario: dados.horario || new Date().toISOString()
+        });
+      }
 
       const box = document.getElementById('live-minichat-messages');
       if (box) {
         const corNome = dados.autorRole === 'professor' ? '#f59e0b' : '#38bdf8';
+        const idJs = msgId.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const div = document.createElement('div');
+        div.setAttribute('data-chat-msg-id', msgId);
         div.style.cssText = `background:${isMinha ? 'rgba(37,99,235,0.25)' : 'rgba(30,41,59,0.85)'}; border:1px solid ${isMinha ? '#3b82f6' : '#334155'}; padding:8px 10px; border-radius:10px;`;
+
+        const quoteHtml = dados.replyTo
+          ? `<div class="chat-reply-quote"><strong style="color:#38bdf8;">${esc(dados.replyTo.autorNome || 'Participante')}:</strong> ${dados.replyTo.texto ? esc(dados.replyTo.texto) : '🖼️ Imagem'}</div>`
+          : '';
         const imgHtml = imgSegura
           ? `<img src="${esc(imgSegura)}" alt="Print enviado no chat" class="chat-msg-img-thumb" onclick="abrirZoomImagemChatLive(this.src)" onload="rolarMensagensChatParaFim()">`
           : '';
         const txtHtml = temTexto
-          ? `<div style="color:#f8fafc; line-height:1.35; ${imgSegura ? 'margin-top:6px;' : ''}">${esc(dados.texto)}</div>`
+          ? `<div style="color:#f8fafc; line-height:1.38; word-break:break-word; ${imgSegura ? 'margin-top:6px;' : ''}">${linkificarTextoSeguro(dados.texto)}</div>`
           : '';
-        div.innerHTML = `<div style="font-size:11px; font-weight:800; color:${corNome}; margin-bottom:2px;">${esc(dados.autorNome)}</div>${imgHtml}${txtHtml}`;
+        const horaTxt = dados.horario
+          ? new Date(dados.horario).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          : '';
+
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:2px;">
+            <span style="font-size:11px; font-weight:800; color:${corNome}; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(dados.autorNome)} <span style="color:#64748b; font-weight:600; font-size:10px;">${horaTxt}</span></span>
+            <span class="chat-msg-actions">
+              <button type="button" class="chat-msg-act-btn" onclick="prepararRespostaChatLive('${idJs}')" title="Responder">↩</button>
+              <button type="button" class="chat-msg-act-btn" onclick="reagirMensagemChatLive('${idJs}', '👍')" title="Curtir">👍</button>
+              <button type="button" class="chat-msg-act-btn" onclick="reagirMensagemChatLive('${idJs}', '❤️')" title="Amei">❤️</button>
+              ${IS_GESTOR_OU_PROF ? `<button type="button" class="chat-msg-act-btn" onclick="fixarMensagemChatLive('${idJs}')" title="Fixar no topo">📌</button>` : ''}
+            </span>
+          </div>
+          ${quoteHtml}
+          ${imgHtml}
+          ${txtHtml}
+          <div class="chat-react-row"></div>
+        `;
         box.appendChild(div);
+        if (dados.reacoes && Object.keys(dados.reacoes).length > 0) {
+          atualizarReacoesNoCardChat(msgId, dados.reacoes);
+        }
         box.scrollTop = box.scrollHeight;
+      }
+
+      if (silenciosoHistorico) return;
+
+      const drawer = document.getElementById('live-minichat-drawer');
+      if (!isMinha && drawer && !drawer.classList.contains('open')) {
+        atualizarBadgeChatNaoLidas(mensagensNaoLidasChat + 1);
       }
 
       const overlay = document.getElementById('live-onscreen-overlay');
@@ -6588,19 +7530,50 @@
       autoGainControl: true
     };
 
+    let facingModeLocal = 'user';
     function obterOpcoesVideoLocal() {
       if (IS_GESTOR_OU_PROF) {
         return ehDispositivoMobile()
-          ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20 } }
-          : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 } };
+          ? { facingMode: { ideal: facingModeLocal }, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20 } }
+          : { facingMode: { ideal: facingModeLocal }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 } };
       }
-      // Apenas valores ideais (sem teto max rígido que causa OverconstrainedError em celulares e webcams HD)
       return {
-        facingMode: 'user',
+        facingMode: { ideal: facingModeLocal },
         width: { ideal: 360 },
         height: { ideal: 240 },
         frameRate: { ideal: 15 }
       };
+    }
+
+    function atualizarBotaoVirarCamara() {
+      const btn = document.getElementById('btn-flip-cam-quick');
+      if (btn) btn.classList.toggle('visible', Boolean(camAtiva && !profTelaPartilhadaAtiva));
+    }
+
+    async function alternarCameraFrontalTraseira() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      facingModeLocal = (facingModeLocal === 'user') ? 'environment' : 'user';
+      try {
+        const novoSt = await navigator.mediaDevices.getUserMedia({ video: obterOpcoesVideoLocal(), audio: false });
+        const novaTrilha = novoSt.getVideoTracks()[0];
+        if (!novaTrilha) return;
+        if (!meuStreamLocal) meuStreamLocal = new MediaStream();
+        meuStreamLocal.getVideoTracks().forEach(t => { meuStreamLocal.removeTrack(t); try { t.stop(); } catch (e) {} });
+        camAtiva = true;
+        novaTrilha.enabled = true;
+        meuStreamLocal.addTrack(novaTrilha);
+        if (!profTelaPartilhadaAtiva) {
+          streamTransmissaoAtual = meuStreamLocal;
+          await substituirTrilhaEmTodasChamadas('video', novaTrilha);
+        }
+        atualizarPreviewVideoLocal();
+        sincronizarBotoesMicECamUI();
+        transmitirMeuStatusCamara(true);
+        mostrarToast(facingModeLocal === 'environment' ? '📷 Câmara traseira ativada!' : '📷 Câmara frontal ativada!');
+      } catch (e) {
+        facingModeLocal = (facingModeLocal === 'user') ? 'environment' : 'user';
+        mostrarToast('⚠️ Este aparelho não possui outra câmara disponível.', '#f59e0b');
+      }
     }
 
     let audioCtxSilencioso = null;
@@ -6673,6 +7646,7 @@
         btnCam.classList.toggle('primary', camAtiva);
         btnCam.classList.toggle('danger', !camAtiva);
       }
+      atualizarBotaoVirarCamara();
       sincronizarJanelaPipFlutuante();
     }
 
@@ -6897,6 +7871,16 @@
           } else if (dados.alvoId) {
             removerParticipanteDaGrelha(dados.alvoNome, dados.alvoId);
           }
+        } else if (dados.tipo === 'CHAT_REACAO' && dados.msgId && dados.reacoesAtualizadas) {
+          atualizarReacoesNoCardChat(dados.msgId, dados.reacoesAtualizadas);
+        } else if (dados.tipo === 'CHAT_FIXAR') {
+          renderizarMensagemFixadaChat(dados.mensagemFixada || null);
+        } else if (dados.tipo === 'TIMER_LIVE') {
+          aplicarCronometroLive(dados.cronometro || dados.cronometroAtivo || null);
+        } else if (dados.tipo === 'FAIXA_DESTAQUE') {
+          aplicarFaixaDestaqueLive(dados.faixa || dados.faixaDestaque || null);
+        } else if (dados.tipo === 'ABAIXAR_TODAS_MAOS') {
+          aplicarAbaixarTodasMaos();
         } else if (dados.tipo === 'SAIU_ALUNO') {
           removerParticipanteDaGrelha(dados.nome || dados.autorNome, autorId);
         }
@@ -7168,6 +8152,8 @@
               if (!liveAtivaObj || !liveAtivaObj.ativa || !peerInstance || peerInstance.destroyed) return;
               participantesSalaMap.forEach(p => conectarSeEuForIniciador(p));
             }, INTERVALO_MONITOR_MALHA_MS);
+
+            iniciarMonitorQualidadeRede();
           });
 
           peerInstance.on('connection', (conn) => {
@@ -7589,6 +8575,7 @@
 
         card.innerHTML = `
           ${modButtonsHtml}
+          <span class="net-quality-dot" data-net-badge="${esc(idUnico)}"></span>
           <span class="tile-hand-badge" style="display:none; position:absolute; top:5px; left:6px; z-index:6; background:#f59e0b; color:#0f172a; padding:2px 7px; border-radius:99px; font-size:10px; font-weight:900; box-shadow:0 3px 10px rgba(0,0,0,0.45);">✋ Mão</span>
           <div class="camera-avatar-backdrop tile-avatar-backdrop" data-tile-avatar="${esc(nomeLimpo)}" style="display:${camEstaAtiva ? 'none' : 'flex'}; gap:0;">
             <div class="tile-avatar-circle">${gerarHtmlAvatarCentro(nomeLimpo)}</div>
@@ -7894,10 +8881,15 @@
         `;
       }).join('');
 
+      const btnBaixarTodas = IS_GESTOR_OU_PROF
+        ? `<button type="button" onclick="abaixarTodasMaosLive()" style="background:#0f172a; color:#fde68a; border:none; border-radius:6px; padding:2px 8px; font-size:10px; font-weight:800; cursor:pointer;">✓ Baixar todas</button>`
+        : '';
+
       box.innerHTML = `
-        <div style="background:rgba(245,158,11,0.96); color:#0f172a; padding:8px 10px; border-radius:12px; min-width:215px; max-width:290px; box-shadow:0 10px 26px rgba(0,0,0,0.48); border:1px solid #fde68a; display:flex; flex-direction:column; gap:6px;">
-          <div style="font-size:11.5px; font-weight:900; display:flex; align-items:center; justify-content:space-between;">
+        <div style="background:rgba(245,158,11,0.96); color:#0f172a; padding:8px 10px; border-radius:12px; min-width:225px; max-width:300px; box-shadow:0 10px 26px rgba(0,0,0,0.48); border:1px solid #fde68a; display:flex; flex-direction:column; gap:6px;">
+          <div style="font-size:11.5px; font-weight:900; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span>✋ Mãos Levantadas (${lista.length})</span>
+            ${btnBaixarTodas}
           </div>
           ${linhas}
         </div>
@@ -8167,20 +9159,361 @@ function estaEmModoTelaCheiaOuHorizontal() {
       }
     }
 
+    // ✋ ABAIXAR TODAS AS MÃOS (PROFESSOR)
+    function aplicarAbaixarTodasMaos() {
+      maosLevantadasMap.clear();
+      if (minhaMaoLevantada) {
+        minhaMaoLevantada = false;
+        sincronizarBotaoMaoUI();
+      }
+      renderizarPainelMaosLevantadas();
+    }
+
+    async function abaixarTodasMaosLive() {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      aplicarAbaixarTodasMaos();
+      const payload = {
+        tipo: 'ABAIXAR_TODAS_MAOS',
+        subtipo: 'ABAIXAR_TODAS_MAOS',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+      mostrarToast('✋ Todas as mãos foram abaixadas.');
+    }
+
+    // ⏱️ CRONÔMETRO VISUAL DE ATIVIDADE (SINCRONIZADO PARA TODA A TURMA)
+    let timerAtividadeInterval = null;
+    let cronometroAtivoObj = null;
+
+    function abrirModalTimerLive() {
+      if (!IS_GESTOR_OU_PROF) return;
+      const m = document.getElementById('modal-timer-live');
+      if (!m) return;
+      const host = document.fullscreenElement || document.getElementById('meet-stage-container') || document.body;
+      if (m.parentElement !== host) host.appendChild(m);
+      m.style.display = 'flex';
+    }
+
+    function fecharModalTimerLive() {
+      const m = document.getElementById('modal-timer-live');
+      if (!m) return;
+      m.style.display = 'none';
+      if (m.parentElement !== document.body) document.body.appendChild(m);
+    }
+
+    function definirPresetTimerLive(mins) {
+      const iMin = document.getElementById('timer-input-min');
+      const iSeg = document.getElementById('timer-input-seg');
+      if (iMin) iMin.value = mins;
+      if (iSeg) iSeg.value = 0;
+    }
+
+    async function iniciarCronometroAtividadeLive() {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      const titulo = (document.getElementById('timer-input-titulo')?.value || '').trim() || 'Atividade Cronometrada';
+      const min = Math.max(0, parseInt(document.getElementById('timer-input-min')?.value || '0', 10) || 0);
+      const seg = Math.max(0, Math.min(59, parseInt(document.getElementById('timer-input-seg')?.value || '0', 10) || 0));
+      const duracaoSeg = (min * 60) + seg;
+      if (duracaoSeg < 5) return mostrarToast('⚠️ Defina pelo menos 5 segundos.', '#f59e0b');
+
+      fecharModalTimerLive();
+      const crono = { id: 'tmr_' + Date.now(), titulo, duracaoSeg, terminaEmMs: Date.now() + offsetRelogioServidorMs + (duracaoSeg * 1000) };
+      aplicarCronometroLive(crono);
+
+      const payload = {
+        tipo: 'TIMER_LIVE',
+        subtipo: 'TIMER_LIVE',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        cronometro: crono
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    async function encerrarCronometroAtividadeLive() {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      aplicarCronometroLive(null);
+      const payload = {
+        tipo: 'TIMER_LIVE',
+        subtipo: 'TIMER_LIVE',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        cronometro: null
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    function aplicarCronometroLive(crono) {
+      clearInterval(timerAtividadeInterval);
+      timerAtividadeInterval = null;
+      cronometroAtivoObj = crono || null;
+      if (liveAtivaObj) liveAtivaObj.cronometroAtivo = cronometroAtivoObj;
+
+      const box = document.getElementById('live-timer-overlay');
+      if (!box) return;
+      if (!crono || !crono.terminaEmMs) {
+        box.classList.remove('open', 'ending');
+        box.innerHTML = '';
+        return;
+      }
+
+      let tocouFim = false;
+      const atualizar = () => {
+        const restMs = Number(crono.terminaEmMs) - (Date.now() + offsetRelogioServidorMs);
+        const restSeg = Math.max(0, Math.ceil(restMs / 1000));
+        const m = String(Math.floor(restSeg / 60)).padStart(2, '0');
+        const s = String(restSeg % 60).padStart(2, '0');
+        box.classList.add('open');
+        box.classList.toggle('ending', restSeg <= 10);
+        box.innerHTML = `
+          <span style="font-size:12px; font-weight:800; color:#93c5fd; max-width:170px; overflow:hidden; text-overflow:ellipsis;">⏱️ ${esc(crono.titulo || 'Tempo')}</span>
+          <strong style="font-family:monospace; font-size:16px; letter-spacing:0.5px;">${restSeg === 0 ? '00:00 • Fim!' : `${m}:${s}`}</strong>
+          ${IS_GESTOR_OU_PROF ? `<button type="button" onclick="encerrarCronometroAtividadeLive()" style="background:rgba(255,255,255,0.14); border:none; color:#fff; width:22px; height:22px; border-radius:50%; cursor:pointer; font-size:11px; font-weight:900;">✕</button>` : ''}
+        `;
+        if (restSeg === 0 && !tocouFim) {
+          tocouFim = true;
+          tocarSomReacao('timer');
+          clearInterval(timerAtividadeInterval);
+          timerAtividadeInterval = null;
+        }
+      };
+      atualizar();
+      timerAtividadeInterval = setInterval(atualizar, 500);
+    }
+
+    // 🏷️ FAIXA DE DESTAQUE / VOCABULÁRIO RÁPIDO NA TELA
+    let faixaDestaqueObj = null;
+
+    function abrirModalFaixaLive() {
+      if (!IS_GESTOR_OU_PROF) return;
+      const m = document.getElementById('modal-faixa-live');
+      if (!m) return;
+      const host = document.fullscreenElement || document.getElementById('meet-stage-container') || document.body;
+      if (m.parentElement !== host) host.appendChild(m);
+      const iTxt = document.getElementById('faixa-input-texto');
+      const iSub = document.getElementById('faixa-input-sub');
+      if (iTxt) iTxt.value = faixaDestaqueObj?.texto || '';
+      if (iSub) iSub.value = faixaDestaqueObj?.subtitulo || '';
+      m.style.display = 'flex';
+      setTimeout(() => iTxt?.focus(), 80);
+    }
+
+    function fecharModalFaixaLive() {
+      const m = document.getElementById('modal-faixa-live');
+      if (!m) return;
+      m.style.display = 'none';
+      if (m.parentElement !== document.body) document.body.appendChild(m);
+    }
+
+    async function publicarFaixaDestaqueLive() {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      const texto = (document.getElementById('faixa-input-texto')?.value || '').trim();
+      const subtitulo = (document.getElementById('faixa-input-sub')?.value || '').trim();
+      if (!texto) return mostrarToast('⚠️ Digite a palavra ou frase para destacar.', '#f59e0b');
+      fecharModalFaixaLive();
+      const faixa = { texto, subtitulo };
+      aplicarFaixaDestaqueLive(faixa);
+      const payload = {
+        tipo: 'FAIXA_DESTAQUE',
+        subtipo: 'FAIXA_DESTAQUE',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        faixa
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    async function removerFaixaDestaqueLive() {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      aplicarFaixaDestaqueLive(null);
+      const payload = {
+        tipo: 'FAIXA_DESTAQUE',
+        subtipo: 'FAIXA_DESTAQUE',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        faixa: null
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    function aplicarFaixaDestaqueLive(faixa) {
+      faixaDestaqueObj = (faixa && faixa.texto) ? faixa : null;
+      if (liveAtivaObj) liveAtivaObj.faixaDestaque = faixaDestaqueObj;
+      const box = document.getElementById('live-spotlight-banner');
+      if (!box) return;
+      if (!faixaDestaqueObj) {
+        box.classList.remove('open');
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = `
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:15px; font-weight:900; color:#fff; line-height:1.28; word-break:break-word;">${esc(faixaDestaqueObj.texto)}</div>
+          ${faixaDestaqueObj.subtitulo ? `<div style="font-size:12px; color:#93c5fd; margin-top:2px; font-weight:600;">${esc(faixaDestaqueObj.subtitulo)}</div>` : ''}
+        </div>
+        ${IS_GESTOR_OU_PROF ? `
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button type="button" onclick="abrirModalFaixaLive()" style="background:rgba(255,255,255,0.12); border:none; color:#fff; border-radius:7px; padding:4px 7px; font-size:11px; cursor:pointer;" title="Editar faixa">✏️</button>
+            <button type="button" onclick="removerFaixaDestaqueLive()" style="background:#e11d48; border:none; color:#fff; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:800; cursor:pointer;" title="Remover faixa">✕</button>
+          </div>
+        ` : ''}
+      `;
+      box.classList.add('open');
+    }
+
+    // 📶 INDICADOR DISCRETO DE QUALIDADE DE CONEXÃO (🟢 / 🟡 / 🔴)
+    let monitorRedeInterval = null;
+
+    function pararMonitorQualidadeRede() {
+      if (monitorRedeInterval) {
+        clearInterval(monitorRedeInterval);
+        monitorRedeInterval = null;
+      }
+    }
+
+    function iniciarMonitorQualidadeRede() {
+      pararMonitorQualidadeRede();
+      monitorRedeInterval = setInterval(async () => {
+        if (!liveAtivaObj || !liveAtivaObj.ativa) return;
+        for (const [peerKey, call] of Object.entries(chamadasAtivas)) {
+          const pc = call?.peerConnection;
+          if (!pc || typeof pc.getStats !== 'function') continue;
+          try {
+            const stats = await pc.getStats();
+            let rttMs = null;
+            stats.forEach(rep => {
+              if (rep.type === 'candidate-pair' && rep.state === 'succeeded' && typeof rep.currentRoundTripTime === 'number') {
+                rttMs = Math.round(rep.currentRoundTripTime * 1000);
+              }
+            });
+            if (rttMs === null) continue;
+            const info = Array.from(participantesSalaMap.values()).find(p => p.peerId === peerKey);
+            const pId = String(info?.userId || peerKey);
+            const icone = rttMs < 240 ? '🟢' : (rttMs < 550 ? '🟡' : '🔴');
+            const rotulo = rttMs < 240 ? 'Conexão boa' : (rttMs < 550 ? 'Internet oscilando' : 'Internet lenta');
+            const badge = document.querySelector(`[data-net-badge="${CSS.escape(pId)}"]`);
+            if (badge) {
+              badge.textContent = icone;
+              badge.title = `${rotulo} (${rttMs} ms)`;
+              badge.classList.add('visible');
+            }
+          } catch (e) {}
+        }
+      }, 5000);
+    }
+
+    // 📋 RESUMO PÓS-LIVE AO ENCERRAR
+    let resumoPosLiveAtual = null;
+
+    function abrirModalResumoPosLive(resumo) {
+      if (!resumo) return;
+      resumoPosLiveAtual = resumo;
+      const sub = document.getElementById('resumo-live-subtitulo');
+      const met = document.getElementById('resumo-live-metricas');
+      const box = document.getElementById('resumo-live-presenca');
+      if (sub) sub.textContent = `${resumo.titulo} • ${resumo.destinoNome || 'Todas as Turmas'}`;
+      if (met) {
+        met.innerHTML = `
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:10px; text-align:center;">
+            <div style="font-size:18px; font-weight:900; color:#1d4ed8;">${formatarDuracao(resumo.duracaoSeg)}</div>
+            <div style="font-size:11px; color:#64748b; font-weight:700;">⏱️ Duração</div>
+          </div>
+          <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:10px; text-align:center;">
+            <div style="font-size:18px; font-weight:900; color:#047857;">${resumo.totalParticipantes || 0}</div>
+            <div style="font-size:11px; color:#64748b; font-weight:700;">👥 Presentes</div>
+          </div>
+          <div style="background:#fefce8; border:1px solid #fde68a; border-radius:12px; padding:10px; text-align:center;">
+            <div style="font-size:18px; font-weight:900; color:#b45309;">${resumo.totalMensagensChat || 0}</div>
+            <div style="font-size:11px; color:#64748b; font-weight:700;">💬 Mensagens</div>
+          </div>
+        `;
+      }
+      if (box) {
+        const lista = Array.isArray(resumo.presencaLista) ? resumo.presencaLista : [];
+        box.innerHTML = lista.length === 0
+          ? `<div style="font-size:12.5px; color:#64748b; text-align:center; padding:14px;">Nenhum participante registrado.</div>`
+          : lista.map(r => {
+              const mins = Math.max(1, Math.round((Number(r.tempoTotalSeg) || 0) / 60));
+              return `
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:8px 11px; font-size:13px;">
+                  <span style="font-weight:700; color:#0f172a;">${r.role === 'professor' ? '🎓' : '✅'} ${esc(r.nome || 'Participante')}</span>
+                  <span style="background:#dcfce7; color:#15803d; padding:2px 9px; border-radius:99px; font-size:11px; font-weight:800;">~${mins} min</span>
+                </div>
+              `;
+            }).join('');
+      }
+      const m = document.getElementById('modal-resumo-pos-live');
+      if (m) m.style.display = 'flex';
+    }
+
+    function copiarChamadaResumoPosLive() {
+      const r = resumoPosLiveAtual;
+      if (!r) return;
+      const lista = Array.isArray(r.presencaLista) ? r.presencaLista : [];
+      const texto = [
+        `📋 *RESUMO DA AULA - PLAYCLASS & MEET*`,
+        `🖥️ *Aula:* ${r.titulo}`,
+        `🏫 *Turma:* ${r.destinoNome || 'Todas as Turmas'}`,
+        `⏱️ *Duração:* ${formatarDuracao(r.duracaoSeg)}`,
+        `👥 *Presentes (${lista.length}):*`,
+        ...lista.map(p => `✅ ${p.nome} (~${Math.max(1, Math.round((p.tempoTotalSeg || 0) / 60))} min)`)
+      ].join('\n');
+      navigator.clipboard.writeText(texto).then(() => mostrarToast('📋 Lista de chamada copiada!')).catch(() => {});
+    }
+
+    function baixarChatResumoPosLive() {
+      if (!resumoPosLiveAtual) return;
+      baixarHistoricoChatLive(resumoPosLiveAtual.chatMensagens || [], resumoPosLiveAtual.titulo);
+    }
+
     async function encerrarSalaAoVivo() {
       try {
+        const liveIdAtual = liveAtivaObj?.id;
         fecharJanelaPipFlutuanteSemRestaurar();
         maximizarChamadaAoVivo();
         limparConexoesWebRTC();
-        await fetch('/api/workspace/video-aulas/live/encerrar', {
+        const res = await fetch('/api/workspace/video-aulas/live/encerrar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ liveId: liveAtivaObj?.id, escolaId: ESCOLA_ID, autorId: USER_ID })
+          body: JSON.stringify({ liveId: liveIdAtual, escolaId: ESCOLA_ID, autorId: USER_ID })
         });
+        const data = await res.json().catch(() => null);
         liveAtivaObj = null;
         atualizarBannerLive();
         mostrarToast('⏹️ Transmissão encerrada e lista de presença salva no Histórico!');
+        if (data?.resumo) abrirModalResumoPosLive(data.resumo);
       } catch (e) {}
     }
 
@@ -8487,10 +9820,10 @@ function estaEmModoTelaCheiaOuHorizontal() {
                 liveAtivaObj.pedidosEntrada = Array.isArray(data.pedidosEntrada) ? data.pedidosEntrada : [];
               }
               if (IS_GESTOR_OU_PROF) {
-                tocarSomReacao('mao');
+                tocarSomReacao('portaria');
                 renderizarPedidosEntradaProfessor();
                 const nomePedinte = data.pedido?.userName || 'Um aluno';
-                mostrarToast(`🙋‍♂️ ${nomePedinte} pede para entrar na aula ao vivo!`, '#f59e0b');
+                mostrarToast(`🔔 ${nomePedinte} pede para entrar na aula ao vivo!`, '#f59e0b');
               }
             } else if (data.subtipo === 'RESPOSTA_ENTRADA') {
               if (liveAtivaObj) {
@@ -8552,6 +9885,16 @@ function estaEmModoTelaCheiaOuHorizontal() {
               renderizarEnqueteNaTela(data.enquete);
             } else if (data.subtipo === 'ENQUETE_ENCERRAR') {
               renderizarEnqueteNaTela(null);
+            } else if (data.subtipo === 'CHAT_REACAO' && data.msgId && data.reacoesAtualizadas) {
+              atualizarReacoesNoCardChat(data.msgId, data.reacoesAtualizadas);
+            } else if (data.subtipo === 'CHAT_FIXAR') {
+              renderizarMensagemFixadaChat(data.mensagemFixada || null);
+            } else if (data.subtipo === 'TIMER_LIVE') {
+              aplicarCronometroLive(data.cronometroAtivo || null);
+            } else if (data.subtipo === 'FAIXA_DESTAQUE') {
+              aplicarFaixaDestaqueLive(data.faixaDestaque || null);
+            } else if (data.subtipo === 'ABAIXAR_TODAS_MAOS') {
+              aplicarAbaixarTodasMaos();
             }
           }
         } catch (e) {}
