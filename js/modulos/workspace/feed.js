@@ -715,6 +715,7 @@ Workspace.Feed = {
         const btnAtivo = document.getElementById(`filtro-${tipoFiltro}`);
         if (btnAtivo) btnAtivo.classList.add('ativo');
 
+        Workspace.Feed._ordenarPostsComFixados();
         let listaFiltrada = Workspace.Feed.todosOsPosts;
         
         if (tipoFiltro === 'imagem') {
@@ -1321,10 +1322,10 @@ Workspace.Feed = {
    _ordenarPostsComFixados: () => {
         if (!Array.isArray(Workspace.Feed.todosOsPosts)) return;
         Workspace.Feed.todosOsPosts.sort((a, b) => {
-            const fixA = a.fixado ? 1 : 0;
-            const fixB = b.fixado ? 1 : 0;
+            const fixA = a.fixado === true ? 1 : 0;
+            const fixB = b.fixado === true ? 1 : 0;
             if (fixB !== fixA) return fixB - fixA;
-            return new Date(b.dataCriacao || 0) - new Date(a.dataCriacao || 0);
+            return (new Date(b.dataCriacao || 0).getTime() || 0) - (new Date(a.dataCriacao || 0).getTime() || 0);
         });
     },
 
