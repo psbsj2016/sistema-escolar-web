@@ -3435,12 +3435,25 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
 
     
 // ========================================================================
-    // 🖍 LOUSA DIGITAL - MOTOR PREMIUM V16 (COM CRONÓMETRO AO VIVO PRÓXIMO AO X)
-    // ========================================================================
+    // 🖍 LOUSA DIGITAL - MOTOR PREMIUM V17 (SVG UNIFICADO + SAVE CONFIRMADO + BADGE COLABORATIVO)
     lousaInterval: null,
     _lousaTimerInterval: null,
     _lousaSSE: null,
+    _resolveLousaSave: null,
     _lousaProfState: { ativa: false, recursos: false, turmaId: 'global', ativadaEm: null },
+
+    _lousaSvg: (nome) => {
+        const paths = {
+            clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>',
+            eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+            eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',
+            lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+            unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+            users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+            ban: '<circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/>'
+        };
+        return `<svg class="ws-lousa-hdr-ico" viewBox="0 0 24 24">${paths[nome] || ''}</svg>`;
+    },
 
     // ⛶ CSS e Controles do Modo Tela Cheia (deixa apenas [ ] à esquerda do ✕)
     injetarCSSFullscreenLousa: () => {
@@ -3448,6 +3461,11 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         const style = document.createElement('style');
         style.id = 'ws-lousa-fs-css';
         style.innerHTML = `
+            .ws-lousa-hdr-ico {
+                width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.2;
+                fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+                display: inline-block; vertical-align: middle;
+            }
             .ws-lousa-fs-btn {
                 background: rgba(30, 41, 59, 0.88);
                 border: 1px solid #475569;
@@ -3468,6 +3486,25 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                 background: #2563eb;
                 border-color: #60a5fa;
                 transform: scale(1.05);
+            }
+            .ws-lousa-collab-pill {
+                display: none;
+                align-items: center;
+                gap: 6px;
+                background: rgba(245, 158, 11, 0.18);
+                border: 1px solid #f59e0b;
+                color: #fbbf24;
+                padding: 5px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 800;
+                margin-right: 8px;
+                white-space: nowrap;
+            }
+            .ws-lousa-collab-pill.ativo { display: inline-flex; }
+            .ws-lousa-collab-dot {
+                width: 7px; height: 7px; border-radius: 50%; background: #f59e0b;
+                box-shadow: 0 0 8px #f59e0b;
             }
             .ws-lousa-modal-fs {
                 padding: 0 !important;
@@ -3574,7 +3611,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         }
     },
 
-    // ⏱️ Injeta o cronómetro e o botão [ ] (Tela Cheia) ao lado esquerdo do botão ✕
+    // ⏱️ Injeta o badge colaborativo, cronómetro SVG e botão [ ] (Tela Cheia) à esquerda do botão ✕
     garantirElementoCronometroLousa: () => {
         Workspace.Avaliacoes.injetarCSSFullscreenLousa();
 
@@ -3593,11 +3630,21 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                 }
             }
 
+            if (tipo === 'prof' && !document.getElementById('ws-lousa-collab-badge')) {
+                const collab = document.createElement('div');
+                collab.id = 'ws-lousa-collab-badge';
+                collab.className = 'ws-lousa-collab-pill';
+                collab.title = 'Os alunos desta turma podem desenhar e editar na lousa agora';
+                collab.innerHTML = `<span class="ws-lousa-collab-dot"></span>${Workspace.Avaliacoes._lousaSvg('users')}<span>Edição Liberada</span>`;
+                if (btnClose) paiBotao.insertBefore(collab, btnClose);
+                else modalHeader.appendChild(collab);
+            }
+
             if (!document.getElementById(timerId)) {
                 const badge = document.createElement('div');
                 badge.id = timerId;
                 badge.style.cssText = `background: rgba(15, 23, 42, 0.75); border: 1px solid ${corTimer.border}; color: ${corTimer.color}; padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; white-space: nowrap;`;
-                badge.innerHTML = '⏱️ 00:00:00';
+                badge.innerHTML = `${Workspace.Avaliacoes._lousaSvg('clock')}<span>00:00:00</span>`;
                 if (btnClose) paiBotao.insertBefore(badge, btnClose);
                 else modalHeader.appendChild(badge);
             }
@@ -3624,9 +3671,10 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                 const d = e.data || {};
                 if (d.type === 'LOUSA_TIMER_SYNC') {
                     Workspace.Avaliacoes.gerirRelogioUsoLousa(!!d.ativa, d.ativadaEm || null);
+                } else if (d.type === 'LOUSA_SAVE_DONE' && typeof Workspace.Avaliacoes._resolveLousaSave === 'function') {
+                    Workspace.Avaliacoes._resolveLousaSave();
                 }
             });
-            // Se o utilizador sair da tela cheia pela tecla ESC, restaura automaticamente a barra padrão
             const sincronizarEscFullscreen = () => {
                 const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
                 if (!fsEl) {
@@ -3655,11 +3703,12 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
 
         const elProf = document.getElementById('ws-lousa-timer-prof');
         const elAluno = document.getElementById('ws-lousa-timer-aluno');
+        const icoRelogio = Workspace.Avaliacoes._lousaSvg('clock');
 
         if (!ativa || !ativadaEm) {
             [elProf, elAluno].forEach(el => {
                 if (!el) return;
-                el.innerHTML = '⏱️ 00:00:00';
+                el.innerHTML = `${icoRelogio}<span>00:00:00</span>`;
                 el.style.color = '#94a3b8';
                 el.style.borderColor = '#334155';
             });
@@ -3672,10 +3721,10 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             const h = String(Math.floor(diffSeg / 3600)).padStart(2, '0');
             const m = String(Math.floor((diffSeg % 3600) / 60)).padStart(2, '0');
             const s = String(diffSeg % 60).padStart(2, '0');
-            const texto = `⏱️ ${h}:${m}:${s}`;
+            const htmlTimer = `${icoRelogio}<span>${h}:${m}:${s}</span>`;
             [elProf, elAluno].forEach(el => {
                 if (!el) return;
-                el.innerHTML = texto;
+                el.innerHTML = htmlTimer;
                 el.style.color = '#34d399';
                 el.style.borderColor = '#10b981';
             });
@@ -3685,25 +3734,24 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         Workspace.Avaliacoes._lousaTimerInterval = setInterval(atualizarVisores, 1000);
     },
 
-   carregarTurmasLousaProf: async () => {
+    carregarTurmasLousaProf: async () => {
         const selModal = document.getElementById('ws-prof-turma-lousa-modal');
         try {
             const resTurmas = await Workspace.api('/turmas', 'GET');
             const listaTurmas = Array.isArray(resTurmas) ? resTurmas : (Array.isArray(resTurmas?.turmas) ? resTurmas.turmas : []);
             const optionsHtml =
-                '<option value="nenhuma">🚫 Ninguém</option>' +
-                '<option value="global">🌍 Público Geral</option>' + 
-                listaTurmas.map(t => `<option value="${t.id || t._id || t.nome}">📚 ${Workspace.escapeHTML ? Workspace.escapeHTML(t.nome || t.name) : (t.nome || t.name)}</option>`).join('');
+                '<option value="nenhuma">Ninguém (Desativada)</option>' +
+                '<option value="global">Público Geral</option>' +
+                listaTurmas.map(t => `<option value="${t.id || t._id || t.nome}">${Workspace.escapeHTML ? Workspace.escapeHTML(t.nome || t.name) : (t.nome || t.name)}</option>`).join('');
             if (selModal) selModal.innerHTML = optionsHtml;
-        } catch(e) {
+        } catch (e) {
             if (selModal) {
-                selModal.innerHTML = '<option value="nenhuma">🚫 Ninguém</option><option value="global">🌍 Público Geral</option>';
+                selModal.innerHTML = '<option value="nenhuma">Ninguém (Desativada)</option><option value="global">Público Geral</option>';
             }
         }
     },
 
     abrirLousaProfessor: async () => {
-        // 🔒 MODO PADRÃO OBRIGATÓRIO: Inicia SEMPRE em "Ninguém" com Visualização Desativada e Recursos Desativados!
         Workspace.Avaliacoes.garantirElementoCronometroLousa();
         Workspace.Avaliacoes._lousaProfState = {
             turmaId: 'nenhuma',
@@ -3743,7 +3791,6 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
     mudarTurmaLousaIframe: async (turmaId) => {
         const tid = String(turmaId || 'nenhuma').trim();
 
-        // 1. Atualiza o estado local e destrava os botões na mesma fração de segundo!
         Workspace.Avaliacoes._lousaProfState = {
             turmaId: tid,
             ativa: false,
@@ -3752,7 +3799,6 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         };
         Workspace.Avaliacoes.renderizarBotoesLousaProf();
 
-        // 2. Avisa o iframe da lousa para carregar as telas numeradas da turma escolhida sem recarregar a página!
         const iframe = document.getElementById('iframeLousaProf');
         if (iframe && iframe.contentWindow) {
             try {
@@ -3765,7 +3811,6 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             } catch (e) {}
         }
 
-        // 3. Desativa imediatamente no servidor a visualização de qualquer turma anterior!
         try {
             await Workspace.api('/workspace/sala/workspace-lousa/status', 'PUT', {
                 turmaId: tid,
@@ -3781,47 +3826,60 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         const btnView = document.getElementById('btn-toggle-view');
         const btnRecursos = document.getElementById('btn-toggle-resources');
         const statusText = document.getElementById('ws-prof-lousa-status-modal');
+        const collabBadge = document.getElementById('ws-lousa-collab-badge');
         const { turmaId, ativa, recursos, ativadaEm } = Workspace.Avaliacoes._lousaProfState;
         const semTurma = (!turmaId || turmaId === 'nenhuma');
+        const svg = Workspace.Avaliacoes._lousaSvg;
 
         if (btnView) {
+            btnView.style.display = 'inline-flex';
+            btnView.style.alignItems = 'center';
+            btnView.style.gap = '6px';
             if (semTurma) {
                 btnView.disabled = true;
                 btnView.style.opacity = '0.45';
                 btnView.style.cursor = 'not-allowed';
                 btnView.style.background = '#475569';
-                btnView.innerHTML = '🚫 Selecione uma Turma';
+                btnView.innerHTML = `${svg('ban')}<span>Selecione uma Turma</span>`;
             } else {
                 btnView.disabled = false;
                 btnView.style.opacity = '1';
                 btnView.style.cursor = 'pointer';
-                btnView.innerHTML = ativa ? '🚫 Desativar Lousa' : '👁️ Ativar Lousa';
+                btnView.innerHTML = ativa
+                    ? `${svg('eyeOff')}<span>Desativar Lousa</span>`
+                    : `${svg('eye')}<span>Ativar Lousa</span>`;
                 btnView.style.background = ativa ? '#e74c3c' : '#3b82f6';
             }
         }
         if (btnRecursos) {
+            btnRecursos.style.display = 'inline-flex';
+            btnRecursos.style.alignItems = 'center';
+            btnRecursos.style.gap = '6px';
             if (semTurma || !ativa) {
-                btnRecursos.style.display = 'inline-flex';
                 btnRecursos.disabled = true;
                 btnRecursos.style.opacity = '0.45';
                 btnRecursos.style.cursor = 'not-allowed';
                 btnRecursos.style.background = '#475569';
-                btnRecursos.innerHTML = '🔒 Ferramentas (Ative a Lousa)';
+                btnRecursos.innerHTML = `${svg('lock')}<span>Ferramentas (Ative a Lousa)</span>`;
             } else {
-                btnRecursos.style.display = 'inline-flex';
                 btnRecursos.disabled = false;
                 btnRecursos.style.opacity = '1';
                 btnRecursos.style.cursor = 'pointer';
-                btnRecursos.innerHTML = recursos ? '🔒 Bloquear Ferramentas' : '🔓 Liberar Ferramentas';
+                btnRecursos.innerHTML = recursos
+                    ? `${svg('lock')}<span>Bloquear Ferramentas</span>`
+                    : `${svg('unlock')}<span>Liberar Ferramentas</span>`;
                 btnRecursos.style.background = recursos ? '#e74c3c' : '#f59e0b';
             }
         }
+        if (collabBadge) {
+            collabBadge.classList.toggle('ativo', Boolean(!semTurma && ativa && recursos));
+        }
         if (statusText) {
             if (semTurma) {
-                statusText.innerHTML = '⚪ Ninguém (Desativada)';
+                statusText.textContent = 'Desativada';
                 statusText.style.color = '#94a3b8';
             } else {
-                statusText.innerHTML = ativa ? (recursos ? '🟢 Ativa + Recursos Liberados' : '🟡 Ativa (Apenas Visualização)') : '⚪ Inativa para a Turma';
+                statusText.textContent = ativa ? (recursos ? 'Ativa • Edição Liberada' : 'Ativa • Somente Visualização') : 'Inativa para a Turma';
                 statusText.style.color = ativa ? (recursos ? '#10B981' : '#F59E0B') : '#94a3b8';
             }
         }
@@ -3835,8 +3893,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             Workspace.mostrarAviso('Selecione primeiro uma turma no topo antes de ativar a lousa!', 'warning');
             return;
         }
-        const novoEstadoAtiva = !ativa;
-        await Workspace.Avaliacoes.enviarComandoLousaStatus(turmaId, novoEstadoAtiva, false);
+        await Workspace.Avaliacoes.enviarComandoLousaStatus(turmaId, !ativa, false);
     },
 
     toggleRecursos: async () => {
@@ -3867,10 +3924,10 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                 ativadaEm: ativadaEmFinal
             };
             Workspace.Avaliacoes.renderizarBotoesLousaProf();
-            
+
             const iframeProf = document.getElementById('iframeLousaProf');
             if (iframeProf && iframeProf.contentWindow) {
-                try { 
+                try {
                     iframeProf.contentWindow.postMessage({
                         type: 'STATUS_LOUSA_PROF',
                         ativa: lousaAtiva,
@@ -3882,7 +3939,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                     }
                 } catch (err) {}
             }
-        } catch(e) {
+        } catch (e) {
             Workspace.mostrarAviso('Erro ao comunicar com a Lousa.', 'error');
         }
     },
@@ -3892,8 +3949,19 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         const iframe = document.getElementById('iframeLousaProf');
         if (iframe && iframe.contentWindow) {
             try {
-                iframe.contentWindow.postMessage({ type: 'FORCE_SAVE_DADOS' }, '*');
-                await new Promise(r => setTimeout(r, 220));
+                // Aguarda a confirmação real de salvamento na nuvem (ou até 1,5s se offline)
+                await new Promise((resolve) => {
+                    const timeoutId = setTimeout(() => {
+                        Workspace.Avaliacoes._resolveLousaSave = null;
+                        resolve();
+                    }, 1500);
+                    Workspace.Avaliacoes._resolveLousaSave = () => {
+                        clearTimeout(timeoutId);
+                        Workspace.Avaliacoes._resolveLousaSave = null;
+                        resolve();
+                    };
+                    iframe.contentWindow.postMessage({ type: 'FORCE_SAVE_DADOS' }, '*');
+                });
             } catch (e) {}
         }
         try {
@@ -3917,7 +3985,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         const modal = document.getElementById('ws-modal-lousa-aluno-fullscreen');
         if (modal) {
             modal.style.display = 'flex';
-            document.body.style.overflow = 'hidden'; 
+            document.body.style.overflow = 'hidden';
         }
         Workspace.Avaliacoes.iniciarMonitorLousa(true);
     },
@@ -3932,11 +4000,11 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         }
         Workspace.Avaliacoes.iniciarMonitorLousa(false);
         const iframe = document.getElementById('iframeLousaAluno');
-        if (iframe) iframe.setAttribute('src', ''); 
+        if (iframe) iframe.setAttribute('src', '');
     },
 
     iniciarMonitorLousa: async (ligar) => {
-        if (!ligar) return; 
+        if (!ligar) return;
 
         let turmaId = 'global';
         let userId = '';
@@ -3949,7 +4017,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                 userId = String(Workspace.usuario.id || '').trim();
                 alunoRefId = String(Workspace.usuario.alunoRefId || Workspace.usuario.id || '').trim();
             }
-        } catch(e) {}
+        } catch (e) {}
 
         const iframe = document.getElementById('iframeLousaAluno');
         const vBuild = typeof __APP_BUILD_VERSION__ !== 'undefined' ? __APP_BUILD_VERSION__ : Date.now();
