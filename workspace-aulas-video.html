@@ -1281,6 +1281,7 @@
     /* Faixa superior e etiqueta do palco com auto-ocultação limpa (Lousa, Partilha de Tela e Tela Cheia) */
     #live-top-header { transition: opacity 0.25s ease, transform 0.25s ease; }
     body.live-ui-oculta #live-top-header {
+      position: absolute; top: 0; left: 0; right: 0;
       opacity: 0 !important; pointer-events: none !important; transform: translateY(-100%);
     }
     #live-root-shell.live-lousa-ativa #live-top-header,
@@ -3833,7 +3834,49 @@
       document.getElementById('modal-upload').style.display = 'none';
     }
 
+    async function enviarViaVerdeR2ComProgresso(file, onProgress) {
+      const nomeOriginal = file.name || `arquivo_${Date.now()}.webm`;
+      const tipoMime = file.type || 'application/octet-stream';
+      const linkRes = await fetch('/api/workspace/upload/solicitar-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ nomeFicheiro: nomeOriginal, tipoFicheiro: tipoMime })
+      });
+      const linkData = await linkRes.json().catch(() => null);
+      if (!linkRes.ok || !linkData || !linkData.success || !linkData.urlUpload) {
+        throw new Error(linkData?.error || 'Falha ao autorizar envio na Via Verde (R2).');
+      }
+
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', linkData.urlUpload, true);
+        xhr.setRequestHeader('Content-Type', tipoMime);
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) {
+            onProgress(Math.round((e.loaded / e.total) * 100));
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve({ success: true, url: linkData.urlPublica, miniatura: null, duracaoSegundos: 0 });
+          } else {
+            reject(new Error(`Falha no envio direto para a nuvem (Status ${xhr.status}).`));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Falha de rede durante o envio direto para a nuvem.'));
+        xhr.send(file);
+      });
+    }
+
     async function fazerUploadFicheiroVideo(file, onProgress) {
+      const tamanhoMB = (file?.size || 0) / (1024 * 1024);
+
+      // Vídeos acima de 95MB vão direto pela Via Verde (Cloudflare R2) para evitar limite de 100MB do Cloudinary
+      if (tamanhoMB > 95) {
+        return enviarViaVerdeR2ComProgresso(file, onProgress);
+      }
+
       const sigRes = await fetch('/api/workspace/video-aulas/assinatura-upload', {
         method: 'GET',
         credentials: 'include'
@@ -3841,71 +3884,80 @@
       const sigData = await sigRes.json().catch(() => null);
 
       if (sigData && sigData.success && sigData.cloudName && sigData.signature) {
-        return new Promise((resolve, reject) => {
-          const urlCloudinary = `https://api.cloudinary.com/v1_1/${sigData.cloudName}/video/upload`;
-          const formData = new FormData();
-          formData.append('file', file);
-          formData.append('api_key', sigData.apiKey);
-          formData.append('timestamp', sigData.timestamp);
-          formData.append('signature', sigData.signature);
-          formData.append('folder', sigData.folder);
+        try {
+          return await new Promise((resolve, reject) => {
+            const urlCloudinary = `https://api.cloudinary.com/v1_1/${sigData.cloudName}/video/upload`;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('api_key', sigData.apiKey);
+            formData.append('timestamp', sigData.timestamp);
+            formData.append('signature', sigData.signature);
+            formData.append('folder', sigData.folder);
 
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', urlCloudinary, true);
+
+            xhr.upload.onprogress = (e) => {
+              if (e.lengthComputable && onProgress) {
+                onProgress(Math.round((e.loaded / e.total) * 100));
+              }
+            };
+
+            xhr.onload = () => {
+              try {
+                const resp = JSON.parse(xhr.responseText || '{}');
+                if (xhr.status >= 200 && xhr.status < 300 && resp.secure_url) {
+                  const miniaturaAuto = resp.secure_url.replace(/\.(mp4|webm|mov|mkv|ogg)$/i, '.jpg');
+                  resolve({
+                    success: true,
+                    url: resp.secure_url,
+                    miniatura: miniaturaAuto,
+                    duracaoSegundos: resp.duration ? Math.round(resp.duration) : 0
+                  });
+                } else {
+                  reject(new Error(resp.error?.message || 'O Cloudinary recusou o ficheiro de vídeo.'));
+                }
+              } catch (err) {
+                reject(new Error('Erro ao ler confirmação da nuvem de vídeos.'));
+              }
+            };
+
+            xhr.onerror = () => reject(new Error('Falha de ligação direta com a nuvem de vídeos.'));
+            xhr.send(formData);
+          });
+        } catch (errCloud) {
+          // Fallback automático para a Via Verde (R2) caso o Cloudinary recuse tamanho/formato
+          return enviarViaVerdeR2ComProgresso(file, onProgress);
+        }
+      }
+
+      try {
+        return await enviarViaVerdeR2ComProgresso(file, onProgress);
+      } catch (errR2) {
+        return new Promise((resolve, reject) => {
+          const formData = new FormData();
+          formData.append('video', file);
           const xhr = new XMLHttpRequest();
-          xhr.open('POST', urlCloudinary, true);
+          xhr.open('POST', '/api/workspace/video-aulas/upload-video', true);
+          xhr.withCredentials = true;
 
           xhr.upload.onprogress = (e) => {
-            if (e.lengthComputable && onProgress) {
-              onProgress(Math.round((e.loaded / e.total) * 100));
-            }
+            if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
           };
 
           xhr.onload = () => {
             try {
               const resp = JSON.parse(xhr.responseText || '{}');
-              if (xhr.status >= 200 && xhr.status < 300 && resp.secure_url) {
-                const miniaturaAuto = resp.secure_url.replace(/\.(mp4|webm|mov|mkv|ogg)$/i, '.jpg');
-                resolve({
-                  success: true,
-                  url: resp.secure_url,
-                  miniatura: miniaturaAuto,
-                  duracaoSegundos: resp.duration ? Math.round(resp.duration) : 0
-                });
-              } else {
-                reject(new Error(resp.error?.message || 'O Cloudinary recusou o ficheiro de vídeo.'));
-              }
+              if (xhr.status >= 200 && xhr.status < 300 && resp.success) resolve(resp);
+              else reject(new Error(resp.error || `Falha no servidor (Status ${xhr.status}).`));
             } catch (err) {
-              reject(new Error('Erro ao ler confirmação da nuvem de vídeos.'));
+              reject(new Error('O servidor demorou a responder ou excedeu o limite.'));
             }
           };
-
-          xhr.onerror = () => reject(new Error('Falha de ligação direta com a nuvem de vídeos.'));
+          xhr.onerror = () => reject(new Error('Falha de rede durante o envio do vídeo.'));
           xhr.send(formData);
         });
       }
-
-      return new Promise((resolve, reject) => {
-        const formData = new FormData();
-        formData.append('video', file);
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/workspace/video-aulas/upload-video', true);
-        xhr.withCredentials = true;
-
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
-        };
-
-        xhr.onload = () => {
-          try {
-            const resp = JSON.parse(xhr.responseText || '{}');
-            if (xhr.status >= 200 && xhr.status < 300 && resp.success) resolve(resp);
-            else reject(new Error(resp.error || `Falha no servidor (Status ${xhr.status}).`));
-          } catch (err) {
-            reject(new Error('O servidor demorou a responder ou excedeu o limite.'));
-          }
-        };
-        xhr.onerror = () => reject(new Error('Falha de rede durante o envio do vídeo.'));
-        xhr.send(formData);
-      });
     }
 
     async function salvarNovaVideoAula() {
@@ -3969,15 +4021,25 @@
         }
 
         if (matFileInput && matFileInput.files[0]) {
+          const arqMat = matFileInput.files[0];
           wrap.style.display = 'block';
           labelProg.innerText = '📎 A enviar Material de Apoio...';
-          const fdMat = new FormData();
-          fdMat.append('anexos', matFileInput.files[0]);
-          const upMatRes = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: fdMat });
-          const upMatData = await upMatRes.json().catch(() => null);
-          if (upMatRes.ok && upMatData?.success && upMatData.anexos?.[0]?.url) {
-            materialUrl = upMatData.anexos[0].url;
-            if (!materialNome) materialNome = matFileInput.files[0].name;
+          try {
+            const upR2 = await enviarViaVerdeR2ComProgresso(arqMat, (pct) => {
+              bar.style.width = pct + '%';
+              pctTxt.innerText = pct + '%';
+            });
+            materialUrl = upR2.url;
+            if (!materialNome) materialNome = arqMat.name;
+          } catch (errMatR2) {
+            const fdMat = new FormData();
+            fdMat.append('anexos', arqMat);
+            const upMatRes = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: fdMat });
+            const upMatData = await upMatRes.json().catch(() => null);
+            if (upMatRes.ok && upMatData?.success && upMatData.anexos?.[0]?.url) {
+              materialUrl = upMatData.anexos[0].url;
+              if (!materialNome) materialNome = arqMat.name;
+            }
           }
         }
 
@@ -4020,8 +4082,30 @@
         if (estavaAssistindoEste) {
           const atualizado = catalogoVideos.find(v => v.id === idAlvoEdicao);
           if (atualizado) {
-            if (atualizado.urlVideo !== urlAnterior) reproduzirVideo(atualizado.id);
-            else reproduzirVideo(atualizado.id);
+            if (atualizado.urlVideo !== urlAnterior) {
+              reproduzirVideo(atualizado.id);
+            } else {
+              // Atualiza apenas os metadados e a barra lateral sem reiniciar a reprodução do vídeo!
+              videoAtualObj = atualizado;
+              const seqObj = catalogoSequencias.find(s => s.slug === atualizado.assuntoSlug);
+              sequenciaAtualLista = seqObj ? seqObj.videos : [atualizado];
+              document.getElementById('player-assunto-badge').innerText = atualizado.assunto;
+              document.getElementById('player-ordem-badge').innerText = `Aula ${atualizado.ordem || 1} de ${sequenciaAtualLista.length}`;
+              document.getElementById('player-titulo').innerText = atualizado.titulo;
+              document.getElementById('player-descricao').innerHTML = formatarTextoComTimestamps(atualizado.descricao || 'Sem descrição adicional.');
+              const btnMat = document.getElementById('btn-material-apoio-video');
+              const lblMat = document.getElementById('lbl-material-apoio-video');
+              if (btnMat) {
+                if (atualizado.materialUrl && /^(https?:\/\/|\/)/i.test(atualizado.materialUrl)) {
+                  btnMat.href = atualizado.materialUrl;
+                  btnMat.style.display = 'inline-flex';
+                  if (lblMat) lblMat.innerText = atualizado.materialNome || 'Baixar Material de Apoio';
+                } else {
+                  btnMat.style.display = 'none';
+                }
+              }
+              renderizarFilaSequenciaSidebar();
+            }
           }
         }
       } catch (err) {
@@ -4107,6 +4191,7 @@
       const destinoNome = sel.options[sel.selectedIndex]?.getAttribute('data-nome') || 'Todas as Turmas';
       const dataAgendada = document.getElementById('live-data-agendada-input')?.value || '';
       const publicarNaSalaAcessos = Boolean(document.getElementById('chk-publicar-sala-acessos')?.checked);
+      const urlBaseWorkspace = obterUrlBaseWorkspace();
 
       try {
         const res = await fetch('/api/workspace/video-aulas/live/gerar-link', {
@@ -4117,6 +4202,8 @@
             escolaId: ESCOLA_ID,
             titulo, assunto, destino, destinoNome,
             dataAgendada: dataAgendada || null,
+            criarNaSalaAcessos: publicarNaSalaAcessos,
+            urlBaseWorkspace,
             professorNome: USER_NAME,
             autorId: USER_ID
           })
@@ -4130,29 +4217,9 @@
         historicoLivesCache.unshift(data.live);
         popularSeletorLivesAgendadas();
 
-        const linkCripto = `${obterUrlBaseWorkspace()}#live-${data.live.tokenCriptografado}`;
+        const linkCripto = `${urlBaseWorkspace}#live-${data.live.tokenCriptografado}`;
         const inputLink = document.getElementById('live-crypto-link-input');
         if (inputLink) inputLink.value = linkCripto;
-
-        if (publicarNaSalaAcessos) {
-          const dataHoraFinal = dataAgendada || new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-          await fetch('/api/workspace/avaliacoes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              titulo: titulo,
-              tipo: 'online',
-              dataAgendada: dataHoraFinal,
-              linkSala: linkCripto,
-              escolaId: ESCOLA_ID,
-              autorNome: USER_NAME,
-              destino: destino,
-              destinoNome: destinoNome,
-              status: 'ativa'
-            })
-          }).catch(() => {});
-        }
 
         navigator.clipboard.writeText(linkCripto).then(() => {
           mostrarToast(publicarNaSalaAcessos
@@ -5537,6 +5604,8 @@
         });
         delete estadoMicsPorId[idLimpo];
         delete estadoCamsPorId[idLimpo];
+        activeSpeakerAnalysers.delete(idLimpo);
+        streamsPorParticipantId.delete(idLimpo);
       }
       if (removidos === 0 && chaveAluno) {
         document.querySelectorAll(`[data-aluno-chave="${CSS.escape(chaveAluno)}"]`).forEach(el => el.remove());
@@ -6302,8 +6371,16 @@
       }
       if (pipVideo) pipVideo.style.opacity = mostrarVideoReal ? '1' : '0';
       if (pipAvatarWrap) pipAvatarWrap.style.display = mostrarVideoReal ? 'none' : 'flex';
-      if (pipAvatarCircle) pipAvatarCircle.innerHTML = gerarHtmlAvatarCentro(nomeExibido);
-      if (pipAvatarNome) pipAvatarNome.textContent = nomeExibido;
+      if (pipAvatarCircle) {
+        const avKey = `${nomeExibido}|${obterAvatarLive(nomeExibido) || ''}`;
+        if (pipAvatarCircle.dataset.avKey !== avKey) {
+          pipAvatarCircle.dataset.avKey = avKey;
+          pipAvatarCircle.innerHTML = gerarHtmlAvatarCentro(nomeExibido);
+        }
+      }
+      if (pipAvatarNome && pipAvatarNome.textContent !== nomeExibido) {
+        pipAvatarNome.textContent = nomeExibido;
+      }
 
       const btnMic = d.getElementById('pip-btn-mic');
       if (btnMic) {
@@ -6720,29 +6797,54 @@
           filtrarPorAssunto(d.playlistSlug);
         }
       } else if (d.type === 'REANIMAR_CATALOGO_SILENCIOSO') {
-        const emLive = document.body.classList.contains('modo-cinema-live') || Boolean(liveAtivaObj && liveAtivaObj.ativa);
+        const emLive = document.body.classList.contains('modo-cinema-live') || estaEmChamadaRealAtiva();
         if (!emLive) carregarCatalogo(false);
       }
     });
 
-    // 🖍️ PROJETAR LOUSA (EXCLUSIVO PARA O PROFESSOR ACIONAR)
+    // 🖍️ PROJETAR LOUSA (EXCLUSIVO PARA O PROFESSOR ACIONAR — ATIVA STATUS DA SALA E SALVA AO FECHAR)
     async function alternarProjecaoLousaNaLive(forcarEstado = null) {
       if (!IS_GESTOR_OU_PROF) return;
-      const novoEstado = forcarEstado !== null ? forcarEstado : !lousaProjetadaAtiva;
+      const novoEstado = forcarEstado !== null ? Boolean(forcarEstado) : !lousaProjetadaAtiva;
+      const salaLousaId = liveAtivaObj?.codigoSala || 'sala_live';
+
+      // Antes de fechar a lousa, pede para ela salvar o último desenho no servidor
+      if (!novoEstado) {
+        try {
+          const iframeLousa = document.getElementById('iframe-lousa-live');
+          if (iframeLousa && iframeLousa.contentWindow) {
+            iframeLousa.contentWindow.postMessage({ type: 'FORCE_SAVE_DADOS' }, '*');
+            await new Promise(r => setTimeout(r, 180));
+          }
+        } catch (e) {}
+      }
+
+      // Sincroniza o status oficial da Lousa para que os alunos não fiquem presos em "Aguardando Liberação"
+      try {
+        await fetch('/api/workspace/sala/workspace-lousa/status', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            turmaId: salaLousaId,
+            ativa: novoEstado,
+            recursos: false
+          })
+        });
+      } catch (e) {}
+
       aplicarProjecaoLousaVisual(novoEstado);
 
       const payload = {
         tipo: 'PROJETAR_LOUSA',
         subtipo: 'PROJETAR_LOUSA',
-        salaCodigo: liveAtivaObj?.codigoSala || 'sala_live',
+        salaCodigo: salaLousaId,
         escolaId: ESCOLA_ID,
         lousaAtiva: novoEstado,
         autorNome: USER_NAME
       };
 
-      conexoesAlunos.forEach(conn => {
-        try { if (conn && conn.open) conn.send(payload); } catch (e) {}
-      });
+      enviarDadosParaTodosPeers(payload);
 
       try {
         await fetch('/api/workspace/video-aulas/live/evento', {
@@ -7552,11 +7654,24 @@
 
     async function alternarCameraFrontalTraseira() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      const modoAnterior = facingModeLocal;
+      const estavaAtiva = Boolean(camAtiva);
       facingModeLocal = (facingModeLocal === 'user') ? 'environment' : 'user';
+
+      // No Android/iOS é obrigatório liberar a câmara atual antes de abrir a outra
+      if (meuStreamLocal) {
+        meuStreamLocal.getVideoTracks().forEach(t => {
+          if (!t._isFallbackTrack) {
+            meuStreamLocal.removeTrack(t);
+            try { t.stop(); } catch (e) {}
+          }
+        });
+      }
+
       try {
         const novoSt = await navigator.mediaDevices.getUserMedia({ video: obterOpcoesVideoLocal(), audio: false });
         const novaTrilha = novoSt.getVideoTracks()[0];
-        if (!novaTrilha) return;
+        if (!novaTrilha) throw new Error('Sem trilha de vídeo');
         if (!meuStreamLocal) meuStreamLocal = new MediaStream();
         meuStreamLocal.getVideoTracks().forEach(t => { meuStreamLocal.removeTrack(t); try { t.stop(); } catch (e) {} });
         camAtiva = true;
@@ -7571,7 +7686,22 @@
         transmitirMeuStatusCamara(true);
         mostrarToast(facingModeLocal === 'environment' ? '📷 Câmara traseira ativada!' : '📷 Câmara frontal ativada!');
       } catch (e) {
-        facingModeLocal = (facingModeLocal === 'user') ? 'environment' : 'user';
+        facingModeLocal = modoAnterior;
+        // Se falhou ao trocar, reabre a câmara anterior para não deixar o vídeo congelado
+        if (estavaAtiva) {
+          try {
+            const stAnt = await navigator.mediaDevices.getUserMedia({ video: obterOpcoesVideoLocal(), audio: false });
+            const trAnt = stAnt.getVideoTracks()[0];
+            if (trAnt && meuStreamLocal) {
+              meuStreamLocal.addTrack(trAnt);
+              if (!profTelaPartilhadaAtiva) {
+                streamTransmissaoAtual = meuStreamLocal;
+                await substituirTrilhaEmTodasChamadas('video', trAnt);
+              }
+              atualizarPreviewVideoLocal();
+            }
+          } catch (e2) {}
+        }
         mostrarToast('⚠️ Este aparelho não possui outra câmara disponível.', '#f59e0b');
       }
     }
@@ -7838,9 +7968,14 @@
       conexoesAlunos = Array.from(conexoesDadosMap.values());
 
       conn.on('open', () => {
-        if (IS_GESTOR_OU_PROF && lousaProjetadaAtiva) {
-          try { conn.send({ tipo: 'PROJETAR_LOUSA', lousaAtiva: true }); } catch (e) {}
-        }
+        if (!IS_GESTOR_OU_PROF) return;
+        try {
+          if (lousaProjetadaAtiva) conn.send({ tipo: 'PROJETAR_LOUSA', lousaAtiva: true });
+          if (cronometroAtivoObj) conn.send({ tipo: 'TIMER_LIVE', cronometro: cronometroAtivoObj });
+          if (faixaDestaqueObj) conn.send({ tipo: 'FAIXA_DESTAQUE', faixa: faixaDestaqueObj });
+          if (liveAtivaObj?.enqueteAtiva) conn.send({ tipo: 'ENQUETE_NOVA', enquete: liveAtivaObj.enqueteAtiva });
+          if (liveAtivaObj?.mensagemFixada) conn.send({ tipo: 'CHAT_FIXAR', mensagemFixada: liveAtivaObj.mensagemFixada });
+        } catch (e) {}
       });
 
       conn.on('data', (dados) => {
@@ -7879,6 +8014,8 @@
           aplicarCronometroLive(dados.cronometro || dados.cronometroAtivo || null);
         } else if (dados.tipo === 'FAIXA_DESTAQUE') {
           aplicarFaixaDestaqueLive(dados.faixa || dados.faixaDestaque || null);
+        } else if (dados.tipo === 'ENQUETE_NOVA' && dados.enquete) {
+          renderizarEnqueteNaTela(dados.enquete);
         } else if (dados.tipo === 'ABAIXAR_TODAS_MAOS') {
           aplicarAbaixarTodasMaos();
         } else if (dados.tipo === 'SAIU_ALUNO') {
@@ -9497,9 +9634,13 @@ function estaEmModoTelaCheiaOuHorizontal() {
       baixarHistoricoChatLive(resumoPosLiveAtual.chatMensagens || [], resumoPosLiveAtual.titulo);
     }
 
-    async function encerrarSalaAoVivo() {
+    async function encerrarSalaAoVivo(pularConfirmacao = false) {
+      if (!pularConfirmacao && !confirm('Deseja encerrar a transmissão ao vivo para toda a turma?')) return;
       try {
         const liveIdAtual = liveAtivaObj?.id;
+        if (lousaProjetadaAtiva) {
+          await alternarProjecaoLousaNaLive(false);
+        }
         fecharJanelaPipFlutuanteSemRestaurar();
         maximizarChamadaAoVivo();
         limparConexoesWebRTC();
@@ -9517,6 +9658,20 @@ function estaEmModoTelaCheiaOuHorizontal() {
       } catch (e) {}
     }
 
+    // 💾 Salva cópia local .webm caso o upload na nuvem falhe (nunca perde a aula gravada!)
+    function baixarCopiaLocalGravacao(blob) {
+      try {
+        const urlTmp = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = urlTmp;
+        a.download = `gravacao_aula_${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(urlTmp), 5000);
+      } catch (e) {}
+    }
+
     // ⏺️ GRAVADOR HD COM MIXAGEM REAL DE ÁUDIO (Microfone + Áudio da Aba + Voz de Todos os Alunos!)
     let recAudioMixCtx = null;
 
@@ -9531,6 +9686,10 @@ function estaEmModoTelaCheiaOuHorizontal() {
         const audioStreamsParaMixar = [];
         const streamsExtrasParaParar = [];
 
+        const trilhaMicExistente = meuStreamLocal
+          ? meuStreamLocal.getAudioTracks().find(t => !t._isFallbackTrack && t.readyState === 'live')
+          : null;
+
         if (modo === 'screen') {
           const displayStream = await navigator.mediaDevices.getDisplayMedia({
             video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 24 } },
@@ -9541,16 +9700,31 @@ function estaEmModoTelaCheiaOuHorizontal() {
           if (displayStream.getAudioTracks().length > 0) {
             audioStreamsParaMixar.push(new MediaStream(displayStream.getAudioTracks()));
           }
-          try {
-            const micSt = await navigator.mediaDevices.getUserMedia({ audio: OPCOES_AUDIO_ANTI_ECO });
-            streamsExtrasParaParar.push(micSt);
-            audioStreamsParaMixar.push(micSt);
-          } catch (e) {}
+          // Reaproveita o microfone da Live (evita conflito de hardware e respeita o botão Mudo)
+          if (trilhaMicExistente) {
+            audioStreamsParaMixar.push(new MediaStream([trilhaMicExistente]));
+          } else {
+            try {
+              const micSt = await navigator.mediaDevices.getUserMedia({ audio: OPCOES_AUDIO_ANTI_ECO });
+              streamsExtrasParaParar.push(micSt);
+              audioStreamsParaMixar.push(micSt);
+            } catch (e) {}
+          }
         } else {
-          const camSt = await navigator.mediaDevices.getUserMedia({ video: true, audio: OPCOES_AUDIO_ANTI_ECO });
-          streamsExtrasParaParar.push(camSt);
-          videoTracks = [...camSt.getVideoTracks()];
-          audioStreamsParaMixar.push(camSt);
+          const trilhaCamExistente = (camAtiva && meuStreamLocal)
+            ? meuStreamLocal.getVideoTracks().find(t => !t._isFallbackTrack && t.readyState === 'live')
+            : null;
+          if (trilhaCamExistente) {
+            videoTracks = [trilhaCamExistente];
+            if (trilhaMicExistente) {
+              audioStreamsParaMixar.push(new MediaStream([trilhaMicExistente]));
+            }
+          } else {
+            const camSt = await navigator.mediaDevices.getUserMedia({ video: true, audio: OPCOES_AUDIO_ANTI_ECO });
+            streamsExtrasParaParar.push(camSt);
+            videoTracks = [...camSt.getVideoTracks()];
+            audioStreamsParaMixar.push(camSt);
+          }
         }
 
         // Inclui também o áudio de TODOS os alunos conectados na chamada!
@@ -9586,7 +9760,6 @@ function estaEmModoTelaCheiaOuHorizontal() {
           ? 'video/webm;codecs=vp9,opus'
           : 'video/webm';
 
-        // 1.2 Mbps para tela/slides nítidos (850 kbps para câmara)
         mediaRecorderLive = new MediaRecorder(streamFinal, {
           mimeType: mime,
           videoBitsPerSecond: modo === 'screen' ? 1200000 : 850000,
@@ -9595,6 +9768,15 @@ function estaEmModoTelaCheiaOuHorizontal() {
         mediaRecorderLive.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) recordedChunksLive.push(ev.data);
         };
+
+        // Se o professor clicar em "Parar compartilhamento" na barra do navegador, finaliza a gravação automaticamente
+        if (modo === 'screen' && videoTracks[0]) {
+          videoTracks[0].addEventListener('ended', () => {
+            if (mediaRecorderLive && mediaRecorderLive.state === 'recording') {
+              pararGravacaoEPublicar();
+            }
+          });
+        }
 
         mediaRecorderLive.onstop = async () => {
           clearInterval(recTimerInterval);
@@ -9638,7 +9820,8 @@ function estaEmModoTelaCheiaOuHorizontal() {
             mostrarToast('🎉 Gravação da Live publicada automaticamente no Catálogo!');
             await carregarCatalogo(false);
           } catch (errUp) {
-            mostrarToast('Erro ao salvar gravação na nuvem.', '#e11d48');
+            baixarCopiaLocalGravacao(blob);
+            mostrarToast('⚠️ Falha no envio para a nuvem — salvamos uma cópia (.webm) no seu aparelho!', '#f59e0b');
           }
         };
 
@@ -9708,19 +9891,23 @@ function estaEmModoTelaCheiaOuHorizontal() {
     let atualizacaoPendentePosLive = false;
     let ultimoEstadoProtecaoLive = null;
 
+    // 🎯 Indica se o utilizador está EFETIVAMENTE conectado na chamada (evita prender o X de quem só vê vídeo gravado)
+    function estaEmChamadaRealAtiva() {
+      const temConexaoPeer = Boolean(peerInstance && !peerInstance.destroyed);
+      const gravandoAgora = Boolean(mediaRecorderLive && mediaRecorderLive.state === 'recording');
+      const aguardandoPortaria = (typeof statusPortariaAluno !== 'undefined' && statusPortariaAluno === 'aguardando');
+      return Boolean(temConexaoPeer || gravandoAgora || aguardandoPortaria);
+    }
+    window.estaEmChamadaRealAtiva = estaEmChamadaRealAtiva;
+
     function estaEmLiveOuAtividadeCriticaPlayClass() {
       const viewLiveVisivel = document.getElementById('view-live')?.style.display === 'block';
-      const temLiveAtiva = Boolean(liveAtivaObj && liveAtivaObj.ativa);
-      const temConexaoPeer = Boolean(peerInstance && !peerInstance.destroyed);
       const emModoLiveOuPip = Boolean(
         document.body.classList.contains('modo-cinema-live') ||
         document.body.classList.contains('modo-pip-interno') ||
         document.body.classList.contains('modo-minimizado-pip')
       );
-      const gravandoAgora = Boolean(mediaRecorderLive && mediaRecorderLive.state === 'recording');
-      const aguardandoPortaria = (typeof statusPortariaAluno !== 'undefined' && statusPortariaAluno === 'aguardando');
-
-      return Boolean(temLiveAtiva || temConexaoPeer || emModoLiveOuPip || gravandoAgora || aguardandoPortaria || viewLiveVisivel);
+      return Boolean(estaEmChamadaRealAtiva() || emModoLiveOuPip || viewLiveVisivel);
     }
 
     function sincronizarProtecaoLiveComPai() {
@@ -9798,10 +9985,19 @@ function estaEmModoTelaCheiaOuHorizontal() {
           if (data.type === 'VIDEO_LIVE_STATUS') {
             if (data.ativa && data.live) {
               if (!itemPermitidoParaMinhaTurma(data.live)) return;
+              // Se outro professor iniciar outra live na mesma escola, não invade o estúdio nem a aula deste professor
+              if (IS_GESTOR_OU_PROF && data.live.autorId && String(data.live.autorId) !== String(USER_ID)) return;
+              // Se já estou conectado em outra live ativa, não me arranca da aula atual
+              if (estaEmChamadaRealAtiva() && liveAtivaObj && liveAtivaObj.id !== data.live.id) return;
               liveAtivaObj = data.live;
             } else {
+              // Ignora encerramento de outra sala simultânea
+              if (liveAtivaObj && (data.liveId || data.codigoSala)) {
+                const mesmaLive = (data.liveId && String(data.liveId) === String(liveAtivaObj.id)) ||
+                                  (data.codigoSala && String(data.codigoSala) === String(liveAtivaObj.codigoSala));
+                if (!mesmaLive) return;
+              }
               liveAtivaObj = null;
-              // Se havia uma atualização de versão aguardando o fim da live, aplica agora que a live terminou
               if (atualizacaoPendentePosLive) {
                 window.location.reload();
                 return;
