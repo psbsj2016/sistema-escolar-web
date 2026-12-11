@@ -1698,9 +1698,7 @@
         undoStack = (sc.id && undoByScreen.get(sc.id)) ? undoByScreen.get(sc.id) : [];
         redoStack = (sc.id && redoByScreen.get(sc.id)) ? redoByScreen.get(sc.id) : [];
         confirmarEditoresAbertosAntesDeSalvar();
-        hoveredShape = null;
-        selectedShape = null;
-        esconderBarraFlutuanteForma();
+        limparSelecaoTotal();
         atualizarVisorZoom();
         atualizarBarraNumeracaoTelas();
         desenharQuadro();
@@ -5323,6 +5321,7 @@
 
       canvas.addEventListener('dblclick', (e) => {
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
+        if (['eraser', 'laser', 'highlighter', 'stamp'].includes(currentTool)) return;
         const pt = telaParaQuadro(e.clientX, e.clientY);
         const hit = encontrarElementoNoPonto(pt);
         if (!hit || !hit.shape || hit.shape.locked) return;
@@ -5471,6 +5470,7 @@
         const r = anchorBtn.getBoundingClientRect();
         if (outroPopoverEl) outroPopoverEl.style.display = 'none';
         if (mindmapPopover && popoverEl !== mindmapPopover) mindmapPopover.style.display = 'none';
+        if (typeof fecharPopoversExtras === 'function') fecharPopoversExtras();
         const abrir = popoverEl.style.display !== 'flex';
         popoverEl.style.display = abrir ? 'flex' : 'none';
         if (abrir) {
@@ -6509,19 +6509,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       const CORES_MAPAS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5', '#db2777'];
 
       function excluirElementoDireto(alvo) {
-        if (!alvo) return;
-        if (activeInlineMapEdit && activeInlineMapEdit.shape === alvo) fecharEditorInlineMapa(false);
-        registrarHistoricoUndo();
-        shapes = shapes.filter(s => s !== alvo);
-        if (hoveredShape === alvo) hoveredShape = null;
-        if (selectedShape === alvo) selectedShape = null;
-        hoveredMapSlot = null;
-        hoveredHandle = null;
-        guardarEstadoNaTelaAtual();
-        atualizarBarraNumeracaoTelas();
-        atualizarCursorCanvas();
-        desenharQuadro();
-        agendarSalvamentoNuvem(20);
+        if (alvo && typeof excluirListaElementos === 'function') excluirListaElementos([alvo]);
       }
 
       function criarModeloMapaPadrao(tipo) {
@@ -6666,11 +6654,13 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         registrarHistoricoUndo();
         const novoMapa = criarModeloMapaPadrao(tipo);
         shapes.push(novoMapa);
-        hoveredShape = novoMapa;
-        selectedShape = novoMapa;
         guardarEstadoNaTelaAtual();
         atualizarBarraNumeracaoTelas();
-        selecionarFerramenta('pan');
+        selecionarFerramenta('select', true);
+        selectedShape = novoMapa;
+        selectedShapes = [novoMapa];
+        sincronizarBarrasSelecao();
+        desenharQuadro();
         agendarSalvamentoNuvem(30);
       }
 
@@ -7295,6 +7285,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const r = anchorBtn.getBoundingClientRect();
         if (colorPopover) colorPopover.style.display = 'none';
         if (shapesPopover) shapesPopover.style.display = 'none';
+        if (typeof fecharPopoversExtras === 'function') fecharPopoversExtras();
         const abrir = mindmapPopover.style.display !== 'flex';
         mindmapPopover.style.display = abrir ? 'flex' : 'none';
         if (abrir) {
