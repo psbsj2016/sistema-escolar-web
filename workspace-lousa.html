@@ -730,6 +730,7 @@
       overflow: hidden;
       flex-direction: column;
       gap: 0;
+      animation: none;
     }
     .mm-gal-header {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -918,7 +919,7 @@
         <div class="sidebar-section" id="ui-studio-bar">
           <div class="sidebar-section-title">Recursos da Aula</div>
           <div class="tools-grid-compact">
-            <button type="button" class="tool-btn" id="btn-open-mindmaps-popover" title="Mapas Mentais (10 formatos)">
+            <button type="button" class="tool-btn" id="btn-open-mindmaps-popover" title="Mapas Mentais (15 formatos)">
               <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><line x1="9.7" y1="10" x2="6.6" y2="7.3"/><line x1="14.3" y1="10" x2="17.4" y2="7.3"/><line x1="9.7" y1="14" x2="6.6" y2="16.7"/><line x1="14.3" y1="14" x2="17.4" y2="16.7"/></svg> Mapas ▾
             </button>
             <button type="button" class="tool-btn" id="btn-insert-table" title="Inserir Tabela Editável">
@@ -1069,7 +1070,7 @@
         <button type="button" class="qd-btn" id="qd-btn-shapes" title="Figuras e Setas (R / A)">
           <svg class="ico-svg" viewBox="0 0 24 24"><rect x="3" y="13" width="8" height="8" rx="1.5"/><circle cx="17" cy="7" r="4"/><path d="M14 21l4-7 4 7z"/></svg>
         </button>
-        <button type="button" class="qd-btn" id="qd-btn-mindmaps" title="Mapas Mentais (10 Formatos)">
+        <button type="button" class="qd-btn" id="qd-btn-mindmaps" title="Mapas Mentais (15 Formatos)">
           <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><line x1="9.7" y1="10" x2="6.6" y2="7.3"/><line x1="14.3" y1="10" x2="17.4" y2="7.3"/><line x1="9.7" y1="14" x2="6.6" y2="16.7"/><line x1="14.3" y1="14" x2="17.4" y2="16.7"/></svg>
         </button>
         <button type="button" class="qd-btn" id="qd-btn-table" title="Inserir Tabela Editável">
@@ -5172,7 +5173,8 @@
       function atualizarCursorPro() {
         atualizarCursorCanvas();
         if (role === 'aluno' && isReadonly) return;
-        if (isPanningBoard || movingShape || movingMulti) { canvas.style.cursor = 'grabbing'; return; }
+        if (mmConnectState && mmConnectState.shape) { canvas.style.cursor = 'crosshair'; return; }
+        if (isPanningBoard || movingShape || movingMulti || draggingMapNode) { canvas.style.cursor = 'grabbing'; return; }
         if (resizingShape || hoveredHandle) return;
         if (currentTool === 'select') canvas.style.cursor = 'default';
         else if (currentTool === 'stamp') canvas.style.cursor = 'crosshair';
@@ -5206,6 +5208,8 @@
         selectedShapes = [];
         hoveredShape = null;
         hoveredHandle = null;
+        draggingMapNode = null;
+        if (typeof sairModoConectarMapa === 'function') sairModoConectarMapa();
         esconderBarraFlutuanteForma();
         if (typeof esconderBarraFlutuanteObjeto === 'function') esconderBarraFlutuanteObjeto();
       }
@@ -6313,7 +6317,7 @@
           activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (activeTouchPointers.size === 2) {
             const pts = Array.from(activeTouchPointers.values());
-            activeShape = null; movingShape = null; resizingShape = null; selectionMarquee = null;
+            activeShape = null; movingShape = null; draggingMapNode = null; resizingShape = null; selectionMarquee = null;
             isPointerDown = false; activeSmartGuides = [];
             pinchStartState = {
               dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
