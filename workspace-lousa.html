@@ -383,7 +383,7 @@
       color: rgba(100, 116, 139, 0.65); font-weight: 500; font-style: normal; pointer-events: none;
     }
 
-    /* Alça discreta na borda direita para moldar a largura da quebra de linha quando quiser */
+    /* Alças discretas na borda direita (H), inferior (V) e canto (H+V) da caixa de texto */
     .txt-resize-handle.e {
       position: absolute; top: 0; bottom: 0; right: -7px; width: 12px;
       cursor: ew-resize; z-index: 6; touch-action: none;
@@ -392,6 +392,37 @@
     .txt-resize-handle.e::after {
       content: ''; width: 4px; height: 20px; border-radius: 99px;
       background: rgba(37, 99, 235, 0.55);
+    }
+    .txt-resize-handle.s {
+      position: absolute; left: 0; right: 0; bottom: -7px; height: 12px;
+      cursor: ns-resize; z-index: 6; touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .txt-resize-handle.s::after {
+      content: ''; height: 4px; width: 22px; border-radius: 99px;
+      background: rgba(37, 99, 235, 0.55);
+    }
+    .txt-resize-handle.se {
+      position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px;
+      cursor: nwse-resize; z-index: 7; touch-action: none;
+      border-radius: 4px; background: #ffffff; border: 2px solid #2563eb;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+    }
+    .font-size-val-badge {
+      font-size: 10.5px; font-weight: 800; color: #334155;
+      min-width: 26px; text-align: center; font-variant-numeric: tabular-nums;
+      cursor: pointer; padding: 0 2px;
+    }
+    #curtain-inline-editor {
+      display: none; position: fixed; z-index: 79;
+      background: transparent; border: none; padding: 0;
+    }
+    #curtain-inline-input {
+      width: 100%; height: 100%; border: 2px dashed #60a5fa; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92); color: #ffffff;
+      font-family: 'Inter', 'Segoe UI', sans-serif; font-weight: 800;
+      text-align: center; outline: none; padding: 4px 10px;
+      user-select: text !important; -webkit-user-select: text !important;
     }
 
     .mindmap-popover-grid {
@@ -1296,6 +1327,11 @@
       <button type="button" class="imap-btn" id="ofb-edit" title="Editar texto (2x clique)" style="display:none;">
         <svg class="ico-svg" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>
       </button>
+      <div class="imap-group" id="ofb-font-group" style="display:none;" title="Tamanho da fonte">
+        <button type="button" class="imap-btn" id="ofb-font-dec" title="Diminuir fonte">A-</button>
+        <span class="font-size-val-badge" id="ofb-font-val" title="Tamanho atual (px)">24</span>
+        <button type="button" class="imap-btn" id="ofb-font-inc" title="Aumentar fonte">A+</button>
+      </div>
       <button type="button" class="imap-btn" id="ofb-reveal" title="Revelar / Ocultar resposta" style="display:none;">
         <svg class="ico-svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
@@ -1361,6 +1397,24 @@
         <button type="button" class="fmt-btn" id="fmt-underline" title="Sublinhar"><u>U</u></button>
         <button type="button" class="fmt-btn" id="fmt-strike" title="Riscar"><s>S</s></button>
 
+        <div class="imap-group" title="Tamanho da fonte">
+          <button type="button" class="imap-btn" id="txt-font-dec" title="Diminuir fonte">A-</button>
+          <span class="font-size-val-badge" id="txt-font-val" title="Clique para voltar ao tamanho padrão">24</span>
+          <button type="button" class="imap-btn" id="txt-font-inc" title="Aumentar fonte">A+</button>
+        </div>
+
+        <div class="imap-group" title="Alinhamento do texto">
+          <button type="button" class="imap-btn active" data-txt-align="left" title="Esquerda">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="2" y1="8" x2="10" y2="8"/><line x1="2" y1="12.5" x2="12" y2="12.5"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-txt-align="center" title="Centralizar">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="3" y1="12.5" x2="13" y2="12.5"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-txt-align="right" title="Direita">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="4" y1="12.5" x2="14" y2="12.5"/></svg>
+          </button>
+        </div>
+
         <div class="fmt-color-wrap" title="Cor do texto">
           <span class="fmt-color-dot" data-text-color="#0f172a" style="background:#0f172a;"></span>
           <span class="fmt-color-dot" data-text-color="#ffffff" style="background:#ffffff; box-shadow:0 0 0 1.5px #94a3b8;" title="Letra Branca"></span>
@@ -1406,7 +1460,9 @@
       </div>
 
       <div id="text-editor-input" contenteditable="true" spellcheck="true" data-placeholder="Digite aqui..."></div>
-      <div class="txt-resize-handle e" data-resize-dir="e" title="Arraste para ajustar a largura da linha"></div>
+      <div class="txt-resize-handle e" data-resize-dir="e" title="Arraste para ajustar a largura da caixa"></div>
+      <div class="txt-resize-handle s" data-resize-dir="s" title="Arraste para ajustar a altura da caixa"></div>
+      <div class="txt-resize-handle se" data-resize-dir="se" title="Arraste para ajustar largura e altura"></div>
     </div>
 
     <!-- EDITOR RICO DIRETO SOBRE QUALQUER NÓ DO MAPA MENTAL / TABELA -->
@@ -1586,6 +1642,9 @@
         </button>
         <button type="button" class="imap-btn" id="sfb-bold" title="Negrito"><b>B</b></button>
         <button type="button" class="imap-btn" id="sfb-italic" title="Itálico"><i>I</i></button>
+        <button type="button" class="imap-btn" id="sfb-font-dec" title="Diminuir fonte da figura">A-</button>
+        <span class="font-size-val-badge" id="sfb-font-val" title="Clique para voltar ao tamanho padrão (18px)">18</span>
+        <button type="button" class="imap-btn" id="sfb-font-inc" title="Aumentar fonte da figura">A+</button>
         <span class="sfb-color-dot" data-sfb-tcolor="#0f172a" style="background:#0f172a; margin-left:2px;" title="Texto Preto"></span>
         <span class="sfb-color-dot" data-sfb-tcolor="#ffffff" style="background:#ffffff;" title="Texto Branco"></span>
         <input type="color" id="sfb-tcolor-input" class="sfb-color-input" value="#0f172a" title="Cor do texto">
@@ -1647,6 +1706,10 @@
       <div id="shape-inline-wrap">
         <textarea id="shape-inline-input" rows="2" placeholder="Digite aqui..." spellcheck="true"></textarea>
       </div>
+    </div>
+
+    <div id="curtain-inline-editor">
+      <input type="text" id="curtain-inline-input" placeholder="Texto da cortina..." spellcheck="true">
     </div>
 
     <!-- MODAL BONITO DE CONFIRMAÇÃO -->
@@ -1808,12 +1871,42 @@
       const btnPasteScreen = document.getElementById('btn-paste-screen');
       const zoomBadge = document.getElementById('zoom-percent-badge');
 
-      // ✏️ Cursores SVG personalizados (Lápis, Borracha Real e Marca-Texto)
-      const svgLapisUri = "data:image/svg+xml;utf8," + encodeURIComponent(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#ffffff"></path>
-        </svg>
-      `);
+      // ✏️ Cursores SVG inteligentes (Lápis e Marcador pintados dinamicamente com a cor ativa!)
+      function gerarCursorLapisUri(corHex) {
+        const cor = corHex || '#0f172a';
+        const escura = ehCorEscuraHex(cor);
+        const contorno = escura ? '#ffffff' : '#0f172a';
+        const ponta = cor;
+        return "data:image/svg+xml;utf8," + encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="${cor}" stroke="${contorno}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14.5 5.5l4 4" stroke="${contorno}" stroke-width="1.5"/>
+            <path d="M3.5 16.5l4 4L2 22l1.5-5.5z" fill="#fef3c7" stroke="${contorno}" stroke-width="1.3" stroke-linejoin="round"/>
+            <circle cx="2.6" cy="21.4" r="1.4" fill="${ponta}"/>
+          </svg>
+        `);
+      }
+      function gerarCursorMarcadorUri(corHex) {
+        const cor = corHex || '#f59e0b';
+        const contorno = ehCorEscuraHex(cor) ? '#ffffff' : '#0f172a';
+        return "data:image/svg+xml;utf8," + encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M15 4l5 5-9.5 9.5-5.5 1.5 1.5-5.5L15 4z" fill="${cor}" stroke="${contorno}" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M13 6l5 5" stroke="${contorno}" stroke-width="1.7"/>
+          </svg>
+        `);
+      }
+      function sincronizarIconeLapisComCor() {
+        const cor = currentColor || '#0f172a';
+        document.querySelectorAll('.tool-btn[data-tool="pen"], .qd-btn[data-qd-tool="pen"]').forEach(btn => {
+          const path = btn.querySelector('svg path');
+          if (!path) return;
+          const ativo = btn.classList.contains('active');
+          const corMuitoEscura = ehCorEscuraHex(cor);
+          path.setAttribute('fill', cor);
+          path.setAttribute('stroke', (ativo && corMuitoEscura) ? '#ffffff' : (corMuitoEscura ? '#0f172a' : '#334155'));
+        });
+      }
       const svgBorrachaUri = "data:image/svg+xml;utf8," + encodeURIComponent(`
         <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none">
           <path d="M15.2 3.8a2.2 2.2 0 0 1 3.1 0l2.9 2.9a2.2 2.2 0 0 1 0 3.1L11.6 19.4a2.2 2.2 0 0 1-1.55.64H6.2a2.2 2.2 0 0 1-1.55-.64l-1.85-1.85a2.2 2.2 0 0 1 0-3.1L15.2 3.8z" fill="#fda4af" stroke="#0f172a" stroke-width="1.8"/>
@@ -1886,9 +1979,9 @@
           return;
         }
         if (currentTool === 'pen') {
-          canvas.style.cursor = `url("${svgLapisUri}") 2 24, crosshair`;
+          canvas.style.cursor = `url("${gerarCursorLapisUri(currentColor)}") 2 25, crosshair`;
         } else if (currentTool === 'highlighter') {
-          canvas.style.cursor = `url("${svgMarcadorUri}") 4 22, crosshair`;
+          canvas.style.cursor = `url("${gerarCursorMarcadorUri(currentColor)}") 4 23, crosshair`;
         } else if (currentTool === 'eraser') {
           canvas.style.cursor = `url("${svgBorrachaUri}") 6 22, cell`;
         } else if (currentTool === 'laser') {
@@ -2410,7 +2503,8 @@
 
         const maxLineW = Math.max(...lines.map(l => l.width), 36);
         const boxFinalW = temLarguraMoldada ? Math.max(maxW, maxLineW) : (maxLineW + 14);
-        const totalH = Math.max(lineHeight, lines.length * lineHeight);
+        const alturaMinCaixa = (Number.isFinite(s.boxHeight) && s.boxHeight > 20) ? (s.boxHeight * scale) : 0;
+        const totalH = Math.max(lineHeight, lines.length * lineHeight, alturaMinCaixa);
         return { lines, boxWidth: boxFinalW, totalHeight: totalH, fontSize, lineHeight };
       }
 
@@ -2429,11 +2523,15 @@
         c.textBaseline = 'top';
         c.textAlign = 'left';
 
+        const alignTxt = s.align || 'left';
         layout.lines.forEach(line => {
           const ly = s.y + line.y;
+          const offsetX = alignTxt === 'center'
+            ? Math.max(0, (layout.boxWidth - line.width) / 2)
+            : (alignTxt === 'right' ? Math.max(0, layout.boxWidth - line.width) : 0);
           line.segments.forEach(seg => {
             const st = seg.style || {};
-            const sx = s.x + seg.x;
+            const sx = s.x + offsetX + seg.x;
             c.font = montarFonteRun(st, layout.fontSize);
             c.fillStyle = st.color || s.color || '#0f172a';
             c.strokeStyle = c.fillStyle;
@@ -5034,7 +5132,7 @@
           ctx.font = `${ts.italic ? 'italic ' : ''}${ts.bold !== false ? '700 ' : '400 '}${fSize}px ${ts.fontFamily || "'Segoe UI', sans-serif"}`;
           const pars = String(txtRef).replace(/\r/g, '').split('\n');
           const maxWLine = Math.max(88, ...pars.map(p => ctx.measureText(p || ' ').width));
-          const boxW = Math.min(340, Math.max(120, Math.ceil(maxWLine + 24)));
+          const boxW = Math.min(Math.max(380, Math.round(fSize * 18)), Math.max(120, Math.ceil(maxWLine + 24)));
           const linhas = quebrarLinhas(ctx, txtRef, Math.max(40, boxW - 16));
           ctx.restore();
           const boxH = Math.max(34, Math.ceil(linhas.length * (fSize * 1.26) + 12));
@@ -5248,7 +5346,7 @@
         return copia;
       }
 
-      // 👁️ CARTÃO CORTINA / REVELAR RESPOSTA (SPOILER)
+      // 👁️ CARTÃO CORTINA / REVELAR RESPOSTA (TEXTO 100% PROPORCIONAL AO TAMANHO DO CARTÃO)
       function desenharCortina(c, s) {
         const x = s.x || 100, y = s.y || 100;
         const w = Math.max(60, s.w || 220), h = Math.max(32, s.h || 56);
@@ -5266,14 +5364,17 @@
           c.fill();
           c.stroke();
           c.setLineDash([]);
+          const pillH = Math.max(20, Math.min(34, Math.round(h * 0.34)));
+          const pillW = Math.min(w - 12, Math.max(76, Math.round(pillH * 3.8)));
+          const pillFont = Math.max(10, Math.min(15, Math.round(pillH * 0.52)));
           c.fillStyle = '#2563eb';
-          roundRect(c, x + 6, y + 5, Math.min(w - 12, 86), 19, 6);
+          roundRect(c, x + 6, y + 6, pillW, pillH, 7);
           c.fill();
           c.fillStyle = '#ffffff';
-          c.font = '800 10px "Inter", sans-serif';
+          c.font = `800 ${pillFont}px "Inter", sans-serif`;
           c.textAlign = 'center';
           c.textBaseline = 'middle';
-          c.fillText('Ocultar', x + 6 + Math.min(w - 12, 86) / 2, y + 14.5);
+          c.fillText('Ocultar', x + 6 + pillW / 2, y + 6 + pillH / 2 + 0.5);
           c.restore();
           return;
         }
@@ -5306,14 +5407,21 @@
         roundRect(c, x, y, w, h, 10);
         c.stroke();
 
-        // Texto e ícone vetorial centralizado
+        // Texto proporcional ao tamanho real do cartão cortina (expande sem quebrar!)
         const corTxt = ehCorEscuraHex(cor) ? '#ffffff' : '#0f172a';
-        c.fillStyle = corTxt;
-        c.font = '800 12.5px "Inter", sans-serif';
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
         const txt = somenteLeitura ? 'Resposta oculta' : (s.label || 'Clique para revelar');
-        c.fillText(txt, x + w / 2, y + h / 2);
+        const padX = Math.max(10, Math.min(28, Math.round(w * 0.08)));
+        const padY = Math.max(6, Math.min(20, Math.round(h * 0.14)));
+        const maxFontAuto = Math.max(13, Math.min(64, Math.round(Math.min(h * 0.44, w * 0.16))));
+        desenharTextoAjustado(c, txt, x + padX, y + padY, Math.max(24, w - padX * 2), Math.max(16, h - padY * 2), {
+          weight: '800',
+          maxFont: maxFontAuto,
+          minFont: 10,
+          color: corTxt,
+          align: 'center',
+          vAlign: 'middle',
+          fontFamily: "'Inter', 'Segoe UI', sans-serif"
+        });
         c.restore();
       }
 
@@ -5624,7 +5732,7 @@
           return;
         }
 
-        if (item.tool === 'infographic' || FORMAS_FECHADAS.includes(item.tool) || item.tool === 'curtain') {
+        if (item.tool === 'infographic' || FORMAS_FECHADAS.includes(item.tool) || item.tool === 'curtain' || item.tool === 'text') {
           const hE = 24 / z, wE = 9 / z;
           c.fillStyle = hoveredHandle === 'resize_e' ? '#1d4ed8' : '#2563eb';
           roundRect(c, box.x + box.w + 4 - wE / 2, box.y + box.h / 2 - hE / 2, wE, hE, 4.5 / z);
@@ -5642,7 +5750,7 @@
           roundRect(c, box.x + box.w + 4 - hs / 2, box.y + box.h + 4 - hs / 2, hs, hs, 4 / z);
           c.fill();
           c.stroke();
-        } else if (item.tool === 'text' || item.tool === 'image' || item.tool === 'stamp') {
+        } else if (item.tool === 'image' || item.tool === 'stamp') {
           const hs = 14 / z;
           c.fillStyle = '#ffffff';
           c.strokeStyle = '#2563eb';
@@ -5961,7 +6069,7 @@
           }
 
           if (!s.locked && (s === selectedShape || selectedShapes.length === 1 && selectedShapes[0] === s)) {
-            if (s.tool === 'infographic' || FORMAS_FECHADAS.includes(s.tool) || s.tool === 'curtain') {
+           if (s.tool === 'infographic' || FORMAS_FECHADAS.includes(s.tool) || s.tool === 'curtain' || s.tool === 'text') {
               const mCanto = 18 / z;
               if (Math.abs(pt.x - (box.x + box.w + 4)) <= mCanto && Math.abs(pt.y - (box.y + box.h + 4)) <= mCanto) {
                 return { shape: s, action: 'resize_se', box };
@@ -5972,7 +6080,7 @@
               if (Math.abs(pt.x - (box.x + box.w / 2)) <= 22 / z && Math.abs(pt.y - (box.y + box.h + 4)) <= 12 / z) {
                 return { shape: s, action: 'resize_s', box };
               }
-            } else if (s.tool === 'text' || s.tool === 'image' || s.tool === 'stamp') {
+            } else if (s.tool === 'image' || s.tool === 'stamp') {
               const mCanto = 18 / z;
               if (Math.abs(pt.x - (box.x + box.w + 4)) <= mCanto && Math.abs(pt.y - (box.y + box.h + 4)) <= mCanto) {
                 return { shape: s, action: 'resize', box };
@@ -6005,10 +6113,12 @@
         const txtBox = document.getElementById('text-editor-box');
         const mapBox = document.getElementById('inline-map-editor');
         const shpBox = document.getElementById('shape-inline-editor');
+        const curtBox = document.getElementById('curtain-inline-editor');
         const confirmBox = document.getElementById('lousa-confirm-modal');
         return (txtBox && txtBox.style.display === 'flex')
           || (mapBox && mapBox.style.display === 'block')
           || (shpBox && shpBox.style.display === 'block')
+          || (curtBox && curtBox.style.display === 'block')
           || (confirmBox && confirmBox.style.display === 'flex');
       }
 
@@ -6413,6 +6523,11 @@
                 hit.shape.scale = 1; hit.shape.customW = resizeStartW; hit.shape.customH = resizeStartH;
               } else if (hit.shape.tool === 'curtain') {
                 resizeStartW = hit.box.w; resizeStartH = hit.box.h;
+              } else if (hit.shape.tool === 'text') {
+                resizeStartW = hit.box.w; resizeStartH = hit.box.h;
+                resizeCenterPt = { x: hit.box.x, y: hit.box.y };
+                resizeStartDist = Math.max(20, Math.hypot(pt.x - resizeCenterPt.x, pt.y - resizeCenterPt.y));
+                resizeStartScale = hit.shape.scale || 1;
               } else if (FORMAS_FECHADAS.includes(hit.shape.tool)) {
                 const b = hit.box;
                 hit.shape.x1 = b.x; hit.shape.y1 = b.y; hit.shape.x2 = b.x + b.w; hit.shape.y2 = b.y + b.h;
@@ -6647,6 +6762,18 @@
             if (resizeMode === 's' || resizeMode === 'se') resizingShape.h = Math.round(Math.max(32, resizeStartH + dy));
             aplicarGuiasTamanhoForma(resizingShape, resizeMode);
             desenharQuadro(); transmitirQuadroAoVivo(); return;
+          }
+          if (resizingShape.tool === 'text' && resizeStartPt) {
+            const sc = resizingShape.scale || 1;
+            const dx = pt.x - resizeStartPt.x, dy = pt.y - resizeStartPt.y;
+            if (resizeMode === 'e') {
+              resizingShape.boxWidth = Math.max(70, Math.round((resizeStartW - 12 + dx) / sc));
+              desenharQuadro(); transmitirQuadroAoVivo(); return;
+            }
+            if (resizeMode === 's') {
+              resizingShape.boxHeight = Math.max(28, Math.round((resizeStartH - 8 + dy) / sc));
+              desenharQuadro(); transmitirQuadroAoVivo(); return;
+            }
           }
           if (FORMAS_FECHADAS.includes(resizingShape.tool) && resizeStartPt) {
             const dx = pt.x - resizeStartPt.x, dy = pt.y - resizeStartPt.y;
@@ -6988,6 +7115,7 @@
           isPointerDown = false;
 
           if (TODAS_FORMAS_GEO.includes(novaForma.tool)) {
+            selecionarFerramenta('select', true);
             selectedShape = novaForma;
             selectedShapes = [novaForma];
             shapeBarPosManual = null;
@@ -7114,6 +7242,8 @@
         document.querySelectorAll('.color-swatch').forEach(s => {
           s.classList.toggle('active', s.dataset.color?.toLowerCase() === currentColor.toLowerCase());
         });
+        sincronizarIconeLapisComCor();
+        atualizarCursorPro();
       }
 
       function selecionarFerramenta(novaTool, escolhaManual = false) {
@@ -7142,6 +7272,7 @@
         document.getElementById('qd-btn-stamps')?.classList.toggle('active', novaTool === 'stamp');
         document.getElementById('focus-btn-laser')?.classList.toggle('active', novaTool === 'laser');
 
+        sincronizarIconeLapisComCor();
         fecharPopoversFlutuantes();
         atualizarCursorPro();
         desenharQuadro();
@@ -7308,7 +7439,7 @@
           const fat = obterFatoresInternosForma(shape.tool);
           const baseInnerW = Math.max(40, activeShapeTextEdit.baseW * fat.wRatio - fat.padX);
           const baseInnerH = Math.max(28, activeShapeTextEdit.baseH * fat.hRatio - fat.padY);
-          const maxAutoInnerW = Math.max(baseInnerW, 380);
+          const maxAutoInnerW = Math.min(980, Math.max(baseInnerW, 380, Math.round(fSize * 18)));
 
           ctx.save();
           ctx.font = fontStr;
@@ -7338,7 +7469,7 @@
         const posTela = quadroParaTela(tBox.x, tBox.y);
         const wTela = Math.max(96, Math.round(tBox.w * fatorTela));
         const hTela = Math.max(34, Math.round(tBox.h * fatorTela));
-        const fontTela = Math.max(11, Math.min(34, Math.round(fSize * fatorTela)));
+        const fontTela = Math.max(10, Math.min(120, Math.round(fSize * fatorTela)));
 
         shapeInlineEditor.style.left = Math.max(8, Math.min(window.innerWidth - wTela - 8, Math.round(posTela.x))) + 'px';
         shapeInlineEditor.style.top = Math.max(8, Math.min(window.innerHeight - hTela - 8, Math.round(posTela.y))) + 'px';
@@ -7375,6 +7506,8 @@
 
         document.getElementById('sfb-bold')?.classList.toggle('active', ts.bold !== false);
         document.getElementById('sfb-italic')?.classList.toggle('active', !!ts.italic);
+        const sfbFontVal = document.getElementById('sfb-font-val');
+        if (sfbFontVal) sfbFontVal.textContent = String(Math.round(obterTamanhoFonteForma(alvo)));
 
         // Contraste automático respeitando também o Fundo Escuro / Lousa Verde!
         const corTextoAtual = ts.color || ((alvo.fillColor && alvo.fillColor !== 'transparent')
@@ -7545,8 +7678,60 @@
         bt.onclick = () => alterarEstiloFormaAtiva((s) => { s.size = Number(bt.dataset.sfbSize) || 4; });
       });
 
-      ['sfb-bold', 'sfb-italic', 'sfb-edit-text', 'sfb-text-ok', 'sfb-duplicate', 'sfb-delete'].forEach(id => {
+     function ajustarFormaAoTamanhoDaFonte(shape) {
+        if (!shape || !FORMAS_FECHADAS.includes(shape.tool) || !shape.text) return;
+        const ts = shape.textStyle || {};
+        const fSize = obterTamanhoFonteForma(shape);
+        const nx1 = Math.min(shape.x1, shape.x2), ny1 = Math.min(shape.y1, shape.y2);
+        const curW = Math.max(32, Math.abs(shape.x2 - shape.x1));
+        const curH = Math.max(28, Math.abs(shape.y2 - shape.y1));
+        shape.x1 = nx1; shape.y1 = ny1; shape.x2 = nx1 + curW; shape.y2 = ny1 + curH;
+
+        const fat = obterFatoresInternosForma(shape.tool);
+        const innerWAtual = Math.max(36, curW * fat.wRatio - fat.padX);
+        const maxAutoW = Math.min(980, Math.max(innerWAtual, Math.round(fSize * 16)));
+
+        ctx.save();
+        ctx.font = `${ts.italic ? 'italic ' : ''}${ts.bold !== false ? '700 ' : '400 '}${fSize}px ${ts.fontFamily || "'Segoe UI', sans-serif"}`;
+        const pars = String(shape.text).replace(/\r/g, '').split('\n');
+        const maxLW = Math.max(0, ...pars.map(p => ctx.measureText(p || '').width));
+        const targetInnerW = Math.max(innerWAtual, Math.min(maxAutoW, Math.ceil(maxLW + 20)));
+        const linhas = quebrarLinhas(ctx, shape.text, Math.max(24, targetInnerW - 8));
+        ctx.restore();
+
+        const targetInnerH = Math.max(curH * fat.hRatio - fat.padY, Math.ceil(linhas.length * (fSize * 1.28) + 12));
+        const finalW = Math.min(1150, Math.max(curW, Math.ceil((targetInnerW + fat.padX) / fat.wRatio)));
+        const finalH = Math.min(820, Math.max(curH, Math.ceil((targetInnerH + fat.padY) / fat.hRatio)));
+        shape.x2 = shape.x1 + finalW;
+        shape.y2 = shape.y1 + finalH;
+        if (activeShapeTextEdit && activeShapeTextEdit.shape === shape) {
+          activeShapeTextEdit.baseW = Math.max(activeShapeTextEdit.baseW, finalW);
+          activeShapeTextEdit.baseH = Math.max(activeShapeTextEdit.baseH, finalH);
+        }
+      }
+
+      ['sfb-bold', 'sfb-italic', 'sfb-font-dec', 'sfb-font-inc', 'sfb-font-val', 'sfb-edit-text', 'sfb-text-ok', 'sfb-duplicate', 'sfb-delete'].forEach(id => {
         document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
+      });
+      document.getElementById('sfb-font-dec')?.addEventListener('click', () => {
+        alterarEstiloFormaAtiva((s, ts) => {
+          const atual = obterTamanhoFonteForma(s);
+          const passo = atual > 36 ? 4 : 2;
+          ts.fontSize = Math.max(10, atual - passo);
+        });
+      });
+      document.getElementById('sfb-font-inc')?.addEventListener('click', () => {
+        alterarEstiloFormaAtiva((s, ts) => {
+          const atual = obterTamanhoFonteForma(s);
+          const passo = atual >= 32 ? 4 : 2;
+          ts.fontSize = Math.min(96, atual + passo);
+          ajustarFormaAoTamanhoDaFonte(s);
+        });
+      });
+      document.getElementById('sfb-font-val')?.addEventListener('click', () => {
+        alterarEstiloFormaAtiva((s, ts) => {
+          ts.fontSize = 18;
+        });
       });
       document.getElementById('sfb-edit-text').onclick = () => {
         const alvo = activeShapeTextEdit?.shape || selectedShape;
@@ -7647,6 +7832,8 @@
       const textFontSelect = document.getElementById('text-font-select');
       let pendingTextWorldPt = { x: 200, y: 200 };
       let activeTextBaseFontSize = 24;
+      let activeTextEditScale = 1;
+      let textBoxHeightManual = false;
 
       function rgbParaHex(corStr) {
         if (!corStr) return '#0f172a';
@@ -7856,10 +8043,12 @@
         editingShapeId = shapeExistente ? shapeExistente.id : null;
         savedTextRange = null;
         textBoxWidthManual = false;
+        textBoxHeightManual = false;
 
         const escalaTela = obterFatorTelaPorMundo();
+        activeTextEditScale = shapeExistente?.scale || 1;
         activeTextBaseFontSize = shapeExistente?.fontSize || Math.max(20, (shapeExistente?.size || currentSize || 6) * 3.8);
-        const fontPxVisual = Math.max(14, Math.min(54, Math.round(activeTextBaseFontSize * (shapeExistente?.scale || 1) * escalaTela)));
+        const fontPxVisual = Math.max(12, Math.min(140, Math.round(activeTextBaseFontSize * activeTextEditScale * escalaTela)));
 
         const screenPos = quadroParaTela(worldPt.x, worldPt.y);
 
@@ -7871,17 +8060,25 @@
             italic: !!primeiro.italic,
             underline: !!primeiro.underline,
             strike: !!primeiro.strike,
-             bgColor: shapeExistente.bgColor || 'transparent',
+            bgColor: shapeExistente.bgColor || 'transparent',
+            align: shapeExistente.align || 'left',
             color: primeiro.color || shapeExistente.color || currentColor,
             fontFamily: primeiro.fontFamily || shapeExistente.fontFamily || "'Segoe UI', sans-serif"
           };
           textEditorInput.innerHTML = montarHtmlDeRuns(runsAntigos);
           if (Number.isFinite(shapeExistente.boxWidth) && shapeExistente.boxWidth > 40) {
-            const largTela = Math.round(shapeExistente.boxWidth * (shapeExistente.scale || 1) * escalaTela + 14);
+            const largTela = Math.round(shapeExistente.boxWidth * activeTextEditScale * escalaTela + 14);
             textEditorBox.style.width = Math.max(120, Math.min(window.innerWidth - 24, largTela)) + 'px';
             textBoxWidthManual = true;
           } else {
             textEditorBox.style.width = 'auto';
+          }
+          if (Number.isFinite(shapeExistente.boxHeight) && shapeExistente.boxHeight > 20) {
+            const altTela = Math.round(shapeExistente.boxHeight * activeTextEditScale * escalaTela + 8);
+            textEditorInput.style.minHeight = Math.max(36, Math.min(window.innerHeight - 100, altTela)) + 'px';
+            textBoxHeightManual = true;
+          } else {
+            textEditorInput.style.minHeight = '1.3em';
           }
         } else {
           textStyle = {
@@ -7889,17 +8086,25 @@
             italic: false,
             underline: false,
             strike: false,
-             bgColor: 'transparent',
+            bgColor: 'transparent',
+            align: 'left',
             color: currentColor,
             fontFamily: textFontSelect?.value || "'Segoe UI', sans-serif"
           };
           textEditorInput.innerHTML = '';
           textEditorBox.style.width = 'auto';
+          textEditorInput.style.minHeight = '1.3em';
         }
 
         textEditorInput.style.fontSize = fontPxVisual + 'px';
         textEditorInput.style.color = textStyle.color;
         textEditorInput.style.fontFamily = textStyle.fontFamily;
+        textEditorInput.style.textAlign = textStyle.align || 'left';
+        const txtFontValEl = document.getElementById('txt-font-val');
+        if (txtFontValEl) txtFontValEl.textContent = String(Math.round(activeTextBaseFontSize * activeTextEditScale));
+        document.querySelectorAll('[data-txt-align]').forEach(b => {
+          b.classList.toggle('active', b.dataset.txtAlign === (textStyle.align || 'left'));
+        });
          aplicarFundoNoEditorTexto(textStyle.bgColor || 'transparent', true);
         if (textColorInput) textColorInput.value = rgbParaHex(textStyle.color);
         if (textFontSelect) textFontSelect.value = textStyle.fontFamily;
@@ -7985,6 +8190,43 @@
       document.getElementById('fmt-underline').onclick = () => executarComandoTexto('underline');
       document.getElementById('fmt-strike').onclick = () => executarComandoTexto('strikeThrough');
 
+      function ajustarTamanhoFonteEditorTexto(novoTamanhoBase) {
+        activeTextBaseFontSize = Math.max(12, Math.min(120, Math.round(novoTamanhoBase)));
+        const fontTela = Math.max(12, Math.min(140, Math.round(activeTextBaseFontSize * activeTextEditScale * obterFatorTelaPorMundo())));
+        textEditorInput.style.fontSize = fontTela + 'px';
+        const valEl = document.getElementById('txt-font-val');
+        if (valEl) valEl.textContent = String(Math.round(activeTextBaseFontSize * activeTextEditScale));
+        requestAnimationFrame(alinharToolbarFlutuanteTexto);
+        restaurarSelecaoEditorTexto();
+      }
+
+      ['txt-font-dec', 'txt-font-inc', 'txt-font-val'].forEach(id => {
+        document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
+      });
+      document.getElementById('txt-font-dec')?.addEventListener('click', () => {
+        const passo = activeTextBaseFontSize > 40 ? 4 : 2;
+        ajustarTamanhoFonteEditorTexto(activeTextBaseFontSize - passo);
+      });
+      document.getElementById('txt-font-inc')?.addEventListener('click', () => {
+        const passo = activeTextBaseFontSize >= 36 ? 4 : 2;
+        ajustarTamanhoFonteEditorTexto(activeTextBaseFontSize + passo);
+      });
+      document.getElementById('txt-font-val')?.addEventListener('click', () => {
+        ajustarTamanhoFonteEditorTexto(24);
+      });
+
+      document.querySelectorAll('[data-txt-align]').forEach(bt => {
+        bt.addEventListener('mousedown', (e) => e.preventDefault());
+        bt.onclick = () => {
+          textStyle.align = bt.dataset.txtAlign || 'left';
+          textEditorInput.style.textAlign = textStyle.align;
+          document.querySelectorAll('[data-txt-align]').forEach(b => {
+            b.classList.toggle('active', b.dataset.txtAlign === textStyle.align);
+          });
+          restaurarSelecaoEditorTexto();
+        };
+      });
+
       textColorInput.addEventListener('pointerdown', salvarSelecaoEditorTexto);
       textColorInput.oninput = (e) => aplicarCorNoEditorTexto(e.target.value);
 
@@ -8042,7 +8284,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       // Arraste livre pelo ícone ⠿ e ajuste de largura pela borda direita
       (function configurarMovimentoEExpansaoTextoDireto() {
         let modoCaixa = null;
-        let sx = 0, sy = 0, sLeft = 0, sTop = 0, sW = 0;
+        let sx = 0, sy = 0, sLeft = 0, sTop = 0, sW = 0, sH = 0;
 
         const grip = document.getElementById('text-box-drag-header');
         if (grip) {
@@ -8057,10 +8299,14 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
         textEditorBox.querySelectorAll('.txt-resize-handle').forEach(handle => {
           handle.addEventListener('pointerdown', (e) => {
-            modoCaixa = 'resize_e';
+            const dir = handle.dataset.resizeDir || 'e';
+            modoCaixa = 'resize_' + dir;
             const r = textEditorBox.getBoundingClientRect();
-            sx = e.clientX; sW = r.width; sLeft = r.left;
-            textBoxWidthManual = true;
+            const ri = textEditorInput.getBoundingClientRect();
+            sx = e.clientX; sy = e.clientY;
+            sW = r.width; sH = ri.height; sLeft = r.left; sTop = r.top;
+            if (dir === 'e' || dir === 'se') textBoxWidthManual = true;
+            if (dir === 's' || dir === 'se') textBoxHeightManual = true;
             e.preventDefault();
             e.stopPropagation();
           });
@@ -8074,9 +8320,15 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             textEditorBox.style.left = Math.round(nl) + 'px';
             textEditorBox.style.top = Math.round(nt) + 'px';
             alinharToolbarFlutuanteTexto();
-          } else if (modoCaixa === 'resize_e') {
-            const nw = Math.max(110, Math.min(window.innerWidth - sLeft - 12, sW + (e.clientX - sx)));
-            textEditorBox.style.width = Math.round(nw) + 'px';
+          } else {
+            if (modoCaixa === 'resize_e' || modoCaixa === 'resize_se') {
+              const nw = Math.max(110, Math.min(window.innerWidth - sLeft - 12, sW + (e.clientX - sx)));
+              textEditorBox.style.width = Math.round(nw) + 'px';
+            }
+            if (modoCaixa === 'resize_s' || modoCaixa === 'resize_se') {
+              const nh = Math.max(36, Math.min(window.innerHeight - sTop - 20, sH + (e.clientY - sy)));
+              textEditorInput.style.minHeight = Math.round(nh) + 'px';
+            }
             alinharToolbarFlutuanteTexto();
           }
         });
@@ -8129,6 +8381,9 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           const larguraMoldadaMundo = textBoxWidthManual
             ? Math.max(80, Math.round((inputRect.width - 12) / escalaTela))
             : Math.max(80, Math.round((inputRect.width + 8) / escalaTela));
+          const alturaMoldadaMundo = textBoxHeightManual
+            ? Math.max(28, Math.round((inputRect.height - 6) / escalaTela))
+            : null;
 
           if (editingShapeId) {
             const alvo = shapes.find(s => s.id === editingShapeId);
@@ -8139,6 +8394,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               alvo.text = textoPlano;
               alvo.runs = runs;
               alvo.boxWidth = textBoxWidthManual ? Math.max(80, Math.round(larguraMoldadaMundo / sc)) : null;
+              alvo.boxHeight = alturaMoldadaMundo ? Math.max(28, Math.round(alturaMoldadaMundo / sc)) : null;
+              alvo.align = textStyle.align || 'left';
               alvo.fontSize = activeTextBaseFontSize;
               alvo.color = runs[0]?.color || currentColor;
               alvo.bgColor = textStyle.bgColor || 'transparent';
@@ -8154,6 +8411,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               text: textoPlano,
               runs: runs,
               boxWidth: textBoxWidthManual ? larguraMoldadaMundo : null,
+              boxHeight: alturaMoldadaMundo,
+              align: textStyle.align || 'left',
               fontSize: activeTextBaseFontSize,
               color: runs[0]?.color || currentColor,
               bgColor: textStyle.bgColor || 'transparent',
@@ -8172,8 +8431,14 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         editingShapeId = null;
         hoveredShape = null;
         hoveredHandle = null;
+        if (shapeSalvo) {
+          selecionarFerramenta('select', true);
+          selectedShape = shapeSalvo;
+          selectedShapes = [shapeSalvo];
+          objBarPosManual = null;
+          sincronizarBarrasSelecao();
+        }
         desenharQuadro();
-        if (currentTool !== 'select' && currentTool !== 'text') selecionarFerramenta('pen');
         return shapeSalvo;
       }
 
@@ -8492,7 +8757,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         inlineMapInput.style.textAlign = st.align || 'center';
 
         const fBase = Number(st.fontSize) > 0 ? Number(st.fontSize) : (slot.opts?.maxFont || 13);
-        const fontTela = Math.max(10, Math.min(34, Math.round(fBase * (shape.scale || 1) * obterFatorTelaPorMundo())));
+        const fontTela = Math.max(10, Math.min(72, Math.round(fBase * (shape.scale || 1) * obterFatorTelaPorMundo())));
         inlineMapInput.style.fontSize = fontTela + 'px';
 
         const valFontEl = document.getElementById('imap-font-val');
@@ -8771,14 +9036,33 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       document.getElementById('imap-font-dec')?.addEventListener('click', () => {
         aplicarMudancaEstiloMapa(st => {
           const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
-          st.fontSize = Math.max(9, atual - 2);
+          st.fontSize = Math.max(9, atual - (atual > 28 ? 4 : 2));
         });
       });
       document.getElementById('imap-font-inc')?.addEventListener('click', () => {
         aplicarMudancaEstiloMapa(st => {
           const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
-          st.fontSize = Math.min(34, atual + 2);
+          st.fontSize = Math.min(64, atual + (atual >= 28 ? 4 : 2));
         });
+      });
+      document.getElementById('imap-font-val')?.addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('imap-font-val')?.addEventListener('click', () => {
+        aplicarMudancaEstiloMapa(st => { st.fontSize = null; });
+      });document.getElementById('imap-font-dec')?.addEventListener('click', () => {
+        aplicarMudancaEstiloMapa(st => {
+          const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
+          st.fontSize = Math.max(9, atual - (atual > 28 ? 4 : 2));
+        });
+      });
+      document.getElementById('imap-font-inc')?.addEventListener('click', () => {
+        aplicarMudancaEstiloMapa(st => {
+          const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
+          st.fontSize = Math.min(64, atual + (atual >= 28 ? 4 : 2));
+        });
+      });
+      document.getElementById('imap-font-val')?.addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('imap-font-val')?.addEventListener('click', () => {
+        aplicarMudancaEstiloMapa(st => { st.fontSize = null; });
       });
 
       // 😀 Seletor de ícones e emojis no nó
@@ -9699,8 +9983,21 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const btnLock = document.getElementById('ofb-lock');
         const inpCol = document.getElementById('ofb-color-input');
 
+        const grpFontOfb = document.getElementById('ofb-font-group');
+        const valFontOfb = document.getElementById('ofb-font-val');
         if (badge) { badge.style.display = multi ? 'inline-block' : 'none'; badge.textContent = `${selectedShapes.length} itens`; }
-        if (btnEdit) btnEdit.style.display = (!multi && alvo.tool === 'text') ? 'inline-flex' : 'none';
+        if (btnEdit) {
+          btnEdit.style.display = (!multi && (alvo.tool === 'text' || alvo.tool === 'curtain')) ? 'inline-flex' : 'none';
+          btnEdit.title = alvo?.tool === 'curtain' ? 'Editar frase da cortina' : 'Editar texto (2x clique ou Enter)';
+        }
+        if (grpFontOfb) {
+          const ehTextoUnico = !multi && alvo.tool === 'text';
+          grpFontOfb.style.display = ehTextoUnico ? 'inline-flex' : 'none';
+          if (ehTextoUnico && valFontOfb) {
+            const baseF = alvo.fontSize || Math.max(20, (alvo.size || 6) * 3.8);
+            valFontOfb.textContent = String(Math.round(baseF * (alvo.scale || 1)));
+          }
+        }
         if (btnRev) {
           btnRev.style.display = (!multi && alvo.tool === 'curtain') ? 'inline-flex' : 'none';
           if (alvo?.tool === 'curtain') {
@@ -9753,14 +10050,84 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
       });
 
+      const curtainInlineEditor = document.getElementById('curtain-inline-editor');
+      const curtainInlineInput = document.getElementById('curtain-inline-input');
+      let activeCurtainLabelEdit = null;
+
+      function abrirEditorTituloCortina(cortina) {
+        if (!cortina || cortina.tool !== 'curtain' || !curtainInlineEditor || !curtainInlineInput) return;
+        activeCurtainLabelEdit = cortina;
+        const p1 = quadroParaTela(cortina.x, cortina.y);
+        const p2 = quadroParaTela(cortina.x + (cortina.w || 220), cortina.y + (cortina.h || 56));
+        const wT = Math.max(120, Math.round(Math.abs(p2.x - p1.x)));
+        const hT = Math.max(36, Math.round(Math.abs(p2.y - p1.y)));
+        curtainInlineEditor.style.left = Math.max(8, Math.min(window.innerWidth - wT - 8, Math.round(p1.x))) + 'px';
+        curtainInlineEditor.style.top = Math.max(8, Math.min(window.innerHeight - hT - 8, Math.round(p1.y))) + 'px';
+        curtainInlineEditor.style.width = wT + 'px';
+        curtainInlineEditor.style.height = hT + 'px';
+        curtainInlineInput.style.fontSize = Math.max(13, Math.min(34, Math.round(hT * 0.38))) + 'px';
+        curtainInlineInput.value = cortina.label || 'Clique para revelar';
+        curtainInlineEditor.style.display = 'block';
+        setTimeout(() => { curtainInlineInput.focus(); curtainInlineInput.select(); }, 15);
+      }
+
+      function fecharEditorTituloCortina(salvar = true) {
+        if (!activeCurtainLabelEdit) {
+          if (curtainInlineEditor) curtainInlineEditor.style.display = 'none';
+          return;
+        }
+        const alvo = activeCurtainLabelEdit;
+        activeCurtainLabelEdit = null;
+        if (curtainInlineEditor) curtainInlineEditor.style.display = 'none';
+        if (salvar && alvo) {
+          const novoTxt = (curtainInlineInput?.value || '').trim() || 'Clique para revelar';
+          if (novoTxt !== (alvo.label || 'Clique para revelar')) {
+            registrarHistoricoUndo();
+            alvo.label = novoTxt;
+            guardarEstadoNaTelaAtual();
+            agendarSalvamentoNuvem(20);
+          }
+        }
+        desenharQuadro();
+      }
+
+      curtainInlineInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); fecharEditorTituloCortina(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharEditorTituloCortina(false); }
+      });
+      curtainInlineInput?.addEventListener('blur', () => fecharEditorTituloCortina(true));
+
       document.getElementById('ofb-edit')?.addEventListener('click', () => {
         if (selectedShape?.tool === 'text') {
           const alvo = selectedShape;
           limparSelecaoTotal();
           const pos = quadroParaTela(alvo.x, alvo.y);
           abrirEditorTextoNoPonto({ x: alvo.x, y: alvo.y }, pos.x, pos.y, alvo);
+        } else if (selectedShape?.tool === 'curtain') {
+          abrirEditorTituloCortina(selectedShape);
         }
       });
+
+      function alterarTamanhoFonteTextoSelecionado(delta) {
+        if (!selectedShape || selectedShape.tool !== 'text') return;
+        registrarHistoricoUndo();
+        const sc = selectedShape.scale || 1;
+        const baseAtual = selectedShape.fontSize || Math.max(20, (selectedShape.size || 6) * 3.8);
+        const efetivoAtual = Math.round(baseAtual * sc);
+        const novoEfetivo = delta === 0 ? 24 : Math.max(12, Math.min(120, efetivoAtual + delta));
+        selectedShape.fontSize = Math.max(10, Math.round((novoEfetivo / sc) * 10) / 10);
+        guardarEstadoNaTelaAtual();
+        atualizarBarraFlutuanteObjeto();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+      }
+
+      ['ofb-font-dec', 'ofb-font-inc', 'ofb-font-val'].forEach(id => {
+        document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
+      });
+      document.getElementById('ofb-font-dec')?.addEventListener('click', () => alterarTamanhoFonteTextoSelecionado(-3));
+      document.getElementById('ofb-font-inc')?.addEventListener('click', () => alterarTamanhoFonteTextoSelecionado(3));
+      document.getElementById('ofb-font-val')?.addEventListener('click', () => alterarTamanhoFonteTextoSelecionado(0));
 
       document.getElementById('ofb-reveal')?.addEventListener('click', () => {
         if (selectedShape?.tool === 'curtain') {
@@ -10072,6 +10439,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         shapes.push(carimbo);
         guardarEstadoNaTelaAtual();
         atualizarBarraNumeracaoTelas();
+        selecionarFerramenta('select', true);
+        selectedShape = carimbo;
+        selectedShapes = [carimbo];
+        objBarPosManual = null;
+        sincronizarBarrasSelecao();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
       }
@@ -10660,7 +11032,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (copiedShapeClipboard && colarObjetoCopiadoNaTela()) e.preventDefault();
       });
 
-      // ⌨️ ATALHOS COMPLETOS (1 TECLA ESTILO CANVA/FIGMA + CTRL+C/V/D/Z/Y + DELETE + FOCO)
+     // Solta foco de seletores e pickers de cor para que Delete/Backspace/Setas funcionem imediatamente
+      ['select-fundo', 'select-screen-number', 'sfb-font-select', 'custom-color-input', 'sfb-fill-input', 'sfb-stroke-input', 'sfb-tcolor-input', 'ofb-color-input'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', (e) => { try { e.target.blur(); } catch (err) {} });
+      });
+
+      // ⌨️ ATALHOS COMPLETOS (DELETE/BACKSPACE + SETAS + ENTER + CTRL+A/C/V/D/Z/Y + ZOOM + PAGEUP/DOWN)
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           fecharPopoversFlutuantes();
@@ -10668,12 +11045,14 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (textEditorBox.style.display === 'flex') cancelarEditorTexto();
           if (activeInlineMapEdit) fecharEditorInlineMapa(false);
           if (activeShapeTextEdit) fecharEditorTextoForma(false);
+          if (typeof fecharEditorTituloCortina === 'function') fecharEditorTituloCortina(false);
           if (document.body.classList.contains('lousa-modo-foco')) alternarModoFoco(false);
           limparSelecaoTotal();
           desenharQuadro();
           return;
         }
-        const emCampo = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+        const ativoTag = document.activeElement?.tagName;
+        const emCampo = ['INPUT', 'TEXTAREA'].includes(ativoTag) || document.activeElement?.isContentEditable;
         if (editorOuModalAberto() || emCampo) return;
 
         const tecla = e.key.toLowerCase();
@@ -10687,12 +11066,34 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         } else if (e.key === 'Tab') {
           e.preventDefault();
           alternarMenuLateral();
+        } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && tecla === 'z' && podeEditar) {
+          e.preventDefault();
+          executarRedo();
         } else if ((e.ctrlKey || e.metaKey) && tecla === 'z' && podeEditar) {
           e.preventDefault();
           executarUndo();
         } else if ((e.ctrlKey || e.metaKey) && tecla === 'y' && podeEditar) {
           e.preventDefault();
           executarRedo();
+        } else if ((e.ctrlKey || e.metaKey) && tecla === 'a' && podeEditar) {
+          e.preventDefault();
+          const todosDestravados = shapes.filter(s => s && !s.locked && s.tool !== 'meta_bg' && s.tool !== 'eraser');
+          if (todosDestravados.length > 0) {
+            selecionarFerramenta('select', true);
+            selectedShapes = todosDestravados;
+            selectedShape = todosDestravados.length === 1 ? todosDestravados[0] : null;
+            sincronizarBarrasSelecao();
+            desenharQuadro();
+          }
+        } else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+          e.preventDefault();
+          aplicarZoomNoPonto(1.15);
+        } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+          e.preventDefault();
+          aplicarZoomNoPonto(0.86);
+        } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+          e.preventDefault();
+          resetarZoom100();
         } else if ((e.ctrlKey || e.metaKey) && tecla === 'c' && podeEditar) {
           const listaCopia = selectedShapes.length > 0 ? selectedShapes : (selectedShape ? [selectedShape] : []);
           if (listaCopia.length > 0) {
@@ -10712,11 +11113,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             e.preventDefault();
             duplicarElementoSelecionado(selectedShape);
           }
-        } else if (e.key === 'Delete' && podeEditar) {
+        } else if ((e.key === 'Delete' || e.key === 'Backspace') && podeEditar) {
+          e.preventDefault();
           const listaApagar = selectedShapes.length > 0 ? selectedShapes : (selectedShape ? [selectedShape] : []);
-          const validos = listaApagar.filter(s => s && shapes.includes(s));
+          const validos = listaApagar.filter(s => s && !s.locked && shapes.includes(s));
           if (validos.length > 0) {
-            e.preventDefault();
             if (validos.length === 1 && validos[0].tool === 'infographic') {
               abrirConfirmacaoBonita({
                 icone: '🗑️',
@@ -10729,6 +11130,41 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               excluirListaElementos(validos);
             }
           }
+        } else if (e.key === 'Enter' && semModificador && podeEditar && selectedShapes.length <= 1 && selectedShape && !selectedShape.locked) {
+          if (selectedShape.tool === 'text') {
+            e.preventDefault();
+            const alvo = selectedShape;
+            limparSelecaoTotal();
+            const pos = quadroParaTela(alvo.x, alvo.y);
+            abrirEditorTextoNoPonto({ x: alvo.x, y: alvo.y }, pos.x, pos.y, alvo);
+          } else if (TODAS_FORMAS_GEO.includes(selectedShape.tool)) {
+            e.preventDefault();
+            abrirEditorTextoForma(selectedShape);
+          } else if (selectedShape.tool === 'curtain') {
+            e.preventDefault();
+            abrirEditorTituloCortina(selectedShape);
+          }
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && podeEditar) {
+          const listaMover = (selectedShapes.length > 0 ? selectedShapes : (selectedShape ? [selectedShape] : []))
+            .filter(s => s && !s.locked && shapes.includes(s));
+          if (listaMover.length > 0) {
+            e.preventDefault();
+            const passo = e.shiftKey ? 12 : 2;
+            const dx = e.key === 'ArrowLeft' ? -passo : (e.key === 'ArrowRight' ? passo : 0);
+            const dy = e.key === 'ArrowUp' ? -passo : (e.key === 'ArrowDown' ? passo : 0);
+            registrarHistoricoUndo();
+            listaMover.forEach(it => moverObjetoDelta(it, dx, dy, listaMover));
+            guardarEstadoNaTelaAtual();
+            sincronizarBarrasSelecao();
+            desenharQuadro();
+            agendarSalvamentoNuvem(120);
+          }
+        } else if (e.key === 'PageUp' && semModificador) {
+          e.preventDefault();
+          carregarTelaPorIndice(activeScreenIndex - 1);
+        } else if (e.key === 'PageDown' && semModificador) {
+          e.preventDefault();
+          carregarTelaPorIndice(activeScreenIndex + 1);
         } else if (semModificador && podeEditar) {
           if (tecla === 'v') { e.preventDefault(); selecionarFerramenta('select', true); }
           else if (tecla === 'p') { e.preventDefault(); selecionarFerramenta('pen', true); }
@@ -10808,6 +11244,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (textEditorBox && textEditorBox.style.display === 'flex') confirmarEditorTexto();
         if (activeInlineMapEdit) fecharEditorInlineMapa(true);
         if (activeShapeTextEdit) fecharEditorTextoForma(true);
+        if (typeof fecharEditorTituloCortina === 'function') fecharEditorTituloCortina(true);
       }
 
       function empacotarRecordsParaServidor() {
@@ -11205,6 +11642,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => desenharQuadro());
       }
+      sincronizarIconeLapisComCor();
       atualizarPermissoesUI();
       verificarStatusPermissoes();
       iniciarStreamTempoReal();
