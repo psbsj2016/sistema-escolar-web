@@ -578,6 +578,23 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+    .live-participants-pill {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #93c5fd;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cam-espelhada {
+      transform: scaleX(-1);
+    }
 
     /* Avatar de Perfil no Fundo quando a Câmara está Desligada */
     .camera-avatar-backdrop {
@@ -2599,6 +2616,7 @@
         videoMain.style.transition = 'opacity 0.2s ease';
       }
       if (mostrarVideoReal) agendarAutoHideBarraLive(false);
+      if (typeof atualizarEspelhamentoPreviewLocal === 'function') atualizarEspelhamentoPreviewLocal();
       sincronizarJanelaPipFlutuante();
     }
 
@@ -2993,7 +3011,10 @@
       download: (s = 15) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>`,
       close: (s = 15) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>`,
       send: (s = 17) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>`,
-      loader: (s = 17) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/></path></svg></span>`
+      loader: (s = 17) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/></path></svg></span>`,
+      users: (s = 13) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>`,
+      dice: (s = 16) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg></span>`,
+      trash: (s = 22) => `<span class="svg-ctrl-icon"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>`
     };
 
     function separarTituloEDataLive(tituloBruto) {
@@ -3847,7 +3868,15 @@
     }
 
     async function apagarVideoAtual() {
-      if (!videoAtualObj || !confirm(`Deseja excluir permanentemente a vídeo-aula "${videoAtualObj.titulo}"?`)) return;
+      if (!videoAtualObj) return;
+      const ok = await confirmarAcaoModalLive({
+        titulo: 'Excluir vídeo-aula?',
+        mensagem: `A aula "${videoAtualObj.titulo}" será removida permanentemente do catálogo.`,
+        textoConfirmar: 'Sim, excluir',
+        textoCancelar: 'Cancelar',
+        iconeHtml: ICONES_LIVE.trash(24)
+      });
+      if (!ok) return;
       try {
         const res = await fetch(`/api/workspace/video-aulas/videos/${encodeURIComponent(videoAtualObj.id)}`, {
           method: 'DELETE',
@@ -4491,7 +4520,15 @@
     }
 
     async function excluirItemHistoricoLive(id) {
-      if (!id || !confirm('Deseja remover este registo do histórico de lives?')) return;
+      if (!id) return;
+      const ok = await confirmarAcaoModalLive({
+        titulo: 'Apagar registro do histórico?',
+        mensagem: 'Este registro de transmissão e o link associado serão removidos permanentemente.',
+        textoConfirmar: 'Sim, apagar',
+        textoCancelar: 'Cancelar',
+        iconeHtml: ICONES_LIVE.trash(24)
+      });
+      if (!ok) return;
       try {
         const res = await fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
         const data = await res.json();
@@ -4502,7 +4539,14 @@
     async function excluirSelecionadosHistoricoLive() {
       const ids = Array.from(document.querySelectorAll('.chk-hist-live:checked')).map(c => c.value).filter(Boolean);
       if (ids.length === 0) return;
-      if (!confirm(`Deseja excluir permanentemente ${ids.length} registo(s) selecionado(s) do histórico?`)) return;
+      const ok = await confirmarAcaoModalLive({
+        titulo: `Excluir ${ids.length} registro(s)?`,
+        mensagem: `Os ${ids.length} registros selecionados do histórico de lives serão apagados permanentemente.`,
+        textoConfirmar: 'Sim, excluir todos',
+        textoCancelar: 'Cancelar',
+        iconeHtml: ICONES_LIVE.trash(24)
+      });
+      if (!ok) return;
       const btnMassa = document.getElementById('btn-excluir-hist-massa');
       if (btnMassa) { btnMassa.disabled = true; btnMassa.innerText = `⏳ Excluindo ${ids.length}...`; }
       try {
@@ -5328,6 +5372,9 @@
         <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); abrirModalEnqueteLive();">
           ${ICONES_LIVE.poll(16)} <span>Enquete Relâmpago</span>
         </button>
+        <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); sortearParticipanteLive();">
+          ${ICONES_LIVE.dice(16)} <span>Sortear Participante</span>
+        </button>
         <button type="button" class="more-menu-item" onclick="fecharMenuTresPontos(); silenciarTodosAlunosLive();">
           ${ICONES_LIVE.micOff(16)} <span>Silenciar Todos os Alunos</span>
         </button>
@@ -5370,6 +5417,7 @@
                 <span id="webrtc-status-badge" class="live-badge-blinking" style="background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.45); color:#34d399; font-size:11px; font-weight:800; padding:4px 10px; border-radius:99px; flex-shrink:0; white-space:nowrap;">🟢 Ao Vivo</span>
                 <strong style="font-size:13px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(tituloLive || 'Aula Ao Vivo')}</strong>
                 <span id="live-elapsed-timer" class="live-duration-timer">00:00</span>
+                <span id="live-participants-count" class="live-participants-pill" title="Participantes conectados na sala">${ICONES_LIVE.users(12)} <span id="live-participants-num">1</span></span>
               </div>
 
               <div id="recording-status-box" style="display:none; align-items:center; gap:6px; background:rgba(225,29,72,0.22); border:1px solid #f43f5e; padding:3px 10px; border-radius:99px; flex-shrink:0;">
@@ -5739,6 +5787,7 @@
         grid.style.display = 'none';
       }
       ajustarLayoutGrelhaParticipantes();
+      if (typeof atualizarContadorParticipantesTopo === 'function') atualizarContadorParticipantesTopo();
     }
 
     // ☰ MENU DE HAMBÚRGUER DA LIVE + CONVITE DIRETO DE ALUNOS ONLINE
@@ -7665,6 +7714,7 @@
               <button type="button" class="chat-msg-act-btn" onclick="reagirMensagemChatLive('${idJs}', '👍')" title="Curtir">👍</button>
               <button type="button" class="chat-msg-act-btn" onclick="reagirMensagemChatLive('${idJs}', '❤️')" title="Amei">❤️</button>
               ${IS_GESTOR_OU_PROF ? `<button type="button" class="chat-msg-act-btn" onclick="fixarMensagemChatLive('${idJs}')" title="Fixar no topo">📌</button>` : ''}
+              ${IS_GESTOR_OU_PROF && temTexto ? `<button type="button" class="chat-msg-act-btn" onclick="destacarMensagemChatNaTela('${idJs}')" title="Destacar na tela da aula">${ICONES_LIVE.tag(11)}</button>` : ''}
             </span>
           </div>
           ${quoteHtml}
@@ -7893,6 +7943,7 @@
         btnCam.classList.toggle('danger', !camAtiva);
       }
       atualizarBotaoVirarCamara();
+      if (typeof atualizarEspelhamentoPreviewLocal === 'function') atualizarEspelhamentoPreviewLocal();
       sincronizarJanelaPipFlutuante();
     }
 
@@ -8322,6 +8373,7 @@
         }
       });
       conexoesAlunos = Array.from(conexoesDadosMap.values());
+      if (typeof atualizarContadorParticipantesTopo === 'function') atualizarContadorParticipantesTopo();
     }
 
     async function iniciarConexaoWebRTCSala(codigoSala) {
@@ -8581,6 +8633,7 @@
 
       mostrarLegendaPalcoTemporaria(nomePessoa);
       ajustarLayoutGrelhaParticipantes();
+      if (typeof atualizarEspelhamentoPreviewLocal === 'function') atualizarEspelhamentoPreviewLocal();
     }
 
     function soltarSpotlightPalco() {
@@ -8618,6 +8671,7 @@
 
       mostrarLegendaPalcoTemporaria(`🎓 ${nomeProf}`);
       ajustarLayoutGrelhaParticipantes();
+      if (typeof atualizarEspelhamentoPreviewLocal === 'function') atualizarEspelhamentoPreviewLocal();
     }
 
     // 🛡️ MODERAÇÃO DO PROFESSOR (Silenciar Todos, Silenciar Aluno, Remover Aluno)
@@ -10232,8 +10286,191 @@ function estaEmModoTelaCheiaOuHorizontal() {
       };
     } catch (e) {}
 
+    // 👥 CONTADOR DISCRETO DE PARTICIPANTES NO TOPO
+    function atualizarContadorParticipantesTopo() {
+      const numEl = document.getElementById('live-participants-num');
+      const pillEl = document.getElementById('live-participants-count');
+      if (!numEl) return;
+      const total = Math.max(1, participantesSalaMap.size || 1);
+      numEl.textContent = String(total);
+      if (pillEl) {
+        pillEl.title = total === 1 ? '1 participante na sala' : `${total} participantes conectados na sala`;
+      }
+    }
+
+    // 🏷️ DESTACAR MENSAGEM DO CHAT DIRETO NA FAIXA DO PALCO (1 CLIQUE)
+    async function destacarMensagemChatNaTela(msgId) {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj) return;
+      const alvo = chatHistoricoMemoria.find(m => String(m.id) === String(msgId));
+      const textoLimpo = String(alvo?.texto || '').trim().slice(0, 260);
+      if (!textoLimpo) return;
+
+      const faixa = {
+        texto: textoLimpo,
+        subtitulo: alvo.autorNome ? `Destaque do chat • ${alvo.autorNome}` : ''
+      };
+      aplicarFaixaDestaqueLive(faixa);
+      const payload = {
+        tipo: 'FAIXA_DESTAQUE',
+        subtipo: 'FAIXA_DESTAQUE',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        faixa
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+      mostrarToast('🏷️ Mensagem destacada na tela da aula!');
+    }
+
+    // 🎲 SORTEIO RÁPIDO DE PARTICIPANTE ("QUEM VAI AGORA?")
+    let ultimoSorteadoLiveId = null;
+    async function sortearParticipanteLive() {
+      if (!IS_GESTOR_OU_PROF || !liveAtivaObj || !liveAtivaObj.ativa) return;
+      const meuId = obterMeuParticipantId();
+      const alunos = Array.from(participantesSalaMap.values()).filter(p =>
+        p && String(p.role || 'aluno').toLowerCase() !== 'professor' && String(p.userId || p.peerId) !== meuId
+      );
+
+      if (alunos.length === 0) {
+        mostrarToast('⚠️ Nenhum aluno conectado na sala para sortear.', '#f59e0b');
+        return;
+      }
+
+      let pool = alunos;
+      if (alunos.length > 1 && ultimoSorteadoLiveId) {
+        const semUltimo = alunos.filter(a => String(a.userId || a.peerId) !== ultimoSorteadoLiveId);
+        if (semUltimo.length > 0) pool = semUltimo;
+      }
+
+      const escolhido = pool[Math.floor(Math.random() * pool.length)];
+      ultimoSorteadoLiveId = String(escolhido.userId || escolhido.peerId);
+      const nomeEscolhido = String(escolhido.nome || 'Aluno').trim();
+
+      const faixa = {
+        texto: `🎲 Sorteado(a): ${nomeEscolhido}`,
+        subtitulo: 'Sua vez de participar da aula!'
+      };
+      aplicarFaixaDestaqueLive(faixa);
+      tocarSomReacao('mao');
+
+      const payload = {
+        tipo: 'FAIXA_DESTAQUE',
+        subtipo: 'FAIXA_DESTAQUE',
+        salaCodigo: liveAtivaObj.codigoSala || '',
+        escolaId: ESCOLA_ID,
+        faixa
+      };
+      enviarDadosParaTodosPeers(payload);
+      fetch('/api/workspace/video-aulas/live/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+      mostrarToast(`🎲 Sorteado(a): ${nomeEscolhido}!`);
+    }
+
+    // 🪞 ESPELHAMENTO NATURAL SOMENTE NA PRÉ-VISUALIZAÇÃO DA CÂMERA FRONTAL LOCAL
+    function atualizarEspelhamentoPreviewLocal() {
+      const partilhandoTelaLocal = Boolean(profTelaPartilhadaAtiva || (streamTransmissaoAtual && meuStreamLocal && streamTransmissaoAtual !== meuStreamLocal));
+      const deveEspelhar = Boolean(camAtiva && facingModeLocal === 'user' && !partilhandoTelaLocal);
+
+      if (IS_GESTOR_OU_PROF) {
+        const videoMain = document.getElementById('video-prof-main');
+        if (videoMain) videoMain.classList.toggle('cam-espelhada', deveEspelhar && !spotlightParticipantId);
+        const vProfTile = document.querySelector('#vid_card___PROF__ video');
+        if (vProfTile) vProfTile.classList.toggle('cam-espelhada', deveEspelhar);
+      } else {
+        const meuId = obterMeuParticipantId();
+        const vLocal = document.querySelector(`[data-participant-id="${CSS.escape(meuId)}"] video`);
+        if (vLocal) vLocal.classList.toggle('cam-espelhada', deveEspelhar);
+        const videoMain = document.getElementById('video-prof-main');
+        if (videoMain) videoMain.classList.toggle('cam-espelhada', Boolean(deveEspelhar && spotlightParticipantId === meuId));
+      }
+
+      if (janelaPipFlutuante && !janelaPipFlutuante.closed) {
+        const pipVideo = janelaPipFlutuante.document?.getElementById('pip-ext-video');
+        if (pipVideo) {
+          const pipEhLocal = IS_GESTOR_OU_PROF ? !spotlightParticipantId : (spotlightParticipantId === obterMeuParticipantId());
+          pipVideo.style.transform = (deveEspelhar && pipEhLocal) ? 'scaleX(-1)' : '';
+        }
+      }
+    }
+
+    // ⌨️ ATALHOS DE TECLADO DA LIVE (M = Mic, C = Câmara, H = Mão, Segurar Espaço = Falar)
+    let pttEspacoAtivo = false;
+    let pttEspacoSolicitado = false;
+
+    function podeUsarAtalhosLive(e) {
+      if (!liveAtivaObj || !liveAtivaObj.ativa || !estaEmChamadaRealAtiva()) return false;
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return false;
+      const modalAberto = Array.from(document.querySelectorAll('.vc-modal')).some(m => m.style.display === 'flex');
+      if (modalAberto) return false;
+      return true;
+    }
+
+    async function encerrarPushToTalkEspaco() {
+      pttEspacoSolicitado = false;
+      if (!pttEspacoAtivo) return;
+      pttEspacoAtivo = false;
+      if (micAtivo) {
+        await alternarMeuMicrofone();
+      }
+    }
+
+    window.addEventListener('keydown', async (e) => {
+      if (!podeUsarAtalhosLive(e)) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (e.repeat || micAtivo || pttEspacoAtivo) return;
+        if (document.activeElement?.tagName === 'BUTTON') {
+          try { document.activeElement.blur(); } catch (err) {}
+        }
+        pttEspacoAtivo = true;
+        pttEspacoSolicitado = true;
+        mostrarToast('🎙️ Falando (solte Espaço para mutar)', '#2563eb');
+        await alternarMeuMicrofone();
+        if (!pttEspacoSolicitado && micAtivo) {
+          pttEspacoAtivo = false;
+          await alternarMeuMicrofone();
+        }
+        return;
+      }
+
+      if (e.repeat) return;
+      const tecla = String(e.key || '').toLowerCase();
+      if (tecla === 'm') {
+        e.preventDefault();
+        alternarMeuMicrofone();
+      } else if (tecla === 'c') {
+        e.preventDefault();
+        alternarMinhaCamara();
+      } else if (tecla === 'h') {
+        e.preventDefault();
+        levantarMaoNaAula();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && (pttEspacoAtivo || pttEspacoSolicitado)) {
+        e.preventDefault();
+        encerrarPushToTalkEspaco();
+      }
+    });
+    window.addEventListener('blur', () => {
+      if (pttEspacoAtivo || pttEspacoSolicitado) encerrarPushToTalkEspaco();
+    });
+
     aplicarPermissoesVisuaisCargo();
-         carregarCatalogo(true);
+    carregarCatalogo(true);
   </script>
 </body>
 </html>
