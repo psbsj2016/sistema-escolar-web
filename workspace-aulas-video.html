@@ -2932,7 +2932,7 @@
       if (!modal) return Promise.resolve(window.confirm(mensagem || titulo));
 
       return new Promise((resolve) => {
-        const host = document.fullscreenElement || document.getElementById('meet-stage-container') || document.body;
+        const host = document.fullscreenElement || document.body;
         if (modal.parentElement !== host) host.appendChild(modal);
 
         document.getElementById('confirm-live-icon').innerHTML = iconeHtml || ICONES_LIVE.phoneOff(24);
