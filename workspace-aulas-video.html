@@ -392,7 +392,16 @@
       width: 100%; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #071942, #1e3a8a);
       position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
-    .video-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .video-thumb img,
+    .video-thumb video.thumb-video-preview {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; pointer-events: none; z-index: 1;
+    }
+    .video-codec-warning {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-top: 10px; padding: 11px 14px; border-radius: 12px;
+      background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 12.5px; font-weight: 600;
+    }
     .thumb-play-icon {
       width: 48px; height: 48px; border-radius: 50%; background: rgba(15, 23, 42, 0.76);
       color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px;
@@ -2079,6 +2088,15 @@
       <label class="vc-label">OU 2. Colar Link Direto / YouTube (Opcional)</label>
       <input type="url" id="up-url-direta" class="vc-input" placeholder="https://...">
 
+      <div style="margin-top:14px; padding:12px; background:#eff6ff; border:1px dashed #93c5fd; border-radius:12px;">
+        <label class="vc-label" style="margin-top:0; color:#1d4ed8;">🖼️ Imagem de Capa / Thumbnail (Opcional — gera automático se deixar vazio)</label>
+        <input type="file" id="up-capa-file" accept="image/*" class="vc-input" style="padding:7px;" onchange="aoSelecionarCapaModal(event)">
+        <div id="up-capa-preview-wrap" style="display:none; margin-top:8px; align-items:center; gap:10px;">
+          <img id="up-capa-preview-img" src="" alt="Prévia da capa" style="width:96px; height:54px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1; background:#0f172a;">
+          <button type="button" class="vc-btn danger-soft" style="padding:5px 10px; font-size:11.5px;" onclick="limparCapaManualModal()">✕ Remover capa</button>
+        </div>
+      </div>
+
       <div style="margin-top:14px; padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px;">
         <label class="vc-label" style="margin-top:0; color:#047857;">📎 Material de Apoio da Aula (PDF, Slide, Exercício — Opcional)</label>
         <input type="file" id="up-material-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.zip" class="vc-input" style="padding:7px;">
@@ -3489,6 +3507,132 @@
       return m ? `https://img.youtube.com/vi/${m[1]}/hqdefault.jpg` : null;
     }
 
+    // 🎬 Converte vídeos do Cloudinary (inclusive .mov / H.265 de celular) em MP4 H.264 + AAC universal
+    function otimizarUrlVideoReproducao(urlBruta) {
+      const url = String(urlBruta || '').trim();
+      if (!url || !url.includes('res.cloudinary.com') || !url.includes('/video/upload/')) return url;
+      if (url.includes('vc_h264')) return url;
+      const [prefixo, restoRaw] = url.split('/video/upload/');
+      if (!restoRaw) return url;
+      const [caminhoSemQuery, queryStr] = restoRaw.split('?');
+      const caminhoMp4 = caminhoSemQuery.replace(/\.(mov|mkv|webm|avi|m4v|3gp|mp4)$/i, '.mp4');
+      return `${prefixo}/video/upload/f_mp4,vc_h264,ac_aac,q_auto/${caminhoMp4}${queryStr ? '?' + queryStr : ''}`;
+    }
+
+    function gerarMiniaturaCloudinaryLocal(urlBruta) {
+      const url = String(urlBruta || '').trim();
+      if (!url || !url.includes('res.cloudinary.com') || !url.includes('/video/upload/')) return null;
+      const [prefixo, restoRaw] = url.split('/video/upload/');
+      if (!restoRaw) return null;
+      const caminhoSemQuery = restoRaw.split('?')[0].replace(/^(?:[^/]*,[^/]*\/)+/, '');
+      const caminhoJpg = /\.[a-z0-9]{2,5}$/i.test(caminhoSemQuery)
+        ? caminhoSemQuery.replace(/\.[a-z0-9]{2,5}$/i, '.jpg')
+        : `${caminhoSemQuery}.jpg`;
+      return `${prefixo}/video/upload/so_auto,f_jpg,q_auto,w_640,c_fill/${caminhoJpg}`;
+    }
+
+    function obterCapaVideoCatalogo(v) {
+      if (!v) return null;
+      const m = String(v.miniatura || '').trim();
+      if (m && !(m.includes('res.cloudinary.com') && m.includes('/video/upload/') && !m.includes('so_auto'))) {
+        return m;
+      }
+      return gerarMiniaturaCloudinaryLocal(v.urlVideo) || extrairMiniaturaYoutubeLocal(v.urlVideo) || m || null;
+    }
+
+    function detectarMimeSeguroArquivo(file) {
+      const nome = String(file?.name || '').toLowerCase();
+      const ext = nome.includes('.') ? nome.split('.').pop() : '';
+      const mapa = {
+        mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm',
+        mov: 'video/quicktime', mkv: 'video/x-matroska', avi: 'video/x-msvideo',
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+        pdf: 'application/pdf', zip: 'application/zip'
+      };
+      const tipo = String(file?.type || '').split(';')[0].trim().toLowerCase();
+      if (tipo && tipo !== 'application/octet-stream') return tipo;
+      return mapa[ext] || 'application/octet-stream';
+    }
+
+    // 🖼️ Extrai automaticamente um quadro real (.jpg) e a duração de vídeos enviados para o R2 ou gravados na Live
+    function extrairCapaEDuracaoDoArquivoVideo(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve({ capaFile: null, duracao: 0 });
+        const urlTmp = URL.createObjectURL(file);
+        const v = document.createElement('video');
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        let finalizado = false;
+
+        const concluir = (res) => {
+          if (finalizado) return;
+          finalizado = true;
+          clearTimeout(timer);
+          try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+          try { URL.revokeObjectURL(urlTmp); } catch (e) {}
+          resolve(res);
+        };
+
+        const timer = setTimeout(() => concluir({ capaFile: null, duracao: Math.round(v.duration || 0) }), 5000);
+
+        v.onloadedmetadata = () => {
+          const dur = Number.isFinite(v.duration) ? Math.round(v.duration) : 0;
+          const alvoSeg = dur > 3 ? Math.min(2.5, dur * 0.18) : (dur > 0.6 ? 0.5 : 0.1);
+          try { v.currentTime = alvoSeg; } catch (e) { concluir({ capaFile: null, duracao: dur }); }
+        };
+
+        v.onseeked = () => {
+          const dur = Number.isFinite(v.duration) ? Math.round(v.duration) : 0;
+          if (!v.videoWidth || !v.videoHeight) {
+            return concluir({ capaFile: null, duracao: dur });
+          }
+          try {
+            const maxW = 640;
+            const ratio = Math.min(1, maxW / v.videoWidth);
+            const c = document.createElement('canvas');
+            c.width = Math.max(160, Math.round(v.videoWidth * ratio));
+            c.height = Math.max(90, Math.round(v.videoHeight * ratio));
+            c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+            c.toBlob((blob) => {
+              if (!blob) return concluir({ capaFile: null, duracao: dur });
+              concluir({
+                capaFile: new File([blob], `capa_aula_${Date.now()}.jpg`, { type: 'image/jpeg' }),
+                duracao: dur
+              });
+            }, 'image/jpeg', 0.82);
+          } catch (e) {
+            concluir({ capaFile: null, duracao: dur });
+          }
+        };
+
+        v.onerror = () => concluir({ capaFile: null, duracao: 0 });
+        v.src = urlTmp;
+      });
+    }
+
+    async function enviarImagemCapaVideo(fileImg) {
+      if (!fileImg) return null;
+      const arqLeve = (typeof comprimirImagemChatLive === 'function')
+        ? await comprimirImagemChatLive(fileImg)
+        : fileImg;
+      try {
+        const fd = new FormData();
+        fd.append('anexos', arqLeve, arqLeve.name || `capa_${Date.now()}.jpg`);
+        const res = await fetch('/api/workspace/upload', { method: 'POST', credentials: 'include', body: fd });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success && data.anexos?.[0]?.url) {
+          return data.anexos[0].url;
+        }
+      } catch (e) {}
+      try {
+        const upR2 = await enviarViaVerdeR2ComProgresso(arqLeve, null);
+        return upR2?.url || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
     function renderizarGrelhaCatalogo() {
       const grid = document.getElementById('catalogo-grid');
       const termo = (document.getElementById('input-search').value || '').trim().toLowerCase();
@@ -3519,8 +3663,15 @@
       grid.innerHTML = lista.map(v => {
         const concluido = Array.isArray(v.concluidosPor) && v.concluidosPor.includes(USER_ID);
         const qtdLikes = Array.isArray(v.likes) ? v.likes.length : 0;
-        const capaUrl = v.miniatura || extrairMiniaturaYoutubeLocal(v.urlVideo);
-        const capaImg = capaUrl ? `<img src="${esc(capaUrl)}" alt="Capa" onerror="this.style.display='none'">` : '';
+        const capaUrl = obterCapaVideoCatalogo(v);
+        const urlPreviewVid = (!capaUrl && v.urlVideo && !extrairMiniaturaYoutubeLocal(v.urlVideo) && /^(https?:\/\/|\/)/i.test(v.urlVideo))
+          ? `${otimizarUrlVideoReproducao(v.urlVideo)}#t=1.5`
+          : '';
+        const capaImg = capaUrl
+          ? `<img src="${esc(capaUrl)}" alt="Capa" loading="lazy" onerror="this.style.display='none'">`
+          : (urlPreviewVid
+            ? `<video class="thumb-video-preview" src="${esc(urlPreviewVid)}" muted playsinline preload="metadata" onerror="this.style.display='none'"></video>`
+            : '');
         const prog = obterProgressoVideo(v);
         const pctProg = concluido ? 100 : (prog.duracao > 0 ? Math.min(100, Math.round((prog.seg / prog.duracao) * 100)) : 0);
         const barraProgHtml = pctProg > 2
@@ -3699,14 +3850,49 @@
       const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
       const speedBar = document.getElementById('player-speed-bar');
 
+      document.getElementById('player-codec-warning')?.remove();
+
       if (ytMatch) {
         if (speedBar) speedBar.style.display = 'none';
         stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${esc(ytMatch[1])}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
       } else {
         if (speedBar) speedBar.style.display = 'inline-flex';
-        stage.innerHTML = `<video id="active-html5-video" src="${esc(url)}" controls autoplay playsinline></video>`;
+        const urlPlay = otimizarUrlVideoReproducao(url);
+        const posterCapa = obterCapaVideoCatalogo(video);
+        const posterAttr = posterCapa ? `poster="${esc(posterCapa)}"` : '';
+        stage.innerHTML = `<video id="active-html5-video" src="${esc(urlPlay)}" ${posterAttr} controls autoplay playsinline preload="metadata"></video>`;
+        stage.insertAdjacentHTML('afterend', `
+          <div id="player-codec-warning" class="video-codec-warning">
+            <span>⚠️ Este navegador reproduziu apenas o áudio porque o arquivo foi gravado em formato HEVC/H.265 (comum em celulares). ${IS_GESTOR_OU_PROF ? 'Reenvie o vídeo em MP4 (H.264) ou com menos de 95 MB para conversão automática.' : 'Tente abrir no Safari/Edge ou avise o professor.'}</span>
+            <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="vc-btn" style="padding:5px 11px; font-size:11.5px; background:#fff; border-color:#fb923c; color:#9a3412;">↗ Abrir arquivo</a>
+          </div>
+        `);
+
         const vidEl = document.getElementById('active-html5-video');
         const progSalvo = obterProgressoVideo(video);
+
+        // Fallback automático para a URL original caso a transformação falhe
+        let tentouFallbackOriginal = false;
+        vidEl.addEventListener('error', () => {
+          if (!tentouFallbackOriginal && urlPlay !== url && url) {
+            tentouFallbackOriginal = true;
+            vidEl.src = url;
+            vidEl.load();
+          }
+        });
+
+        const checarVideoSemImagem = () => {
+          if (!vidEl.isConnected) return;
+          const aviso = document.getElementById('player-codec-warning');
+          if (!aviso) return;
+          if (vidEl.readyState >= 2 && vidEl.videoWidth === 0) {
+            aviso.style.display = 'flex';
+          } else if (vidEl.videoWidth > 0) {
+            aviso.style.display = 'none';
+          }
+        };
+        vidEl.addEventListener('loadeddata', () => setTimeout(checarVideoSemImagem, 600));
+        vidEl.addEventListener('playing', () => setTimeout(checarVideoSemImagem, 600));
 
         vidEl.addEventListener('loadedmetadata', () => {
           vidEl.playbackRate = velocidadeVideoAtual;
@@ -4015,10 +4201,41 @@
       } catch (e) {}
     }
 
-    // 6. UPLOAD E EDIÇÃO DE VÍDEO-AULA (COM MATERIAL DE APOIO E MINIATURA YOUTUBE)
+    // 6. UPLOAD E EDIÇÃO DE VÍDEO-AULA (COM CAPA MANUAL/AUTOMÁTICA, MATERIAL DE APOIO E MINIATURA)
     let editandoVideoId = null;
+    let capaManualRemovida = false;
+
+    function atualizarPreviewCapaModal(urlImg) {
+      const wrap = document.getElementById('up-capa-preview-wrap');
+      const img = document.getElementById('up-capa-preview-img');
+      if (!wrap || !img) return;
+      if (urlImg) {
+        img.src = urlImg;
+        wrap.style.display = 'flex';
+      } else {
+        img.src = '';
+        wrap.style.display = 'none';
+      }
+    }
+
+    function aoSelecionarCapaModal(e) {
+      const f = e?.target?.files?.[0];
+      if (!f) return;
+      capaManualRemovida = false;
+      atualizarPreviewCapaModal(URL.createObjectURL(f));
+    }
+
+    function limparCapaManualModal() {
+      capaManualRemovida = true;
+      const inp = document.getElementById('up-capa-file');
+      if (inp) inp.value = '';
+      atualizarPreviewCapaModal('');
+    }
 
     function abrirModalUpload() {
+      capaManualRemovida = false;
+      const inpCapa = document.getElementById('up-capa-file'); if (inpCapa) inpCapa.value = '';
+      atualizarPreviewCapaModal('');
       editandoVideoId = null;
       const titModal = document.getElementById('modal-upload-titulo');
       const btnSubmit = document.getElementById('btn-submit-video');
@@ -4063,6 +4280,9 @@
       document.getElementById('up-assunto').value = video.assunto || 'Aulas Gerais';
       document.getElementById('up-ordem').value = video.ordem || 1;
       document.getElementById('up-descricao').value = video.descricao || '';
+      capaManualRemovida = false;
+      const inpCapa = document.getElementById('up-capa-file'); if (inpCapa) inpCapa.value = '';
+      atualizarPreviewCapaModal(obterCapaVideoCatalogo(video) || '');
       document.getElementById('up-file').value = '';
       document.getElementById('up-url-direta').value = video.urlVideo || '';
       const fMat = document.getElementById('up-material-file'); if (fMat) fMat.value = '';
@@ -4092,8 +4312,8 @@
     }
 
     async function enviarViaVerdeR2ComProgresso(file, onProgress) {
-      const nomeOriginal = file.name || `arquivo_${Date.now()}.webm`;
-      const tipoMime = file.type || 'application/octet-stream';
+      const nomeOriginal = file.name || `arquivo_${Date.now()}.mp4`;
+      const tipoMime = detectarMimeSeguroArquivo(file);
       const linkRes = await fetch('/api/workspace/upload/solicitar-link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4164,7 +4384,7 @@
               try {
                 const resp = JSON.parse(xhr.responseText || '{}');
                 if (xhr.status >= 200 && xhr.status < 300 && resp.secure_url) {
-                  const miniaturaAuto = resp.secure_url.replace(/\.(mp4|webm|mov|mkv|ogg)$/i, '.jpg');
+                  const miniaturaAuto = gerarMiniaturaCloudinaryLocal(resp.secure_url);
                   resolve({
                     success: true,
                     url: resp.secure_url,
@@ -4251,30 +4471,47 @@
       const pctTxt = document.getElementById('up-progress-pct');
       const labelProg = document.getElementById('up-progress-label');
 
-      let miniatura = videoOriginal ? videoOriginal.miniatura : null;
+      const capaFileInput = document.getElementById('up-capa-file');
+      let miniatura = (videoOriginal && !capaManualRemovida) ? videoOriginal.miniatura : null;
       let duracaoSegundos = videoOriginal ? (videoOriginal.duracaoSegundos || 0) : 0;
+      let capaAutoExtraida = null;
 
       try {
         if (fileInput.files[0]) {
           wrap.style.display = 'block';
           bar.style.width = '0%';
           pctTxt.innerText = '0%';
-          labelProg.innerText = '☁️ 1/2 A enviar vídeo diretamente para a nuvem...';
+          labelProg.innerText = '🎬 Preparando vídeo e gerando capa automática...';
 
+          const metaLocal = await extrairCapaEDuracaoDoArquivoVideo(fileInput.files[0]);
+          capaAutoExtraida = metaLocal.capaFile;
+          if (metaLocal.duracao > 0) duracaoSegundos = metaLocal.duracao;
+
+          labelProg.innerText = '☁️ 1/2 A enviar vídeo diretamente para a nuvem...';
           const upRes = await fazerUploadFicheiroVideo(fileInput.files[0], (pct) => {
             bar.style.width = pct + '%';
             pctTxt.innerText = pct + '%';
             if (pct >= 100) labelProg.innerText = '⚙️ A finalizar processamento na nuvem...';
           });
           urlVideo = upRes.url;
-          miniatura = upRes.miniatura;
-          duracaoSegundos = upRes.duracaoSegundos || 0;
+          if (upRes.miniatura) miniatura = upRes.miniatura;
+          if (upRes.duracaoSegundos > 0) duracaoSegundos = upRes.duracaoSegundos;
         } else if (ehEdicao && !urlVideo && videoOriginal) {
           urlVideo = videoOriginal.urlVideo || '';
         }
 
-        if (!miniatura && urlVideo) {
-          miniatura = extrairMiniaturaYoutubeLocal(urlVideo);
+        if (capaFileInput && capaFileInput.files[0]) {
+          wrap.style.display = 'block';
+          labelProg.innerText = '🖼️ A enviar imagem de capa personalizada...';
+          const urlCapaManual = await enviarImagemCapaVideo(capaFileInput.files[0]);
+          if (urlCapaManual) miniatura = urlCapaManual;
+        } else if (!miniatura) {
+          miniatura = gerarMiniaturaCloudinaryLocal(urlVideo) || extrairMiniaturaYoutubeLocal(urlVideo) || null;
+          if (!miniatura && capaAutoExtraida) {
+            wrap.style.display = 'block';
+            labelProg.innerText = '🖼️ A salvar capa automática do vídeo...';
+            miniatura = await enviarImagemCapaVideo(capaAutoExtraida);
+          }
         }
 
         if (matFileInput && matFileInput.files[0]) {
@@ -10236,9 +10473,16 @@ function estaEmModoTelaCheiaOuHorizontal() {
 
         streamGravacaoAtiva = streamFinal;
         recordedChunksLive = [];
-        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-          ? 'video/webm;codecs=vp9,opus'
-          : 'video/webm';
+        const codecsPreferidos = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=h264,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm;codecs=vp9,opus',
+          'video/webm'
+        ];
+        const mime = codecsPreferidos.find(c => MediaRecorder.isTypeSupported(c)) || 'video/webm';
+        const extGrav = mime.includes('mp4') ? 'mp4' : 'webm';
 
         mediaRecorderLive = new MediaRecorder(streamFinal, {
           mimeType: mime,
@@ -10269,11 +10513,17 @@ function estaEmModoTelaCheiaOuHorizontal() {
           if (recordedChunksLive.length === 0) return;
           mostrarToast('⏳ A processar e publicar a gravação da aula no catálogo...', '#1d6bf3');
 
-          const blob = new Blob(recordedChunksLive, { type: 'video/webm' });
-          const fileGravado = new File([blob], `live_aula_${Date.now()}.webm`, { type: 'video/webm' });
+          const tipoBlob = mime.includes('mp4') ? 'video/mp4' : 'video/webm';
+          const blob = new Blob(recordedChunksLive, { type: tipoBlob });
+          const fileGravado = new File([blob], `live_aula_${Date.now()}.${extGrav}`, { type: tipoBlob });
 
           try {
+            const metaGrav = await extrairCapaEDuracaoDoArquivoVideo(fileGravado);
             const upRes = await fazerUploadFicheiroVideo(fileGravado, null);
+            let capaGravFinal = upRes.miniatura || gerarMiniaturaCloudinaryLocal(upRes.url);
+            if (!capaGravFinal && metaGrav.capaFile) {
+              capaGravFinal = await enviarImagemCapaVideo(metaGrav.capaFile);
+            }
             const tituloGravacao = liveAtivaObj?.titulo || document.getElementById('live-titulo-input')?.value.trim() || `Gravação de Aula Ao Vivo (${new Date().toLocaleDateString('pt-BR')})`;
             const assuntoGravacao = liveAtivaObj?.assunto || document.getElementById('live-assunto-input')?.value.trim() || 'Aulas Ao Vivo Gravadas';
             const destino = liveAtivaObj?.destino || document.getElementById('live-destino-select')?.value || 'global';
@@ -10289,7 +10539,7 @@ function estaEmModoTelaCheiaOuHorizontal() {
                 assunto: assuntoGravacao,
                 descricao: 'Aula ao vivo gravada em HD com áudio da turma e disponibilizada automaticamente.',
                 urlVideo: upRes.url,
-                miniatura: upRes.miniatura,
+                miniatura: capaGravFinal || null,
                 duracaoSegundos: upRes.duracaoSegundos || recSeconds,
                 destino, destinoNome,
                 autorId: USER_ID, autorNome: USER_NAME,
