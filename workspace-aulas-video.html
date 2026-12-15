@@ -3502,9 +3502,183 @@
       }).catch(() => {});
     }
 
+    function extrairIdYoutubeLocal(url) {
+      const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+      return m ? m[1] : null;
+    }
+
     function extrairMiniaturaYoutubeLocal(url) {
-      const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
-      return m ? `https://img.youtube.com/vi/${m[1]}/hqdefault.jpg` : null;
+      const id = extrairIdYoutubeLocal(url);
+      return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+    }
+
+    // ▶ MOTOR PRO DO YOUTUBE (Progresso, Velocidade, Timestamps Sem Recarregar e Próxima Aula)
+    let ytPlayerAtivo = null;
+    let ytProgressInterval = null;
+    let ytVideoIdAtual = '';
+    let ytRenderSeq = 0;
+    let ytApiLoadPromise = null;
+
+    function carregarYoutubeIframeApi() {
+      if (window.YT && typeof window.YT.Player === 'function') {
+        return Promise.resolve(true);
+      }
+      if (ytApiLoadPromise) return ytApiLoadPromise;
+
+      ytApiLoadPromise = new Promise((resolve) => {
+        let resolvido = false;
+        const concluir = (ok) => {
+          if (resolvido) return;
+          resolvido = true;
+          clearTimeout(timer);
+          resolve(ok);
+        };
+        const timer = setTimeout(() => concluir(Boolean(window.YT && window.YT.Player)), 7000);
+
+        const callbackAnterior = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          try { if (typeof callbackAnterior === 'function') callbackAnterior(); } catch (e) {}
+          concluir(true);
+        };
+
+        if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          tag.async = true;
+          tag.onerror = () => concluir(false);
+          document.head.appendChild(tag);
+        }
+      });
+      return ytApiLoadPromise;
+    }
+
+    function destruirPlayerYoutubeAtual(salvarAntes = false) {
+      if (ytProgressInterval) {
+        clearInterval(ytProgressInterval);
+        ytProgressInterval = null;
+      }
+      if (salvarAntes && ytPlayerAtivo && ytVideoIdAtual) {
+        try {
+          const atual = Number(ytPlayerAtivo.getCurrentTime?.() || 0);
+          const dur = Number(ytPlayerAtivo.getDuration?.() || 0);
+          if (atual > 2) salvarProgressoVideo(ytVideoIdAtual, atual, dur, true);
+        } catch (e) {}
+      }
+      if (ytPlayerAtivo) {
+        try { ytPlayerAtivo.destroy(); } catch (e) {}
+        ytPlayerAtivo = null;
+      }
+      ytVideoIdAtual = '';
+    }
+
+    function obterTempoAtualPlayerVideo() {
+      const vidEl = document.getElementById('active-html5-video');
+      if (vidEl && Number.isFinite(vidEl.currentTime)) {
+        return Math.floor(vidEl.currentTime);
+      }
+      if (ytPlayerAtivo && typeof ytPlayerAtivo.getCurrentTime === 'function') {
+        try {
+          const t = Number(ytPlayerAtivo.getCurrentTime() || 0);
+          if (Number.isFinite(t)) return Math.floor(t);
+        } catch (e) {}
+      }
+      return 0;
+    }
+
+    async function montarPlayerYoutubePro(stage, video, ytId, urlOriginal) {
+      destruirPlayerYoutubeAtual(false);
+      const minhaSeq = ++ytRenderSeq;
+      ytVideoIdAtual = video.id;
+
+      stage.innerHTML = `<div id="active-yt-player" style="width:100%; height:100%;"></div>`;
+      const apiPronta = await carregarYoutubeIframeApi();
+
+      if (minhaSeq !== ytRenderSeq || !document.getElementById('active-yt-player')) return;
+
+      if (!apiPronta || !window.YT || typeof window.YT.Player !== 'function') {
+        // Fallback seguro caso o script da API seja bloqueado na rede
+        stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${esc(ytId)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+        return;
+      }
+
+      const playerVars = {
+        autoplay: 1,
+        rel: 0,
+        modestbranding: 1,
+        playsinline: 1
+      };
+      if (window.location.protocol.startsWith('http')) {
+        playerVars.origin = window.location.origin;
+      }
+
+      const progSalvo = obterProgressoVideo(video);
+      let retomouProgresso = false;
+
+      ytPlayerAtivo = new window.YT.Player('active-yt-player', {
+        width: '100%',
+        height: '100%',
+        videoId: ytId,
+        playerVars,
+        events: {
+          onReady: (ev) => {
+            if (minhaSeq !== ytRenderSeq) return;
+            try { ev.target.setPlaybackRate(velocidadeVideoAtual); } catch (e) {}
+
+            const dur = Math.floor(Number(ev.target.getDuration?.() || 0));
+            if (dur > 0 && !video.duracaoSegundos) {
+              video.duracaoSegundos = dur;
+            }
+            if (!retomouProgresso && progSalvo.seg > 5 && (dur === 0 || progSalvo.seg < dur * 0.95)) {
+              retomouProgresso = true;
+              try { ev.target.seekTo(progSalvo.seg, true); } catch (e) {}
+              mostrarToast(`⏩ Retomando a aula de ${formatarDuracao(progSalvo.seg)}...`);
+            }
+
+            if (ytProgressInterval) clearInterval(ytProgressInterval);
+            ytProgressInterval = setInterval(() => {
+              if (minhaSeq !== ytRenderSeq || !ytPlayerAtivo) return;
+              try {
+                if (ytPlayerAtivo.getPlayerState?.() === 1) {
+                  const atual = Number(ytPlayerAtivo.getCurrentTime?.() || 0);
+                  const durNow = Number(ytPlayerAtivo.getDuration?.() || 0);
+                  if (atual > 3) salvarProgressoVideo(video.id, atual, durNow, false);
+                }
+              } catch (e) {}
+            }, 4000);
+          },
+          onStateChange: (ev) => {
+            if (minhaSeq !== ytRenderSeq) return;
+            try {
+              const durNow = Number(ev.target.getDuration?.() || 0);
+              const atual = Number(ev.target.getCurrentTime?.() || 0);
+              if (ev.data === 1) {
+                ev.target.setPlaybackRate(velocidadeVideoAtual);
+              } else if (ev.data === 2) {
+                if (atual > 2) salvarProgressoVideo(video.id, atual, durNow, true);
+              } else if (ev.data === 0) {
+                salvarProgressoVideo(video.id, durNow || atual, durNow || atual, true);
+                const idxAtual = sequenciaAtualLista.findIndex(x => x.id === video.id);
+                if (idxAtual !== -1 && idxAtual + 1 < sequenciaAtualLista.length) {
+                  mostrarToast('⏭️ A iniciar próxima aula da sequência...');
+                  setTimeout(() => reproduzirVideo(sequenciaAtualLista[idxAtual + 1].id), 1200);
+                }
+              }
+            } catch (e) {}
+          },
+          onError: (ev) => {
+            if (minhaSeq !== ytRenderSeq) return;
+            if (ev.data === 101 || ev.data === 150) {
+              document.getElementById('player-codec-warning')?.remove();
+              stage.insertAdjacentHTML('afterend', `
+                <div id="player-codec-warning" class="video-codec-warning" style="display:flex;">
+                  <span>⚠️ Este vídeo está com a incorporação bloqueada nas configurações do YouTube. Ative "Permitir incorporação" no YouTube Studio ou assista pelo botão ao lado.</span>
+                  <a href="${esc(urlOriginal)}" target="_blank" rel="noopener noreferrer" class="vc-btn" style="padding:5px 11px; font-size:11.5px; background:#fff; border-color:#fb923c; color:#9a3412;">↗ Abrir no YouTube</a>
+                </div>
+              `);
+            }
+          }
+        }
+      });
     }
 
     // 🎬 Converte vídeos do Cloudinary (inclusive .mov / H.265 de celular) em MP4 H.264 + AAC universal
@@ -3718,6 +3892,9 @@
       localStorage.setItem('ws_video_speed', String(velocidadeVideoAtual));
       const vidEl = document.getElementById('active-html5-video');
       if (vidEl) vidEl.playbackRate = velocidadeVideoAtual;
+      if (ytPlayerAtivo && typeof ytPlayerAtivo.setPlaybackRate === 'function') {
+        try { ytPlayerAtivo.setPlaybackRate(velocidadeVideoAtual); } catch (e) {}
+      }
       document.querySelectorAll('#player-speed-bar .speed-pill-btn').forEach(b => {
         b.classList.toggle('active', Number(b.dataset.rate) === velocidadeVideoAtual);
       });
@@ -3746,7 +3923,15 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      // Suporte também para aulas incorporadas do YouTube
+      if (ytPlayerAtivo && typeof ytPlayerAtivo.seekTo === 'function') {
+        try {
+          ytPlayerAtivo.seekTo(seg, true);
+          if (typeof ytPlayerAtivo.playVideo === 'function') ytPlayerAtivo.playVideo();
+          mostrarToast(`⏩ Pulando para ${formatarDuracao(seg)}`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        } catch (e) {}
+      }
       const iframeYt = document.querySelector('#player-stage iframe');
       if (iframeYt && iframeYt.src && iframeYt.src.includes('youtube.com/embed/')) {
         try {
@@ -3809,9 +3994,8 @@
 
     function inserirTempoAtualNoCaderno() {
       const area = document.getElementById('input-caderno-aula');
-      const vidEl = document.getElementById('active-html5-video');
       if (!area) return;
-      const tempoStr = vidEl ? formatarDuracao(Math.floor(vidEl.currentTime || 0)) : '00:00';
+      const tempoStr = formatarDuracao(obterTempoAtualPlayerVideo());
       const prefixo = area.value && !area.value.endsWith('\n') ? '\n' : '';
       area.value += `${prefixo}[${tempoStr}] `;
       area.focus();
@@ -3847,14 +4031,16 @@
       const stage = document.getElementById('player-stage');
       const urlBruta = String(video.urlVideo || '').trim();
       const url = /^(https?:\/\/|\/)/i.test(urlBruta) ? urlBruta : '';
-      const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+      const ytId = extrairIdYoutubeLocal(url);
       const speedBar = document.getElementById('player-speed-bar');
 
+      destruirPlayerYoutubeAtual(true);
       document.getElementById('player-codec-warning')?.remove();
 
-      if (ytMatch) {
-        if (speedBar) speedBar.style.display = 'none';
-        stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${esc(ytMatch[1])}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+      if (ytId) {
+        if (speedBar) speedBar.style.display = 'inline-flex';
+        alterarVelocidadeVideo(velocidadeVideoAtual);
+        montarPlayerYoutubePro(stage, video, ytId, url);
       } else {
         if (speedBar) speedBar.style.display = 'inline-flex';
         const urlPlay = otimizarUrlVideoReproducao(url);
@@ -4009,6 +4195,8 @@
       if (vidEl && videoAtualObj) {
         salvarProgressoVideo(videoAtualObj.id, vidEl.currentTime, vidEl.duration, true);
       }
+      destruirPlayerYoutubeAtual(true);
+      document.getElementById('player-codec-warning')?.remove();
       const stage = document.getElementById('player-stage');
       if (stage) stage.innerHTML = '';
       videoAtualObj = null;
@@ -10592,6 +10780,9 @@ function estaEmModoTelaCheiaOuHorizontal() {
 
       const chamadaEmAndamento = Boolean(peerInstance && liveAtivaObj && liveAtivaObj.ativa);
 
+      if (typeof destruirPlayerYoutubeAtual === 'function') destruirPlayerYoutubeAtual(true);
+      const vidHtml5Ativo = document.getElementById('active-html5-video');
+      if (vidHtml5Ativo) { try { vidHtml5Ativo.pause(); } catch (e) {} }
       document.getElementById('view-player').style.display = 'none';
       document.getElementById('view-catalogo').style.display = aba === 'catalogo' ? 'block' : 'none';
       document.getElementById('view-historico').style.display = aba === 'historico' ? 'block' : 'none';
