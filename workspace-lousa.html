@@ -455,12 +455,15 @@
       padding: 2px 6px;
     }
     #inline-map-input {
-      width: 100%; max-height: 100%; resize: none; overflow-y: auto;
+      width: 100%; max-height: none; resize: none; overflow: hidden;
       border: none; padding: 0; outline: none;
       background: transparent;
-      font-family: 'Segoe UI', sans-serif; line-height: 1.22;
+      font-family: 'Segoe UI', sans-serif; line-height: 1.24;
       user-select: text !important; -webkit-user-select: text !important;
       touch-action: auto !important;
+    }
+    #inline-map-input.allow-scroll {
+      overflow-y: auto;
     }
     #inline-map-actions {
       position: fixed;
@@ -2493,18 +2496,18 @@
         const color = opts.color || '#1e293b';
         const vAlign = opts.vAlign || 'middle';
         let fontSize = opts.maxFont || 14;
-        const minFont = opts.minFont || 8.5;
+        const minFont = opts.exactFont ? Math.max(opts.minFont || 8.5, fontSize * 0.88) : (opts.minFont || 8.5);
         let linhas = [];
-        let lineHeight = fontSize * 1.22;
+        let lineHeight = fontSize * 1.24;
         while (fontSize >= minFont) {
           c.font = `${italic}${weight} ${fontSize}px ${fontFamily}`;
-          lineHeight = fontSize * 1.22;
+          lineHeight = fontSize * 1.24;
           linhas = quebrarLinhas(c, texto, Math.max(24, maxW));
-          if (linhas.length * lineHeight <= maxH || fontSize === minFont) break;
-          fontSize -= 0.8;
+          if (linhas.length * lineHeight <= maxH + 3 || fontSize === minFont) break;
+          fontSize = Math.max(minFont, fontSize - 0.8);
         }
-        const maxLinhasPossiveis = Math.max(1, Math.floor(maxH / lineHeight));
-        if (linhas.length > maxLinhasPossiveis) {
+        const maxLinhasPossiveis = Math.max(1, Math.floor((maxH + 4) / lineHeight));
+        if (!opts.exactFont && linhas.length > maxLinhasPossiveis) {
           linhas = linhas.slice(0, maxLinhasPossiveis);
         }
         c.save();
@@ -2524,6 +2527,56 @@
           c.fillText(l, drawX, startY + i * lineHeight);
         });
         c.restore();
+      }
+
+      // 🧠 Mede o espaço real necessário para um nó/célula do mapa sem cortar palavras nem abrir rolagem
+      function medirExpansaoSlotMapa(c, texto, baseW, baseH, opts = {}) {
+        const weight = opts.weight || '700';
+        const italic = opts.italic ? 'italic ' : '';
+        const fontFamily = opts.fontFamily || "'Inter', 'Segoe UI', sans-serif";
+        const fontSize = Number(opts.maxFont) || 14;
+        const textoStr = String(texto || '');
+        const temTexto = textoStr.trim().length > 0;
+        const ehExata = Boolean(opts.exactFont);
+
+        if (!temTexto && !ehExata) {
+          return { w: baseW, h: baseH, expanded: false, lineHeight: fontSize * 1.24 };
+        }
+
+        // Quando está em tamanho Auto, só expande se o texto não couber nem numa fonte confortável (11.5px)
+        const fonteMedida = ehExata ? fontSize : Math.min(fontSize, Math.max(11.5, opts.minFont || 10));
+        c.save();
+        c.font = `${italic}${weight} ${fonteMedida}px ${fontFamily}`;
+        const lineHeight = fonteMedida * 1.24;
+
+        const paragrafos = textoStr.replace(/\r/g, '').split('\n');
+        let maiorPalavraW = 0;
+        let maiorLinhaW = 0;
+        paragrafos.forEach(par => {
+          const wPar = c.measureText(par).width;
+          if (wPar > maiorLinhaW) maiorLinhaW = wPar;
+          par.split(/\s+/).forEach(p => {
+            const wp = c.measureText(p).width;
+            if (wp > maiorPalavraW) maiorPalavraW = wp;
+          });
+        });
+
+        const tetoAutoW = Math.min(540, Math.max(baseW, Math.round(fonteMedida * 15), Math.ceil(maiorPalavraW + 20)));
+        let targetW = baseW;
+        if (maiorPalavraW + 14 > targetW) {
+          targetW = Math.min(620, Math.ceil(maiorPalavraW + 20));
+        }
+        if (ehExata && maiorLinhaW + 14 > targetW) {
+          targetW = Math.min(tetoAutoW, Math.ceil(maiorLinhaW + 20));
+        }
+
+        const linhas = quebrarLinhas(c, textoStr || ' ', Math.max(24, targetW));
+        c.restore();
+
+        const alturaTexto = Math.ceil(linhas.length * lineHeight + 6);
+        const targetH = Math.max(baseH, alturaTexto);
+        const expanded = (targetW > baseW + 2) || (targetH > baseH + 2);
+        return { w: targetW, h: targetH, expanded, lineHeight };
       }
 
       // =========================================================================
@@ -3310,39 +3363,121 @@
         const desenharSlot = (key, textoExibir, sx, sy, sw, sh, optsBase, handlers) => {
           const custom = item.slotStyles[key] || {};
           const customBg = (custom.bgColor && custom.bgColor !== 'transparent') ? custom.bgColor : '';
-          const textoFinal = handlers?.noAutoIcon ? String(textoExibir || '') : textoComIconeNo(item, key, textoExibir);
+          const temFonteCustom = Number.isFinite(Number(custom.fontSize)) && Number(custom.fontSize) > 0;
+          const estaEditando = activeInlineMapEdit && activeInlineMapEdit.shape === item && activeInlineMapEdit.slotKey === key;
 
-          // 🎨 Cor de fundo personalizada no nó/extensão ou célula de tabela (funciona em todos os 15 mapas + tabela)
-          if (customBg) {
-            const nd = nodeAnchors[key];
+          const inputLiveEl = estaEditando ? document.getElementById('inline-map-input') : null;
+          const textoBaseAtual = (estaEditando && inputLiveEl) ? String(inputLiveEl.value || '') : String(textoExibir || '');
+          const textoFinal = handlers?.noAutoIcon ? textoBaseAtual : textoComIconeNo(item, key, textoBaseAtual);
+
+          const corTextoAutoBg = customBg ? (ehCorEscuraHex(customBg) ? '#ffffff' : '#0f172a') : null;
+          const opts = {
+            ...optsBase,
+            maxFont: temFonteCustom ? Number(custom.fontSize) : (optsBase.maxFont || 14),
+            exactFont: temFonteCustom,
+            weight: custom.bold !== undefined ? (custom.bold ? '800' : '400') : (optsBase.weight || '700'),
+            italic: custom.italic !== undefined ? !!custom.italic : !!optsBase.italic,
+            color: custom.color || corTextoAutoBg || optsBase.color || '#1e293b',
+            fontFamily: custom.fontFamily || optsBase.fontFamily || "'Inter', 'Segoe UI', sans-serif",
+            align: custom.align || optsBase.align || 'center',
+            vAlign: custom.vAlign || optsBase.vAlign || 'middle',
+            bgColor: customBg || ''
+          };
+
+          // 🧠 Expansão inteligente do espaço do nó conforme o tamanho da fonte e do texto
+          const origSx = sx, origSy = sy, origSw = sw, origSh = sh;
+          const med = (t !== 'mm_tabela')
+            ? medirExpansaoSlotMapa(c, textoFinal, sw, sh, opts)
+            : { w: sw, h: sh, expanded: false };
+          const nd = nodeAnchors[key];
+
+          if (med.expanded) {
+            const dxW = med.w - origSw;
+            const dyH = med.h - origSh;
+            if (t === 'mm_organico' && key !== 'center') {
+              sx = opts.align === 'right' ? (origSx - dxW) : origSx;
+              sy = origSy - dyH;
+            } else if (t === 'informativo' && key !== 'center') {
+              sx = origSx;
+              sy = origSy - dyH / 2;
+            } else {
+              sx = origSx - dxW / 2;
+              sy = origSy - dyH / 2;
+            }
+            sw = med.w;
+            sh = med.h;
+
+            if (nd) {
+              const padX = Math.max(16, nd.w - origSw);
+              const padY = Math.max(10, nd.h - origSh);
+              const novoW = Math.max(nd.w, sw + padX);
+              const novoH = Math.max(nd.h, sh + padY);
+              if (t === 'mm_organico' && key !== 'center') {
+                nd.x = sx;
+                nd.y = sy;
+              } else if (t === 'informativo' && key !== 'center') {
+                nd.y = nd.cy - novoH / 2;
+              } else {
+                nd.x = nd.cx - novoW / 2;
+                nd.y = nd.cy - novoH / 2;
+              }
+              nd.w = novoW;
+              nd.h = novoH;
+              nd.cx = nd.x + nd.w / 2;
+              nd.cy = nd.y + nd.h / 2;
+            }
+          }
+
+          // 🎨 Fundo personalizado OU redesenho limpo do cartão expandido quando a fonte/texto cresce
+          const precisaDesenharCaixa = Boolean(customBg || (med.expanded && t !== 'mm_organico' && t !== 'mm_tabela'));
+          if (precisaDesenharCaixa) {
+            const ehCentroEscuro = (key === 'center' && ehMulti && ['mm_aranha', 'mm_arvore', 'mm_horizontal', 'mm_orbital', 'mm_cards', 'informativo'].includes(t))
+              || (t === 'mm_rede' && key === 'net_n0');
+            const fillPadrao = optsBase.darkBg
+              ? (ehCentroEscuro ? '#0f172a' : (nd?.color || cor))
+              : ((t === 'mm_fluxo' && handlers?.flowNode?.kind === 'decision') ? '#fffbeb' : '#ffffff');
+            const corFillFinal = customBg || fillPadrao;
+            const corBordaAuto = ehCorEscuraHex(corFillFinal) ? 'rgba(255,255,255,0.32)' : (nd?.color || 'rgba(15,23,42,0.18)');
+
             c.save();
-            c.fillStyle = customBg;
-            const corBordaBg = ehCorEscuraHex(customBg) ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.16)';
+            c.fillStyle = corFillFinal;
+            if (med.expanded) {
+              c.shadowColor = 'rgba(15, 23, 42, 0.14)';
+              c.shadowBlur = 12;
+              c.shadowOffsetY = 3;
+            }
+
             if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')))) {
-              c.beginPath(); c.arc(nd.cx, nd.cy, nd.w / 2, 0, Math.PI * 2); c.fill();
-              c.strokeStyle = corBordaBg; c.lineWidth = 2; c.stroke();
+              const rxC = Math.max(nd.w / 2, sw / 2 + 16);
+              const ryC = Math.max(nd.h / 2, sh / 2 + 14);
+              c.beginPath(); c.ellipse(nd.cx, nd.cy, rxC, ryC, 0, 0, Math.PI * 2); c.fill();
+              c.shadowBlur = 0;
+              c.strokeStyle = corBordaAuto; c.lineWidth = 2; c.stroke();
             } else if (nd && t === 'mm_organico' && key === 'center') {
-              c.beginPath(); c.ellipse(nd.cx, nd.cy, nd.w / 2, nd.h / 2, 0, 0, Math.PI * 2); c.fill();
-              c.strokeStyle = corBordaBg; c.lineWidth = 2.2; c.stroke();
+              const rxO = Math.max(nd.w / 2, sw / 2 + 16);
+              const ryO = Math.max(nd.h / 2, sh / 2 + 12);
+              c.beginPath(); c.ellipse(nd.cx, nd.cy, rxO, ryO, 0, 0, Math.PI * 2); c.fill();
+              c.shadowBlur = 0;
+              c.strokeStyle = '#0f172a'; c.lineWidth = 2.4; c.stroke();
             } else if (nd && t === 'mm_fluxo' && handlers?.flowNode) {
               const kindF = handlers.flowNode.kind;
               if (kindF === 'decision') {
                 c.beginPath();
-                c.moveTo(nd.cx, nd.y - 6); c.lineTo(nd.x + nd.w + 2, nd.cy);
-                c.lineTo(nd.cx, nd.y + nd.h + 6); c.lineTo(nd.x - 2, nd.cy);
+                c.moveTo(nd.cx, nd.y - 8); c.lineTo(nd.x + nd.w + 4, nd.cy);
+                c.lineTo(nd.cx, nd.y + nd.h + 8); c.lineTo(nd.x - 4, nd.cy);
                 c.closePath(); c.fill();
-                c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+                c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
               } else {
                 roundRect(c, nd.x, nd.y, nd.w, nd.h, kindF === 'terminal' ? nd.h / 2 : 10); c.fill();
-                c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+                c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
               }
             } else if (nd && (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))))) {
               roundRect(c, nd.x, nd.y, nd.w, nd.h, nd.h / 2); c.fill();
-              c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+              c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
             } else if (nd && t === 'mm_ciclo' && key.startsWith('node_')) {
               const idxN = parseInt(key.split('_')[1], 10);
               roundRect(c, nd.x, nd.y, nd.w, nd.h, 12); c.fill();
-              c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+              c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
               if (!isNaN(idxN)) {
                 c.fillStyle = nd.color || cor;
                 c.beginPath(); c.arc(nd.x + 18, nd.cy, 11, 0, Math.PI * 2); c.fill();
@@ -3353,7 +3488,7 @@
             } else if (nd && t === 'informativo' && key.startsWith('topic_')) {
               const idxT = parseInt(key.split('_')[1], 10);
               roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
-              c.strokeStyle = corBordaBg; c.lineWidth = 1.4; c.stroke();
+              c.shadowBlur = 0; c.strokeStyle = corBordaAuto; c.lineWidth = 1.4; c.stroke();
               c.fillStyle = nd.color || cor;
               roundRect(c, nd.x, nd.y, 6, nd.h, 4); c.fill();
               if (!isNaN(idxT)) {
@@ -3363,31 +3498,24 @@
                 c.fillText(String(idxT + 1), 31, nd.cy + 0.5);
               }
             } else if (nd && t !== 'mm_organico') {
-              roundRect(c, nd.x, nd.y, nd.w, nd.h, 10); c.fill();
-              c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 1.8; c.stroke();
+              roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
+              c.shadowBlur = 0;
+              if (!customBg && t === 'mm_aranha' && key.split('_').length === 2) {
+                c.fillStyle = hexParaRgba(nd.color || cor, 0.13);
+                roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
+              }
+              c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 1.9; c.stroke();
             } else if (t === 'mm_tabela') {
               roundRect(c, sx - 7, sy - 3, sw + 14, sh + 6, 4); c.fill();
             } else {
-              roundRect(c, sx - 5, sy - 2, sw + 10, sh + 4, 8); c.fill();
-              c.strokeStyle = corBordaBg; c.lineWidth = 1.2; c.stroke();
+              roundRect(c, sx - 6, sy - 3, sw + 12, sh + 6, 9); c.fill();
+              c.shadowBlur = 0;
+              c.strokeStyle = corBordaAuto; c.lineWidth = 1.4; c.stroke();
             }
             c.restore();
           }
 
-          const corTextoAutoBg = customBg ? (ehCorEscuraHex(customBg) ? '#ffffff' : '#0f172a') : null;
-          const opts = {
-            ...optsBase,
-            maxFont: Number.isFinite(Number(custom.fontSize)) && Number(custom.fontSize) > 0 ? Number(custom.fontSize) : (optsBase.maxFont || 14),
-            weight: custom.bold !== undefined ? (custom.bold ? '800' : '400') : (optsBase.weight || '700'),
-            italic: custom.italic !== undefined ? !!custom.italic : !!optsBase.italic,
-            color: custom.color || corTextoAutoBg || optsBase.color || '#1e293b',
-            fontFamily: custom.fontFamily || optsBase.fontFamily || "'Inter', 'Segoe UI', sans-serif",
-            align: custom.align || optsBase.align || 'center',
-            vAlign: custom.vAlign || optsBase.vAlign || 'middle',
-            bgColor: customBg || ''
-          };
           slots.push({ key, x: sx, y: sy, w: sw, h: sh, opts, ...handlers });
-          const estaEditando = activeInlineMapEdit && activeInlineMapEdit.shape === item && activeInlineMapEdit.slotKey === key;
           const estaEmHover = !estaEditando && !somenteLeitura && hoveredMapSlot && hoveredMapSlot.shape === item && hoveredMapSlot.slotKey === key;
 
           if (estaEmHover) {
@@ -5111,8 +5239,17 @@
           const padR = somenteLeitura ? 4 : 22, padB = somenteLeitura ? 4 : 22;
           const tw = Math.max(160, w - padR), th = Math.max(120, h - padB);
           const colW = tw / cols;
-          const headerH = Math.max(36, Math.min(54, th / (rows.length + 1)));
-          const rowH = Math.max(28, (th - headerH) / Math.max(1, rows.length));
+          let maxHeadFontTbl = 14, maxCellFontTbl = 13.5;
+          Object.entries(item.slotStyles || {}).forEach(([sk, sv]) => {
+            const fs = Number(sv?.fontSize) || 0;
+            if (fs > 0) {
+              if (sk.startsWith('tbl_h_')) maxHeadFontTbl = Math.max(maxHeadFontTbl, fs);
+              else if (sk.startsWith('tbl_c_')) maxCellFontTbl = Math.max(maxCellFontTbl, fs);
+            }
+          });
+          const minHeadH = Math.max(36, Math.ceil(maxHeadFontTbl * 1.48 + 14));
+          const headerH = Math.max(minHeadH, Math.min(Math.max(54, minHeadH + 12), th / (rows.length + 1)));
+          const rowH = Math.max(28, Math.ceil(maxCellFontTbl * 1.48 + 12), (th - headerH) / Math.max(1, rows.length));
 
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 12; c.shadowOffsetY = 4;
@@ -9305,6 +9442,10 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         document.querySelectorAll('[data-imap-valign]').forEach(b => {
           b.classList.toggle('active', b.dataset.imapValign === (st.vAlign || 'middle'));
         });
+
+        if (typeof ajustarCaixaEditorMapaAoVivo === 'function') {
+          ajustarCaixaEditorMapaAoVivo();
+        }
       }
 
       let imapBarPosManual = null;
@@ -9466,6 +9607,94 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         });
       })();
 
+      // ✨ Redimensiona inteligentemente o nó, o mapa (quando necessário) e o campo de edição sem barra de rolagem
+      function ajustarCaixaEditorMapaAoVivo() {
+        if (!activeInlineMapEdit || !inlineMapEditor || !inlineMapInput) return;
+        if (inlineMapEditor.style.display !== 'block') return;
+
+        const { shape, slotKey } = activeInlineMapEdit;
+        const st = obterEstiloAtualSlotAtivo() || {};
+        const scale = shape.scale || 1;
+        const fatorTela = obterFatorTelaPorMundo();
+
+        // 1. Redesenha o mapa para o nó no canvas já expandir conforme a fonte/texto ao vivo
+        desenharQuadro();
+        let slotAtual = (Array.isArray(shape._editSlots) && shape._editSlots.find(s => s.key === slotKey)) || activeInlineMapEdit.slot;
+        if (!slotAtual) return;
+        activeInlineMapEdit.slot = slotAtual;
+
+        // 2. Se for Tabela ou se o nó expandido passar da borda do mapa, amplia também o espaço do mapa
+        const tNorm = normalizarTipoMapa(shape.infoType);
+        const textoVivo = slotAtual.noAutoIcon ? String(inlineMapInput.value || '') : textoComIconeNo(shape, slotKey, inlineMapInput.value || '');
+        const optsMedida = {
+          ...slotAtual.opts,
+          maxFont: Number(st.fontSize) > 0 ? Number(st.fontSize) : (slotAtual.opts?.maxFont || 14),
+          exactFont: Number(st.fontSize) > 0
+        };
+        let mudouMapa = false;
+
+        if (tNorm === 'mm_tabela') {
+          const medTbl = medirExpansaoSlotMapa(ctx, textoVivo, slotAtual.w, slotAtual.h, optsMedida);
+          const cols = Math.max(1, shape.infoData?.headers?.length || 3);
+          const rowsCount = Math.max(1, shape.infoData?.rows?.length || 3);
+          if (medTbl.w > slotAtual.w + 2) {
+            const novoW = Math.min(1450, Math.max(shape.customW || shape.w || 560, Math.ceil((medTbl.w + 22) * cols + 26)));
+            if (novoW > (shape.customW || shape.w || 0)) { shape.customW = novoW; mudouMapa = true; }
+          }
+          if (medTbl.h > slotAtual.h + 2) {
+            const novoH = Math.min(1150, Math.max(shape.customH || shape.h || 240, Math.ceil((medTbl.h + 14) * (rowsCount + 1) + 30)));
+            if (novoH > (shape.customH || shape.h || 0)) { shape.customH = novoH; mudouMapa = true; }
+          }
+        } else {
+          const margemBorda = 18;
+          const sobraX = Math.max(0, (slotAtual.x + slotAtual.w + margemBorda) - (shape.w || 640), margemBorda - slotAtual.x);
+          const sobraY = Math.max(0, (slotAtual.y + slotAtual.h + margemBorda) - (shape.h || 400), margemBorda - slotAtual.y);
+          if (sobraX > 4) {
+            const novoW = Math.min(1450, Math.round((shape.customW || shape.w || 640) + sobraX * 1.4));
+            if (novoW > (shape.customW || shape.w || 0)) { shape.customW = novoW; mudouMapa = true; }
+          }
+          if (sobraY > 4) {
+            const novoH = Math.min(1150, Math.round((shape.customH || shape.h || 400) + sobraY * 1.4));
+            if (novoH > (shape.customH || shape.h || 0)) { shape.customH = novoH; mudouMapa = true; }
+          }
+        }
+
+        if (mudouMapa) {
+          desenharQuadro();
+          slotAtual = (Array.isArray(shape._editSlots) && shape._editSlots.find(s => s.key === slotKey)) || slotAtual;
+          activeInlineMapEdit.slot = slotAtual;
+        }
+
+        // 3. Sincroniza o editor HTML exatamente sobre o espaço expandido (sem barra de rolagem!)
+        const posTela = quadroParaTela(shape.x + slotAtual.x * scale, shape.y + slotAtual.y * scale);
+        const wTela = Math.max(92, Math.min(window.innerWidth - 20, Math.round(slotAtual.w * scale * fatorTela + 18)));
+        const hTelaBase = Math.max(32, Math.round(slotAtual.h * scale * fatorTela + 8));
+
+        inlineMapEditor.style.width = wTela + 'px';
+        inlineMapEditor.style.height = 'auto';
+        inlineMapInput.style.height = 'auto';
+
+        const fontTelaAtual = parseFloat(inlineMapInput.style.fontSize) || 14;
+        const scrollH = inlineMapInput.scrollHeight || Math.ceil(fontTelaAtual * 1.3);
+        const maxTelaH = Math.max(120, Math.round(window.innerHeight * 0.68));
+        const hFinal = Math.min(maxTelaH, Math.max(hTelaBase, scrollH + 10));
+
+        inlineMapInput.classList.toggle('allow-scroll', scrollH + 10 > maxTelaH);
+        inlineMapEditor.style.height = hFinal + 'px';
+        inlineMapInput.style.height = Math.min(hFinal - 6, Math.max(Math.ceil(fontTelaAtual * 1.24), scrollH)) + 'px';
+
+        const leftFinal = Math.max(8, Math.min(window.innerWidth - wTela - 8, Math.round(posTela.x - 9)));
+        const topFinal = Math.max(8, Math.min(window.innerHeight - hFinal - 8, Math.round(posTela.y - Math.max(0, (hFinal - hTelaBase) / 2))));
+        inlineMapEditor.style.left = leftFinal + 'px';
+        inlineMapEditor.style.top = topFinal + 'px';
+
+        requestAnimationFrame(posicionarBarraMapaInteligente);
+      }
+
+      inlineMapInput?.addEventListener('input', () => {
+        if (activeInlineMapEdit) ajustarCaixaEditorMapaAoVivo();
+      });
+
       function abrirEditorInlineMapa(shape, slot) {
         if (!shape || !slot || !inlineMapEditor || !inlineMapInput) return;
         const mesmoMapa = activeInlineMapEdit && activeInlineMapEdit.shape === shape;
@@ -9473,35 +9702,25 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (!mesmoMapa) imapBarPosManual = null;
 
         if (typeof esconderBarraFlutuanteObjeto === 'function') esconderBarraFlutuanteObjeto();
-        activeInlineMapEdit = { shape, slotKey: slot.key, slot };
+        activeInlineMapEdit = {
+          shape,
+          slotKey: slot.key,
+          slot,
+          origCustomW: shape.customW,
+          origCustomH: shape.customH
+        };
         hoveredShape = null;
         hoveredHandle = null;
 
-        const scale = shape.scale || 1;
-        const fatorTela = obterFatorTelaPorMundo();
-        const posTela = quadroParaTela(shape.x + slot.x * scale, shape.y + slot.y * scale);
-        const wTela = Math.max(82, Math.round(slot.w * scale * fatorTela));
-        const hTela = Math.max(30, Math.round(slot.h * scale * fatorTela));
-        const fontTela = Math.max(11, Math.min(30, Math.round((slot.opts?.maxFont || 13) * scale * fatorTela)));
-
-        inlineMapEditor.style.left = Math.max(8, Math.min(window.innerWidth - wTela - 8, Math.round(posTela.x))) + 'px';
-        inlineMapEditor.style.top = Math.max(8, Math.min(window.innerHeight - hTela - 8, Math.round(posTela.y))) + 'px';
-        inlineMapEditor.style.width = wTela + 'px';
-        inlineMapEditor.style.height = hTela + 'px';
-
         inlineMapInput.value = slot.get ? String(slot.get()) : '';
-        inlineMapInput.style.fontSize = fontTela + 'px';
-
         if (inlineMapDelBtn) {
           inlineMapDelBtn.style.display = (typeof slot.remove === 'function') ? 'inline-flex' : 'none';
         }
 
-        sincronizarEstiloVisualEditorMapa();
         inlineMapEditor.style.display = 'block';
+        sincronizarEstiloVisualEditorMapa();
         revelarBarraMapa(true);
-        requestAnimationFrame(posicionarBarraMapaInteligente);
 
-        desenharQuadro();
         setTimeout(() => {
           inlineMapInput.focus();
           inlineMapInput.select();
@@ -9524,16 +9743,22 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (inlineMapEditor) inlineMapEditor.style.display = 'none';
           return;
         }
-        const { slot } = activeInlineMapEdit;
+        const { shape, slot, origCustomW, origCustomH } = activeInlineMapEdit;
         if (salvar && slot && typeof slot.set === 'function') {
           const valorAntes = slot.get ? String(slot.get()) : '';
           const valorNovo = inlineMapInput.value;
-          if (valorNovo !== valorAntes) {
+          const mudouTamanhoMapa = shape && (shape.customW !== origCustomW || shape.customH !== origCustomH);
+          if (valorNovo !== valorAntes || mudouTamanhoMapa) {
             registrarHistoricoUndo();
             slot.set(valorNovo);
           }
           guardarEstadoNaTelaAtual();
           agendarSalvamentoNuvem(30);
+        } else if (!salvar && shape) {
+          if (origCustomW !== undefined) shape.customW = origCustomW;
+          else delete shape.customW;
+          if (origCustomH !== undefined) shape.customH = origCustomH;
+          else delete shape.customH;
         }
         activeInlineMapEdit = null;
         if (inlineMapEditor) inlineMapEditor.style.display = 'none';
