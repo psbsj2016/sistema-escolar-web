@@ -911,6 +911,72 @@
       .mm-gal-preview { border-left: none; border-top: 1px solid #e2e8f0; }
       .mm-prev-stage { aspect-ratio: 16 / 7; }
     }
+
+    /* ✨ AUTO-OCULTAR NA BARRA DOS MAPAS, EMOJI AO VIVO E COR DE FUNDO DOS NÓS */
+    #inline-map-actions {
+      transition: left 0.15s ease, top 0.15s ease, opacity 0.24s ease, transform 0.24s ease;
+    }
+    #inline-map-actions.bar-auto-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(-4px) scale(0.98);
+    }
+    #inline-map-actions.bar-auto-hidden * {
+      pointer-events: none !important;
+    }
+    #inline-map-input-wrap {
+      gap: 4px;
+    }
+    .imap-live-emoji {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+      border-radius: 5px;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .imap-live-emoji:hover {
+      background: rgba(37, 99, 235, 0.14);
+      transform: scale(1.12);
+    }
+    .imap-bg-dot {
+      width: 15px; height: 15px; border-radius: 4px; cursor: pointer;
+      border: 1.5px solid #cbd5e1; display: inline-block; flex-shrink: 0;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .imap-bg-dot:hover { transform: scale(1.16); }
+    .imap-bg-dot.active { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
+    .imap-bg-dot.transparent-dot {
+      background: linear-gradient(135deg, #ffffff 44%, #ef4444 45%, #ef4444 55%, #ffffff 56%);
+    }
+    #imap-bg-input {
+      width: 20px; height: 20px; border: none; padding: 0; background: transparent; cursor: pointer; flex-shrink: 0;
+    }
+    .imap-mini-lbl {
+      font-size: 9.5px; font-weight: 800; color: #64748b; padding: 0 2px;
+      text-transform: uppercase; letter-spacing: 0.03em; user-select: none;
+    }
+    #imap-emoji-popover {
+      width: 286px;
+    }
+    .imap-emoji-custom-row {
+      display: flex; align-items: center; gap: 5px;
+      border-top: 1px solid #e2e8f0; padding-top: 7px;
+    }
+    #imap-emoji-custom-input {
+      flex: 1; height: 30px; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 0 8px; font-size: 13px; outline: none; color: #0f172a;
+      user-select: text !important; -webkit-user-select: text !important;
+    }
+    #imap-emoji-custom-input:focus { border-color: #2563eb; }
+    #imap-emoji-custom-apply {
+      height: 30px; padding: 0 10px; border: none; border-radius: 8px;
+      background: #2563eb; color: #ffffff; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    #imap-emoji-custom-apply:hover { background: #1d4ed8; }
   </style>
 </head>
 <body>
@@ -1491,11 +1557,11 @@
 
         <div class="imap-group" title="Tamanho da fonte">
           <button type="button" class="imap-btn" id="imap-font-dec" title="Diminuir fonte">A-</button>
-          <span class="imap-font-val" id="imap-font-val">Auto</span>
+          <span class="imap-font-val" id="imap-font-val" title="Clique para voltar ao tamanho automático">Auto</span>
           <button type="button" class="imap-btn" id="imap-font-inc" title="Aumentar fonte">A+</button>
         </div>
 
-        <button type="button" class="imap-btn" id="imap-icon-btn" title="Inserir ícone ou emoji no nó" style="border-color:#e2e8f0; background:#f8fafc;">
+        <button type="button" class="imap-btn" id="imap-icon-btn" title="Inserir ícone ou emoji no nó (aparece na hora)" style="border-color:#e2e8f0; background:#f8fafc;">
           <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
         </button>
 
@@ -1506,13 +1572,27 @@
         </div>
 
         <div class="imap-group" style="padding:2px 5px; gap:4px;" title="Cor do texto">
-          <span class="imap-color-dot" data-imap-color="#0f172a" style="background:#0f172a;" title="Preto"></span>
-          <span class="imap-color-dot" data-imap-color="#ffffff" style="background:#ffffff;" title="Branco"></span>
-          <span class="imap-color-dot" data-imap-color="#2563eb" style="background:#2563eb;" title="Azul"></span>
-          <span class="imap-color-dot" data-imap-color="#dc2626" style="background:#dc2626;" title="Vermelho"></span>
-          <span class="imap-color-dot" data-imap-color="#16a34a" style="background:#16a34a;" title="Verde"></span>
-          <span class="imap-color-dot" data-imap-color="#d97706" style="background:#d97706;" title="Laranja"></span>
-          <input type="color" id="imap-color-input" value="#0f172a" title="Escolher qualquer cor">
+          <span class="imap-mini-lbl">A</span>
+          <span class="imap-color-dot" data-imap-color="#0f172a" style="background:#0f172a;" title="Texto Preto"></span>
+          <span class="imap-color-dot" data-imap-color="#ffffff" style="background:#ffffff;" title="Texto Branco"></span>
+          <span class="imap-color-dot" data-imap-color="#2563eb" style="background:#2563eb;" title="Texto Azul"></span>
+          <span class="imap-color-dot" data-imap-color="#dc2626" style="background:#dc2626;" title="Texto Vermelho"></span>
+          <span class="imap-color-dot" data-imap-color="#16a34a" style="background:#16a34a;" title="Texto Verde"></span>
+          <span class="imap-color-dot" data-imap-color="#d97706" style="background:#d97706;" title="Texto Laranja"></span>
+          <input type="color" id="imap-color-input" value="#0f172a" title="Escolher qualquer cor de texto">
+        </div>
+
+        <div class="imap-group" style="padding:2px 5px; gap:4px;" title="Cor de fundo desta extensão / célula">
+          <span class="imap-mini-lbl">Fundo</span>
+          <span class="imap-bg-dot transparent-dot active" data-imap-bg="" title="Fundo padrão do modelo"></span>
+          <span class="imap-bg-dot" data-imap-bg="#ffffff" style="background:#ffffff;" title="Fundo Branco"></span>
+          <span class="imap-bg-dot" data-imap-bg="#fef08a" style="background:#fef08a;" title="Fundo Amarelo"></span>
+          <span class="imap-bg-dot" data-imap-bg="#dbeafe" style="background:#dbeafe;" title="Fundo Azul Claro"></span>
+          <span class="imap-bg-dot" data-imap-bg="#dcfce7" style="background:#dcfce7;" title="Fundo Verde Claro"></span>
+          <span class="imap-bg-dot" data-imap-bg="#fce7f3" style="background:#fce7f3;" title="Fundo Rosa Claro"></span>
+          <span class="imap-bg-dot" data-imap-bg="#ede9fe" style="background:#ede9fe;" title="Fundo Roxo Claro"></span>
+          <span class="imap-bg-dot" data-imap-bg="#0f172a" style="background:#0f172a;" title="Fundo Escuro"></span>
+          <input type="color" id="imap-bg-input" value="#dbeafe" title="Escolher qualquer cor de fundo">
         </div>
 
         <select id="imap-font-select" title="Tipo de Fonte">
@@ -1552,7 +1632,10 @@
           </button>
         </div>
 
-        <button type="button" class="imap-btn" id="imap-add-child" title="Adicionar subnó neste item" style="display:none; background:#ecfdf5; color:#047857; border-color:#a7f3d0; padding:0 8px;">+ Subnó</button>
+        <button type="button" class="imap-btn" id="imap-paint-branch" title="Aplicar esta cor de fundo em todos os subnós deste ramo" style="display:none; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; padding:0 7px;">Pintar subnós</button>
+        <button type="button" class="imap-btn" id="imap-match-level" title="Copiar fundo, cor e fonte para todas as extensões deste mesmo nível" style="background:#f5f3ff; color:#6d28d9; border-color:#ddd6fe; padding:0 7px;">Igualar nível</button>
+        <button type="button" class="imap-btn" id="imap-toggle-collapse" title="Recolher ou expandir subnós (revelação progressiva na aula)" style="display:none; background:#fffbeb; color:#b45309; border-color:#fde68a; padding:0 7px;">Recolher</button>
+        <button type="button" class="imap-btn" id="imap-add-child" title="Adicionar subnó neste item (Ctrl+Enter ou Alt+→)" style="display:none; background:#ecfdf5; color:#047857; border-color:#a7f3d0; padding:0 8px;">+ Subnó</button>
 
         <div class="imap-sep"></div>
         <button type="button" class="imap-btn ok" id="inline-map-ok" title="Salvar (Enter)">
@@ -1564,11 +1647,12 @@
         </button>
       </div>
       <div id="inline-map-input-wrap">
+        <span id="imap-live-emoji" class="imap-live-emoji" title="Clique para trocar ou remover o emoji"></span>
         <textarea id="inline-map-input" rows="2" spellcheck="true"></textarea>
       </div>
     </div>
 
-    <!-- SELETOR RÁPIDO DE ÍCONES E EMOJIS PARA NÓS -->
+    <!-- SELETOR RÁPIDO DE ÍCONES E EMOJIS PARA NÓS (AMPLIADO + QUALQUER EMOJI) -->
     <div id="imap-emoji-popover">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <span style="font-size:10.5px; font-weight:800; color:#475569; text-transform:uppercase;">Ícone / Emoji no Nó</span>
@@ -1581,11 +1665,23 @@
         <button type="button" class="imap-emoji-opt" data-emoji="🗣️">🗣️</button>
         <button type="button" class="imap-emoji-opt" data-emoji="🎧">🎧</button>
         <button type="button" class="imap-emoji-opt" data-emoji="✍️">✍️</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="🇺🇸">🇺🇸</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="🇬🇧">🇬🇧</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="🇧🇷">🇧🇷</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="1️⃣">1️⃣</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="2️⃣">2️⃣</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="3️⃣">3️⃣</button>
         <button type="button" class="imap-emoji-opt" data-emoji="⭐">⭐</button>
         <button type="button" class="imap-emoji-opt" data-emoji="🔥">🔥</button>
         <button type="button" class="imap-emoji-opt" data-emoji="✅">✅</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="❌">❌</button>
         <button type="button" class="imap-emoji-opt" data-emoji="⚠️">⚠️</button>
         <button type="button" class="imap-emoji-opt" data-emoji="❓">❓</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="➡️">➡️</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="📌">📌</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="🧠">🧠</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="💬">💬</button>
+        <button type="button" class="imap-emoji-opt" data-emoji="📚">📚</button>
         <button type="button" class="imap-emoji-opt" data-emoji="🚀">🚀</button>
         <button type="button" class="imap-emoji-opt" data-emoji="🌍">🌍</button>
         <button type="button" class="imap-emoji-opt" data-emoji="✈️">✈️</button>
@@ -1593,6 +1689,10 @@
         <button type="button" class="imap-emoji-opt" data-emoji="💼">💼</button>
         <button type="button" class="imap-emoji-opt" data-emoji="🕒">🕒</button>
         <button type="button" class="imap-emoji-opt" data-emoji="🧩">🧩</button>
+      </div>
+      <div class="imap-emoji-custom-row">
+        <input type="text" id="imap-emoji-custom-input" maxlength="8" placeholder="Qualquer emoji (Win + .)">
+        <button type="button" id="imap-emoji-custom-apply">Usar</button>
       </div>
     </div>
 
@@ -2839,8 +2939,15 @@
         return txt.startsWith(ico) ? txt : `${ico} ${txt}`;
       }
 
+      function contarSubnosOcultos(no) {
+        if (!no) return 0;
+        if (Array.isArray(no.satellites)) return no.satellites.length;
+        if (!Array.isArray(no.children) || no.children.length === 0) return 0;
+        return no.children.reduce((acc, ch) => acc + 1 + contarSubnosOcultos(ch), 0);
+      }
+
       function contarFolhasArvore(no) {
-        if (!no || !Array.isArray(no.children) || no.children.length === 0) return 1;
+        if (!no || no.collapsed || !Array.isArray(no.children) || no.children.length === 0) return 1;
         return no.children.reduce((acc, ch) => acc + contarFolhasArvore(ch), 0);
       }
 
@@ -2848,7 +2955,7 @@
         if (!Array.isArray(lista) || lista.length === 0) return nivelAtual - 1;
         let maxD = nivelAtual;
         lista.forEach(no => {
-          if (no && Array.isArray(no.children) && no.children.length > 0 && nivelAtual < MM_MAX_PROFUNDIDADE) {
+          if (no && !no.collapsed && Array.isArray(no.children) && no.children.length > 0 && nivelAtual < MM_MAX_PROFUNDIDADE) {
             maxD = Math.max(maxD, profundidadeMaximaArvore(no.children, nivelAtual + 1));
           }
         });
@@ -3202,16 +3309,82 @@
 
         const desenharSlot = (key, textoExibir, sx, sy, sw, sh, optsBase, handlers) => {
           const custom = item.slotStyles[key] || {};
+          const customBg = (custom.bgColor && custom.bgColor !== 'transparent') ? custom.bgColor : '';
           const textoFinal = handlers?.noAutoIcon ? String(textoExibir || '') : textoComIconeNo(item, key, textoExibir);
+
+          // 🎨 Cor de fundo personalizada no nó/extensão ou célula de tabela (funciona em todos os 15 mapas + tabela)
+          if (customBg) {
+            const nd = nodeAnchors[key];
+            c.save();
+            c.fillStyle = customBg;
+            const corBordaBg = ehCorEscuraHex(customBg) ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.16)';
+            if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')))) {
+              c.beginPath(); c.arc(nd.cx, nd.cy, nd.w / 2, 0, Math.PI * 2); c.fill();
+              c.strokeStyle = corBordaBg; c.lineWidth = 2; c.stroke();
+            } else if (nd && t === 'mm_organico' && key === 'center') {
+              c.beginPath(); c.ellipse(nd.cx, nd.cy, nd.w / 2, nd.h / 2, 0, 0, Math.PI * 2); c.fill();
+              c.strokeStyle = corBordaBg; c.lineWidth = 2.2; c.stroke();
+            } else if (nd && t === 'mm_fluxo' && handlers?.flowNode) {
+              const kindF = handlers.flowNode.kind;
+              if (kindF === 'decision') {
+                c.beginPath();
+                c.moveTo(nd.cx, nd.y - 6); c.lineTo(nd.x + nd.w + 2, nd.cy);
+                c.lineTo(nd.cx, nd.y + nd.h + 6); c.lineTo(nd.x - 2, nd.cy);
+                c.closePath(); c.fill();
+                c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+              } else {
+                roundRect(c, nd.x, nd.y, nd.w, nd.h, kindF === 'terminal' ? nd.h / 2 : 10); c.fill();
+                c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+              }
+            } else if (nd && (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))))) {
+              roundRect(c, nd.x, nd.y, nd.w, nd.h, nd.h / 2); c.fill();
+              c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+            } else if (nd && t === 'mm_ciclo' && key.startsWith('node_')) {
+              const idxN = parseInt(key.split('_')[1], 10);
+              roundRect(c, nd.x, nd.y, nd.w, nd.h, 12); c.fill();
+              c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 2; c.stroke();
+              if (!isNaN(idxN)) {
+                c.fillStyle = nd.color || cor;
+                c.beginPath(); c.arc(nd.x + 18, nd.cy, 11, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#ffffff'; c.font = '800 11px "Inter", sans-serif';
+                c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText(String(idxN + 1), nd.x + 18, nd.cy + 0.5);
+              }
+            } else if (nd && t === 'informativo' && key.startsWith('topic_')) {
+              const idxT = parseInt(key.split('_')[1], 10);
+              roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
+              c.strokeStyle = corBordaBg; c.lineWidth = 1.4; c.stroke();
+              c.fillStyle = nd.color || cor;
+              roundRect(c, nd.x, nd.y, 6, nd.h, 4); c.fill();
+              if (!isNaN(idxT)) {
+                c.beginPath(); c.arc(31, nd.cy, 12, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#ffffff'; c.font = '800 11.5px "Inter", sans-serif';
+                c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText(String(idxT + 1), 31, nd.cy + 0.5);
+              }
+            } else if (nd && t !== 'mm_organico') {
+              roundRect(c, nd.x, nd.y, nd.w, nd.h, 10); c.fill();
+              c.strokeStyle = nd.color || corBordaBg; c.lineWidth = 1.8; c.stroke();
+            } else if (t === 'mm_tabela') {
+              roundRect(c, sx - 7, sy - 3, sw + 14, sh + 6, 4); c.fill();
+            } else {
+              roundRect(c, sx - 5, sy - 2, sw + 10, sh + 4, 8); c.fill();
+              c.strokeStyle = corBordaBg; c.lineWidth = 1.2; c.stroke();
+            }
+            c.restore();
+          }
+
+          const corTextoAutoBg = customBg ? (ehCorEscuraHex(customBg) ? '#ffffff' : '#0f172a') : null;
           const opts = {
             ...optsBase,
             maxFont: Number.isFinite(Number(custom.fontSize)) && Number(custom.fontSize) > 0 ? Number(custom.fontSize) : (optsBase.maxFont || 14),
             weight: custom.bold !== undefined ? (custom.bold ? '800' : '400') : (optsBase.weight || '700'),
             italic: custom.italic !== undefined ? !!custom.italic : !!optsBase.italic,
-            color: custom.color || optsBase.color || '#1e293b',
+            color: custom.color || corTextoAutoBg || optsBase.color || '#1e293b',
             fontFamily: custom.fontFamily || optsBase.fontFamily || "'Inter', 'Segoe UI', sans-serif",
             align: custom.align || optsBase.align || 'center',
-            vAlign: custom.vAlign || optsBase.vAlign || 'middle'
+            vAlign: custom.vAlign || optsBase.vAlign || 'middle',
+            bgColor: customBg || ''
           };
           slots.push({ key, x: sx, y: sy, w: sw, h: sh, opts, ...handlers });
           const estaEditando = activeInlineMapEdit && activeInlineMapEdit.shape === item && activeInlineMapEdit.slotKey === key;
@@ -3219,8 +3392,9 @@
 
           if (estaEmHover) {
             c.save();
-            c.fillStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.16)' : 'rgba(37, 99, 235, 0.08)';
-            c.strokeStyle = opts.darkBg ? 'rgba(255, 255, 255, 0.78)' : '#2563eb';
+            const bgEscuroHover = customBg ? ehCorEscuraHex(customBg) : !!opts.darkBg;
+            c.fillStyle = bgEscuroHover ? 'rgba(255, 255, 255, 0.16)' : 'rgba(37, 99, 235, 0.08)';
+            c.strokeStyle = bgEscuroHover ? 'rgba(255, 255, 255, 0.78)' : '#2563eb';
             c.lineWidth = 1.25;
             c.setLineDash([4, 3]);
             roundRect(c, sx - 2, sy - 1, sw + 4, sh + 2, 6);
@@ -3257,12 +3431,38 @@
           c.restore();
         };
 
+        // 📂 Selo clicável "+N" exibido quando os subnós estão recolhidos para revelação progressiva
+        const desenharSeloRecolhido = (bx, by, qtd, corBtn, nodeRef) => {
+          if (!nodeRef || qtd <= 0) return;
+          const txt = `+${qtd}`;
+          const pw = Math.max(26, txt.length * 7 + 12);
+          const ph = 19;
+          if (!somenteLeitura) {
+            hitZones.push({
+              type: 'sprout',
+              x: bx - pw / 2 - 4, y: by - ph / 2 - 4, w: pw + 8, h: ph + 8,
+              payload: { kind: 'toggle_collapse', nodeRef }
+            });
+          }
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.22)'; c.shadowBlur = 6;
+          c.fillStyle = corBtn || '#2563eb';
+          roundRect(c, bx - pw / 2, by - ph / 2, pw, ph, ph / 2); c.fill();
+          c.shadowBlur = 0;
+          c.strokeStyle = '#ffffff'; c.lineWidth = 1.8; c.stroke();
+          c.fillStyle = '#ffffff';
+          c.font = '800 10.5px "Inter", sans-serif';
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(txt, bx, by + 0.5);
+          c.restore();
+        };
+
         c.save();
         c.translate(x, y);
         c.scale(scale, scale);
 
         // =========================================================================
-        // 1. RADIAL CLÁSSICO (Curvas Bézier 360° + Subnós Multinível + Arraste de Nós)
+        // 1. RADIAL CLÁSSICO (Curvas Bézier 360° + Subnós Multinível + Recolher/Expandir)
         // =========================================================================
         if (t === 'mm_aranha') {
           garantirEstruturaRadial(item);
@@ -3272,7 +3472,7 @@
           const cx = w / 2 + offC.dx;
           const cy = h / 2 + offC.dy;
           const minDim = Math.min(w, h);
-          const temSubs = nodes.some(n => Array.isArray(n.children) && n.children.length > 0);
+          const temSubs = nodes.some(n => !n.collapsed && Array.isArray(n.children) && n.children.length > 0);
           const rCentral = Math.max(40, Math.min(minDim * 0.15, 76));
 
           const rx1 = Math.max(rCentral + 72, (w / 2) * (temSubs ? 0.54 : 0.72));
@@ -3282,7 +3482,6 @@
 
           registrarNo('center', cx - rCentral, cy - rCentral, rCentral * 2, rCentral * 2, { color: cor });
 
-          // Posições Nível 1 + Subnós recursivos
           const posL1 = nodes.map((nd, idx) => {
             const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
             const key = `rn_${idx}`;
@@ -3293,7 +3492,6 @@
             return { nd, idx, ang, key, nx, ny, corN };
           });
 
-          // Primeiro desenha todas as curvas (atrás dos cartões)
           posL1.forEach(p => {
             const cpx1 = cx + Math.cos(p.ang) * rx1 * 0.42;
             const cpy1 = cy + Math.sin(p.ang) * ry1 * 0.18;
@@ -3309,7 +3507,6 @@
             c.stroke();
             c.restore();
 
-            // Subnós em leque ao redor do ramo
             const desenharSubRadial = (filhos, paiX, paiY, baseAng, nivel, pathBase, corPai) => {
               if (!Array.isArray(filhos) || filhos.length === 0 || nivel > MM_MAX_PROFUNDIDADE) return;
               const dist = Math.max(76, Math.min(118, minDim * 0.24 - nivel * 10));
@@ -3334,9 +3531,11 @@
                 c.stroke();
                 c.restore();
 
-                desenharSubRadial(ch.children, sx, sy, aSub, nivel + 1, pathCur, corPai);
+                const qtdOcultosCh = contarSubnosOcultos(ch);
+                if (!ch.collapsed) {
+                  desenharSubRadial(ch.children, sx, sy, aSub, nivel + 1, pathCur, corPai);
+                }
 
-                // Chip do Subnó
                 c.save();
                 c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
                 c.fillStyle = '#ffffff';
@@ -3352,20 +3551,24 @@
                   get: () => String(ch.text || ''),
                   set: (v) => { ch.text = v.trim() || 'Subtópico'; },
                   remove: () => { removerNoPorCaminho(d.radialNodes, pathCur); d.nodes = d.radialNodes.map(n => n.text); },
-                  addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'radial_child', path: pathCur } : null
+                  addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'radial_child', path: pathCur } : null,
+                  nodeRef: ch
                 });
 
-                if (nivel < MM_MAX_PROFUNDIDADE) {
-                  const dirOut = Math.cos(aSub) >= 0 ? 1 : -1;
+                const dirOut = Math.cos(aSub) >= 0 ? 1 : -1;
+                if (ch.collapsed && qtdOcultosCh > 0) {
+                  desenharSeloRecolhido(sx + dirOut * (cw / 2 + 12), sy, qtdOcultosCh, corPai, ch);
+                } else if (nivel < MM_MAX_PROFUNDIDADE) {
                   desenharBotaoBrotar(sx + dirOut * (cw / 2 + 2), sy, corPai, { kind: 'radial_child', path: pathCur }, 7.8);
                 }
               });
             };
 
-            desenharSubRadial(p.nd.children, p.nx, p.ny, p.ang, 2, [p.idx], p.corN);
+            if (!p.nd.collapsed) {
+              desenharSubRadial(p.nd.children, p.nx, p.ny, p.ang, 2, [p.idx], p.corN);
+            }
           });
 
-          // Cartões Nível 1
           posL1.forEach(p => {
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.11)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
@@ -3384,14 +3587,19 @@
               get: () => String(p.nd.text || ''),
               set: (v) => { p.nd.text = v.trim() || 'Ideia'; d.nodes = d.radialNodes.map(n => n.text); },
               remove: nodes.length > 1 ? () => { d.radialNodes.splice(p.idx, 1); d.nodes = d.radialNodes.map(n => n.text); } : null,
-              addChildPayload: { kind: 'radial_child', path: [p.idx] }
+              addChildPayload: { kind: 'radial_child', path: [p.idx] },
+              nodeRef: p.nd
             });
 
-            const bxOut = p.nx + (Math.cos(p.ang) >= 0 ? (n1W / 2 + 2) : -(n1W / 2 + 2));
-            desenharBotaoBrotar(bxOut, p.ny, p.corN, { kind: 'radial_child', path: [p.idx] }, 9);
+            const dirL1 = Math.cos(p.ang) >= 0 ? 1 : -1;
+            const qtdOcultos = contarSubnosOcultos(p.nd);
+            if (p.nd.collapsed && qtdOcultos > 0) {
+              desenharSeloRecolhido(p.nx + dirL1 * (n1W / 2 + 12), p.ny, qtdOcultos, p.corN, p.nd);
+            } else {
+              desenharBotaoBrotar(p.nx + dirL1 * (n1W / 2 + 2), p.ny, p.corN, { kind: 'radial_child', path: [p.idx] }, 9);
+            }
           });
 
-          // Núcleo Central Premium (com duplo halo)
           c.save();
           c.fillStyle = hexParaRgba(cor, 0.14);
           c.beginPath(); c.arc(cx, cy, rCentral + 7, 0, Math.PI * 2); c.fill();
@@ -3415,7 +3623,7 @@
           desenharBotaoBrotar(cx + rCentral * 0.76, cy + rCentral * 0.76, '#0f172a', { kind: 'radial_node' }, 11);
 
         // =========================================================================
-        // 2. ÁRVORE HIERÁRQUICA (Vertical Topo→Base OU Bilateral Recursivo até 6 Níveis)
+        // 2. ÁRVORE HIERÁRQUICA (Vertical Topo→Base OU Bilateral + Recolher/Expandir)
         // =========================================================================
         } else if (t === 'mm_arvore') {
           garantirEstruturaArvore(item);
@@ -3446,7 +3654,6 @@
               const ny = 14 + nivel * nivelH + off.dy;
               const nx = cxNo - bw / 2;
 
-              // Conector ortogonal suave
               const midY = (paiBotY + ny) / 2;
               c.save();
               c.strokeStyle = hexParaRgba(corRamoNo, nivel === 1 ? 0.9 : 0.65);
@@ -3459,9 +3666,9 @@
               c.stroke();
               c.restore();
 
-              // Filhos recursivos
               const filhos = Array.isArray(no.children) ? no.children : [];
-              if (filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
+              const qtdOcultos = contarSubnosOcultos(no);
+              if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
                 const folhasSub = Math.max(1, filhos.reduce((a, f) => a + contarFolhasArvore(f), 0));
                 let curX = xStart;
                 filhos.forEach((ch, cIdx) => {
@@ -3471,7 +3678,6 @@
                 });
               }
 
-              // Cartão do nó
               c.save();
               c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 9; c.shadowOffsetY = 2;
               if (nivel === 1) {
@@ -3500,10 +3706,13 @@
                 get: () => no.text || '',
                 set: (v) => { no.text = v.trim() || 'Item'; },
                 remove: (path.length > 1 || todosRamos.length > 1) ? () => { removerNoPorCaminho(listaRef, path); } : null,
-                addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'tree_child', side, path } : null
+                addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'tree_child', side, path } : null,
+                nodeRef: no
               });
 
-              if (nivel < MM_MAX_PROFUNDIDADE) {
+              if (no.collapsed && qtdOcultos > 0) {
+                desenharSeloRecolhido(cxNo, ny + bh + 11, qtdOcultos, corRamoNo, no);
+              } else if (nivel < MM_MAX_PROFUNDIDADE) {
                 desenharBotaoBrotar(cxNo, ny + bh + 2, corRamoNo, { kind: 'tree_child', side, path }, 8.5);
               }
             };
@@ -3517,7 +3726,6 @@
               curX += span;
             });
 
-            // Nó raiz no topo
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
             c.fillStyle = ehMulti ? '#0f172a' : cor;
@@ -3534,7 +3742,6 @@
             });
             desenharBotaoBrotar(rootCx + rootW / 2 + 4, rootY + rootH / 2, '#2563eb', { kind: 'tree_root', side: 'R' }, 10);
           } else {
-            // MODO BILATERAL RECURSIVO (Esquerda + Direita sem esmagar colunas)
             const temEsq = bLeft.length > 0;
             const temDir = bRight.length > 0;
             const rootW = Math.max(118, Math.min(170, w * 0.19));
@@ -3580,7 +3787,8 @@
                 c.restore();
 
                 const filhos = Array.isArray(no.children) ? no.children : [];
-                if (filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
+                const qtdOcultos = contarSubnosOcultos(no);
+                if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
                   let cyF = yStart;
                   filhos.forEach((ch, cIdx) => {
                     const sp = contarFolhasArvore(ch) * unitH;
@@ -3613,10 +3821,13 @@
                   get: () => no.text || '',
                   set: (v) => { no.text = v.trim() || 'Item'; },
                   remove: (path.length > 1 || (bRight.length + bLeft.length) > 1) ? () => { removerNoPorCaminho(branches, path); } : null,
-                  addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'tree_child', side: ladoTag, path } : null
+                  addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'tree_child', side: ladoTag, path } : null,
+                  nodeRef: no
                 });
 
-                if (nivel < MM_MAX_PROFUNDIDADE) {
+                if (no.collapsed && qtdOcultos > 0) {
+                  desenharSeloRecolhido(outX + dir * 13, noCy, qtdOcultos, corNo, no);
+                } else if (nivel < MM_MAX_PROFUNDIDADE) {
                   desenharBotaoBrotar(outX + dir * 8, noCy, corNo, { kind: 'tree_child', side: ladoTag, path }, 8);
                 }
               };
@@ -3653,7 +3864,7 @@
           }
 
         // =========================================================================
-        // 3. HORIZONTAL (NOVO — Tema à Esquerda, Expansão Progressiva para a Direita)
+        // 3. HORIZONTAL (Tema à Esquerda + Expansão para a Direita + Recolher/Expandir)
         // =========================================================================
         } else if (t === 'mm_horizontal') {
           garantirEstruturaHorizontal(item);
@@ -3680,7 +3891,6 @@
             const noY = noCy - noH / 2;
             const noX = rootX + rootW + gapX + (nivel - 1) * (colW + gapX) + off.dx;
 
-            // Espinha Bézier limpa
             c.save();
             c.strokeStyle = hexParaRgba(corNo, nivel === 1 ? 0.92 : 0.68);
             c.lineWidth = nivel === 1 ? 2.8 : 2;
@@ -3692,7 +3902,8 @@
             c.restore();
 
             const filhos = Array.isArray(no.children) ? no.children : [];
-            if (filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
+            const qtdOcultos = contarSubnosOcultos(no);
+            if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
               let cyF = yStart;
               filhos.forEach((ch, cIdx) => {
                 const sp = contarFolhasArvore(ch) * unitH;
@@ -3735,10 +3946,13 @@
               get: () => no.text || '',
               set: (v) => { no.text = v.trim() || 'Item'; },
               remove: (path.length > 1 || branches.length > 1) ? () => { removerNoPorCaminho(branches, path); } : null,
-              addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'horiz_child', path } : null
+              addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'horiz_child', path } : null,
+              nodeRef: no
             });
 
-            if (nivel < MM_MAX_PROFUNDIDADE) {
+            if (no.collapsed && qtdOcultos > 0) {
+              desenharSeloRecolhido(noX + colW + 14, noCy, qtdOcultos, corNo, no);
+            } else if (nivel < MM_MAX_PROFUNDIDADE) {
               desenharBotaoBrotar(noX + colW + 8, noCy, corNo, { kind: 'horiz_child', path }, 8.5);
             }
           };
@@ -3751,7 +3965,6 @@
             curY += sp;
           });
 
-          // Bloco Principal à Esquerda
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
           c.fillStyle = '#0f172a';
@@ -3991,7 +4204,7 @@
           desenharBotaoBrotar(w / 2, h - 16, cor, { kind: 'card_root' }, 11.5);
 
         // =========================================================================
-        // 6. ORBITAL (NOVO — Núcleo + Órbita Interna de Categorias + Satélites)
+        // 6. ORBITAL (Núcleo + Órbita Interna + Satélites + Recolher/Expandir)
         // =========================================================================
         } else if (t === 'mm_orbital') {
           garantirEstruturaOrbital(item);
@@ -4007,7 +4220,6 @@
           const rOrb2X = Math.max(rOrb1X + 74, w * 0.42);
           const rOrb2Y = Math.max(rOrb1Y + 66, h * 0.42);
 
-          // Anéis orbitais tracejados
           c.save();
           c.strokeStyle = ehFundoEscuro ? 'rgba(96, 165, 250, 0.30)' : 'rgba(37, 99, 235, 0.24)';
           c.lineWidth = 1.6; c.setLineDash([5, 5]);
@@ -4020,7 +4232,6 @@
 
           registrarNo('center', cx - rCore, cy - rCore, rCore * 2, rCore * 2, { color: cor });
 
-          // Planetas e Satélites
           orbits.forEach((orb, oIdx) => {
             const ang = (oIdx / totalO) * Math.PI * 2 - Math.PI / 2;
             const oKey = `orb_${oIdx}`;
@@ -4031,46 +4242,45 @@
             const ow = Math.max(86, Math.min(120, w * 0.17));
             const oh = 36;
 
-            // Raio núcleo -> planeta
             c.save();
             c.strokeStyle = hexParaRgba(corO, 0.45); c.lineWidth = 2;
             c.beginPath(); c.moveTo(cx, cy); c.lineTo(ox, oy); c.stroke();
             c.restore();
 
-            // Satélites na órbita externa
             const sats = Array.isArray(orb.satellites) ? orb.satellites : [];
-            const arcMax = Math.min((Math.PI * 2) / totalO * 0.72, Math.max(0.38, (sats.length - 1) * 0.34));
-            sats.forEach((sat, sIdx) => {
-              const frac = sats.length === 1 ? 0 : (sIdx / (sats.length - 1)) - 0.5;
-              const sAng = ang + frac * arcMax;
-              const sKey = `sat_${oIdx}_${sIdx}`;
-              const offS = obterOffsetNo(item, sKey);
-              const sx = cx + Math.cos(sAng) * rOrb2X + offS.dx;
-              const sy = cy + Math.sin(sAng) * rOrb2Y + offS.dy;
-              const sw = Math.max(76, Math.min(106, w * 0.15));
-              const sh = 28;
+            if (!orb.collapsed) {
+              const arcMax = Math.min((Math.PI * 2) / totalO * 0.72, Math.max(0.38, (sats.length - 1) * 0.34));
+              sats.forEach((sat, sIdx) => {
+                const frac = sats.length === 1 ? 0 : (sIdx / (sats.length - 1)) - 0.5;
+                const sAng = ang + frac * arcMax;
+                const sKey = `sat_${oIdx}_${sIdx}`;
+                const offS = obterOffsetNo(item, sKey);
+                const sx = cx + Math.cos(sAng) * rOrb2X + offS.dx;
+                const sy = cy + Math.sin(sAng) * rOrb2Y + offS.dy;
+                const sw = Math.max(76, Math.min(106, w * 0.15));
+                const sh = 28;
 
-              c.save();
-              c.strokeStyle = hexParaRgba(corO, 0.65); c.lineWidth = 1.6;
-              c.beginPath(); c.moveTo(ox, oy); c.lineTo(sx, sy); c.stroke();
-              c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 7;
-              c.fillStyle = '#ffffff';
-              roundRect(c, sx - sw / 2, sy - sh / 2, sw, sh, sh / 2); c.fill();
-              c.shadowBlur = 0;
-              c.strokeStyle = corO; c.lineWidth = 1.6; c.stroke();
-              c.restore();
+                c.save();
+                c.strokeStyle = hexParaRgba(corO, 0.65); c.lineWidth = 1.6;
+                c.beginPath(); c.moveTo(ox, oy); c.lineTo(sx, sy); c.stroke();
+                c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 7;
+                c.fillStyle = '#ffffff';
+                roundRect(c, sx - sw / 2, sy - sh / 2, sw, sh, sh / 2); c.fill();
+                c.shadowBlur = 0;
+                c.strokeStyle = corO; c.lineWidth = 1.6; c.stroke();
+                c.restore();
 
-              registrarNo(sKey, sx - sw / 2, sy - sh / 2, sw, sh, { color: corO });
-              desenharSlot(sKey, sat.text || 'Subtópico', sx - sw / 2 + 8, sy - sh / 2 + 3, sw - 16, sh - 6, {
-                weight: '600', maxFont: Math.round(11.5 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
-              }, {
-                get: () => sat.text || '',
-                set: (v) => { sat.text = v.trim() || 'Item'; },
-                remove: () => { sats.splice(sIdx, 1); }
+                registrarNo(sKey, sx - sw / 2, sy - sh / 2, sw, sh, { color: corO });
+                desenharSlot(sKey, sat.text || 'Subtópico', sx - sw / 2 + 8, sy - sh / 2 + 3, sw - 16, sh - 6, {
+                  weight: '600', maxFont: Math.round(11.5 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
+                }, {
+                  get: () => sat.text || '',
+                  set: (v) => { sat.text = v.trim() || 'Item'; },
+                  remove: () => { sats.splice(sIdx, 1); }
+                });
               });
-            });
+            }
 
-            // Planeta (Categoria interna)
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.15)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
             c.fillStyle = corO;
@@ -4084,13 +4294,17 @@
               get: () => orb.title || '',
               set: (v) => { orb.title = v.trim() || 'Categoria'; },
               remove: orbits.length > 1 ? () => { orbits.splice(oIdx, 1); } : null,
-              addChildPayload: { kind: 'orbital_sat', orbIdx: oIdx }
+              addChildPayload: { kind: 'orbital_sat', orbIdx: oIdx },
+              nodeRef: orb
             });
 
-            desenharBotaoBrotar(ox + ow / 2 + 3, oy, corO, { kind: 'orbital_sat', orbIdx: oIdx }, 8.5);
+            if (orb.collapsed && sats.length > 0) {
+              desenharSeloRecolhido(ox + ow / 2 + 12, oy, sats.length, corO, orb);
+            } else {
+              desenharBotaoBrotar(ox + ow / 2 + 3, oy, corO, { kind: 'orbital_sat', orbIdx: oIdx }, 8.5);
+            }
           });
 
-          // Núcleo Solar Central
           c.save();
           c.fillStyle = hexParaRgba(cor, 0.16);
           c.beginPath(); c.arc(cx, cy, rCore + 8, 0, Math.PI * 2); c.fill();
@@ -4113,7 +4327,7 @@
           desenharBotaoBrotar(cx + rCore * 0.78, cy + rCore * 0.78, '#2563eb', { kind: 'orbital_ring' }, 10);
 
         // =========================================================================
-        // 7. ORGÂNICO (NOVO — Ramos Cônicos Fluidos + Texto sobre a Curva do Ramo)
+        // 7. ORGÂNICO (Ramos Cônicos Fluidos + Recolher/Expandir)
         // =========================================================================
         } else if (t === 'mm_organico') {
           garantirEstruturaArvore(item);
@@ -4142,7 +4356,6 @@
               const endX = startX + dir * (segW * 0.92) + off.dx;
               const midCurvaX = startX + dir * (segW * 0.34);
 
-              // Desenha o galho cônico fluido + sublinhado do texto
               const wIni = nivel === 1 ? 9.5 : (nivel === 2 ? 4.2 : 2.5);
               const wFim = nivel === 1 ? 3.2 : 1.8;
               desenharRamoOrganico(
@@ -4153,7 +4366,6 @@
                 corG, wIni, wFim
               );
 
-              // Texto apoiado diretamente ACIMA da curva do ramo (estilo mapa desenhado à mão)
               const txtX = Math.min(midCurvaX, endX) + 4;
               const txtW = Math.max(54, Math.abs(endX - midCurvaX) - 8);
               const txtH = 26;
@@ -4172,11 +4384,13 @@
                 get: () => no.text || '',
                 set: (v) => { no.text = v.trim() || 'Ideia'; },
                 remove: (path.length > 1 || (bRight.length + bLeft.length) > 1) ? () => { removerNoPorCaminho(branches, path); } : null,
-                addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'tree_child', side: ladoTag, path } : null
+                addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'tree_child', side: ladoTag, path } : null,
+                nodeRef: no
               });
 
               const filhos = Array.isArray(no.children) ? no.children : [];
-              if (filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
+              const qtdOcultos = contarSubnosOcultos(no);
+              if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
                 let cyF = yStart;
                 filhos.forEach((ch, cIdx) => {
                   const sp = contarFolhasArvore(ch) * unitH;
@@ -4185,7 +4399,9 @@
                 });
               }
 
-              if (nivel < MM_MAX_PROFUNDIDADE) {
+              if (no.collapsed && qtdOcultos > 0) {
+                desenharSeloRecolhido(endX + dir * 15, tipY, qtdOcultos, corG, no);
+              } else if (nivel < MM_MAX_PROFUNDIDADE) {
                 desenharBotaoBrotar(endX + dir * 10, tipY, corG, { kind: 'tree_child', side: ladoTag, path }, 8);
               }
             };
@@ -4202,7 +4418,6 @@
           desenharRamoOrgLado(bRight, 1);
           desenharRamoOrgLado(bLeft, -1);
 
-          // Núcleo orgânico oval com duplo traço artístico
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 14; c.shadowOffsetY = 3;
           c.fillStyle = '#ffffff';
@@ -8801,6 +9016,174 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         agendarSalvamentoNuvem(30);
       }
 
+      // ⏱️ AUTO-OCULTAR SUAVE DA BARRA DE AÇÕES DO MAPA MENTAL (3,5s — reaparece ao clicar no nó ou passar o mouse)
+      let mapBarAutoHideTimer = null;
+      let isHoveringMapBar = false;
+
+      function cancelarAutoOcultarBarraMapa() {
+        if (mapBarAutoHideTimer) {
+          clearTimeout(mapBarAutoHideTimer);
+          mapBarAutoHideTimer = null;
+        }
+      }
+
+      function revelarBarraMapa(reagendar = true) {
+        const bar = document.getElementById('inline-map-actions');
+        if (bar) bar.classList.remove('bar-auto-hidden');
+        if (reagendar) agendarAutoOcultarBarraMapa();
+      }
+
+      function agendarAutoOcultarBarraMapa(delayMs = AUTO_HIDE_BAR_DELAY_MS) {
+        cancelarAutoOcultarBarraMapa();
+        if (!activeInlineMapEdit || isHoveringMapBar) return;
+        const bar = document.getElementById('inline-map-actions');
+        const emPop = document.getElementById('imap-emoji-popover');
+        if (!bar || (emPop && emPop.style.display === 'flex')) return;
+
+        mapBarAutoHideTimer = setTimeout(() => {
+          const emPopNow = document.getElementById('imap-emoji-popover');
+          const elAtivo = document.activeElement;
+          const campoNaBarra = elAtivo && ['INPUT', 'SELECT'].includes(elAtivo.tagName) &&
+            ((bar && bar.contains(elAtivo)) || (emPopNow && emPopNow.contains(elAtivo)));
+          if (!activeInlineMapEdit || isHoveringMapBar || (emPopNow && emPopNow.style.display === 'flex') || campoNaBarra) {
+            if (campoNaBarra) agendarAutoOcultarBarraMapa(2000);
+            return;
+          }
+          bar.classList.add('bar-auto-hidden');
+          mapBarAutoHideTimer = null;
+        }, delayMs);
+      }
+
+      // 🌳 Helpers de Descendentes (Pintar Ramo), Mesmo Nível (Igualar Estilo) e Nó Irmão (Alt+↓)
+      function obterChavesDescendentesSlot(shape, slotKey) {
+        if (!shape || !slotKey) return [];
+        const d = shape.infoData || {};
+        const t = normalizarTipoMapa(shape.infoType);
+        const chaves = [];
+
+        const coletarArvore = (lista, prefixo) => {
+          (lista || []).forEach((no, idx) => {
+            const k = `${prefixo}_${idx}`;
+            chaves.push(k);
+            if (Array.isArray(no.children) && no.children.length > 0) coletarArvore(no.children, k);
+          });
+        };
+
+        if (t === 'mm_aranha') {
+          garantirEstruturaRadial(shape);
+          if (slotKey === 'center') coletarArvore(d.radialNodes, 'rn');
+          else if (slotKey.startsWith('rn_')) {
+            const path = slotKey.slice(3).split('_').map(Number).filter(n => !isNaN(n));
+            const no = obterNoPorCaminho(d.radialNodes, path);
+            if (no?.children) coletarArvore(no.children, slotKey);
+          }
+        } else if (t === 'mm_arvore' || t === 'mm_organico') {
+          garantirEstruturaArvore(shape);
+          if (slotKey === 'center') {
+            coletarArvore(d.branchesRight, 'tr_R');
+            coletarArvore(d.branchesLeft, 'tr_L');
+          } else if (/^tr_[RL]_/.test(slotKey)) {
+            const lado = slotKey[3];
+            const lista = lado === 'L' ? d.branchesLeft : d.branchesRight;
+            const path = slotKey.slice(5).split('_').map(Number).filter(n => !isNaN(n));
+            const no = obterNoPorCaminho(lista, path);
+            if (no?.children) coletarArvore(no.children, slotKey);
+          }
+        } else if (t === 'mm_horizontal') {
+          garantirEstruturaHorizontal(shape);
+          if (slotKey === 'center') coletarArvore(d.branches, 'hz');
+          else if (slotKey.startsWith('hz_')) {
+            const path = slotKey.slice(3).split('_').map(Number).filter(n => !isNaN(n));
+            const no = obterNoPorCaminho(d.branches, path);
+            if (no?.children) coletarArvore(no.children, slotKey);
+          }
+        } else if (t === 'mm_orbital') {
+          garantirEstruturaOrbital(shape);
+          if (slotKey === 'center') {
+            (d.orbits || []).forEach((ob, oi) => {
+              chaves.push(`orb_${oi}`);
+              (ob.satellites || []).forEach((_, si) => chaves.push(`sat_${oi}_${si}`));
+            });
+          } else if (slotKey.startsWith('orb_')) {
+            const oi = parseInt(slotKey.slice(4), 10);
+            const ob = d.orbits?.[oi];
+            if (ob?.satellites) ob.satellites.forEach((_, si) => chaves.push(`sat_${oi}_${si}`));
+          }
+        }
+        return chaves;
+      }
+
+      function obterChavesMesmoNivel(shape, slotKey) {
+        const todos = Array.isArray(shape?._editSlots) ? shape._editSlots.map(sl => sl.key) : [];
+        if (!slotKey || todos.length === 0) return [];
+        const k = String(slotKey);
+        if (k === 'center') return ['center'];
+        if (k === 'colA' || k === 'colB') return todos.filter(x => x === 'colA' || x === 'colB');
+        if (k.startsWith('rn_')) {
+          const depth = k.split('_').length;
+          return todos.filter(x => x.startsWith('rn_') && x.split('_').length === depth);
+        }
+        if (/^tr_[RL]_/.test(k)) {
+          const depth = k.split('_').length;
+          return todos.filter(x => /^tr_[RL]_/.test(x) && x.split('_').length === depth);
+        }
+        if (k.startsWith('hz_')) {
+          const depth = k.split('_').length;
+          return todos.filter(x => x.startsWith('hz_') && x.split('_').length === depth);
+        }
+        if (k.startsWith('itemA_') || k.startsWith('itemB_')) {
+          return todos.filter(x => x.startsWith('itemA_') || x.startsWith('itemB_'));
+        }
+        if (k.startsWith('net_')) {
+          return k === 'net_n0' ? ['net_n0'] : todos.filter(x => x.startsWith('net_') && x !== 'net_n0');
+        }
+        const prefixos = [
+          'orb_', 'sat_', 'card_t_', 'card_d_', 'flow_no_', 'flow_', 'node_',
+          'ev_time_', 'ev_label_', 'both_', 'topic_', 'stat_label_', 'stat_val_',
+          'st_place_', 'st_desc_', 'card_front_', 'card_back_', 'tbl_h_', 'tbl_c_'
+        ];
+        const pref = prefixos.find(p => k.startsWith(p));
+        return pref ? todos.filter(x => x.startsWith(pref)) : [k];
+      }
+
+      function obterPayloadIrmaoPorChave(shape, slotKey, slotObj) {
+        const k = String(slotKey || '');
+        if (k === 'center') return slotObj?.addChildPayload || null;
+        if (k.startsWith('rn_')) {
+          const path = k.slice(3).split('_').map(Number).filter(n => !isNaN(n));
+          return path.length <= 1 ? { kind: 'radial_node' } : { kind: 'radial_child', path: path.slice(0, -1) };
+        }
+        if (/^tr_[RL]_/.test(k)) {
+          const side = k[3];
+          const path = k.slice(5).split('_').map(Number).filter(n => !isNaN(n));
+          return path.length <= 1 ? { kind: 'tree_root', side } : { kind: 'tree_child', side, path: path.slice(0, -1) };
+        }
+        if (k.startsWith('hz_')) {
+          const path = k.slice(3).split('_').map(Number).filter(n => !isNaN(n));
+          return path.length <= 1 ? { kind: 'horiz_root' } : { kind: 'horiz_child', path: path.slice(0, -1) };
+        }
+        if (k.startsWith('orb_')) return { kind: 'orbital_ring' };
+        if (k.startsWith('sat_')) {
+          const oi = parseInt(k.split('_')[1], 10);
+          return isNaN(oi) ? null : { kind: 'orbital_sat', orbIdx: oi };
+        }
+        if (k.startsWith('net_')) return { kind: 'net_node' };
+        if (k.startsWith('card_t_') || k.startsWith('card_d_')) return { kind: 'card_root' };
+        if (k.startsWith('flow_')) return { kind: 'flow_step' };
+        if (k.startsWith('node_')) return { kind: 'cycle_node' };
+        if (k.startsWith('ev_')) return { kind: 'timeline_event' };
+        if (k.startsWith('itemA_')) return { kind: 'comp_a' };
+        if (k.startsWith('itemB_')) return { kind: 'comp_b' };
+        if (k.startsWith('both_')) return { kind: 'comp_both' };
+        if (k.startsWith('topic_')) return { kind: 'info_topic' };
+        if (k.startsWith('stat_')) return { kind: 'stat_item' };
+        if (k.startsWith('st_')) return { kind: 'stage_item' };
+        if (k.startsWith('card_front_') || k.startsWith('card_back_')) return { kind: 'card_item' };
+        if (k.startsWith('tbl_h_')) return { kind: 'table_add_col' };
+        if (k.startsWith('tbl_c_')) return { kind: 'table_add_row' };
+        return null;
+      }
+
       function obterEstiloAtualSlotAtivo() {
         if (!activeInlineMapEdit) return null;
         const { shape, slotKey, slot } = activeInlineMapEdit;
@@ -8810,6 +9193,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             bold: (parseInt(slot.opts?.weight, 10) || 700) >= 600,
             italic: !!slot.opts?.italic,
             color: slot.opts?.color || '#1e293b',
+            bgColor: slot.opts?.bgColor || '',
             fontFamily: slot.opts?.fontFamily || "'Inter', 'Segoe UI', sans-serif",
             align: slot.opts?.align || 'center',
             vAlign: slot.opts?.vAlign || 'middle',
@@ -8823,7 +9207,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (!activeInlineMapEdit || !inlineMapInput) return;
         const st = obterEstiloAtualSlotAtivo();
         if (!st) return;
-        const { shape, slot } = activeInlineMapEdit;
+        const { shape, slotKey, slot } = activeInlineMapEdit;
 
         inlineMapInput.style.fontWeight = st.bold ? '800' : '400';
         inlineMapInput.style.fontStyle = st.italic ? 'italic' : 'normal';
@@ -8834,6 +9218,28 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const fBase = Number(st.fontSize) > 0 ? Number(st.fontSize) : (slot.opts?.maxFont || 13);
         const fontTela = Math.max(10, Math.min(72, Math.round(fBase * (shape.scale || 1) * obterFatorTelaPorMundo())));
         inlineMapInput.style.fontSize = fontTela + 'px';
+
+        // 😀 Emoji visível na hora dentro da caixinha de edição (antes mesmo de clicar fora!)
+        const liveEmojiEl = document.getElementById('imap-live-emoji');
+        if (liveEmojiEl) {
+          let icoAtual = obterIconeNo(shape, slotKey);
+          const mCard = String(slotKey).match(/^card_t_(\d+)$/);
+          if (!icoAtual && mCard && shape.infoData?.cardsList?.[Number(mCard[1])]) {
+            icoAtual = shape.infoData.cardsList[Number(mCard[1])].icon || '';
+          }
+          const mSt = String(slotKey).match(/^st_place_(\d+)$/);
+          if (!icoAtual && mSt && shape.infoData?.stages?.[Number(mSt[1])]) {
+            icoAtual = shape.infoData.stages[Number(mSt[1])].icon || '';
+          }
+          if (icoAtual) {
+            liveEmojiEl.textContent = icoAtual;
+            liveEmojiEl.style.fontSize = Math.max(13, Math.min(34, fontTela + 2)) + 'px';
+            liveEmojiEl.style.display = 'inline-flex';
+          } else {
+            liveEmojiEl.textContent = '';
+            liveEmojiEl.style.display = 'none';
+          }
+        }
 
         const valFontEl = document.getElementById('imap-font-val');
         if (valFontEl) valFontEl.textContent = Number(st.fontSize) > 0 ? String(Math.round(st.fontSize)) : 'Auto';
@@ -8852,9 +9258,40 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const btnAddSub = document.getElementById('imap-add-child');
         if (btnAddSub) btnAddSub.style.display = slot.addChildPayload ? 'inline-flex' : 'none';
 
+        const descendentes = obterChavesDescendentesSlot(shape, slotKey);
+        const btnPaintBranch = document.getElementById('imap-paint-branch');
+        if (btnPaintBranch) btnPaintBranch.style.display = descendentes.length > 0 ? 'inline-flex' : 'none';
+
+        const btnMatchLevel = document.getElementById('imap-match-level');
+        if (btnMatchLevel) {
+          const paresNivel = obterChavesMesmoNivel(shape, slotKey);
+          btnMatchLevel.style.display = paresNivel.length > 1 ? 'inline-flex' : 'none';
+        }
+
+        const btnCollapse = document.getElementById('imap-toggle-collapse');
+        if (btnCollapse) {
+          const qtdSubs = contarSubnosOcultos(slot.nodeRef);
+          if (slot.nodeRef && qtdSubs > 0) {
+            btnCollapse.style.display = 'inline-flex';
+            btnCollapse.classList.toggle('active', !!slot.nodeRef.collapsed);
+            btnCollapse.textContent = slot.nodeRef.collapsed ? `Expandir (+${qtdSubs})` : `Recolher (${qtdSubs})`;
+          } else {
+            btnCollapse.style.display = 'none';
+          }
+        }
+
+        const bgAtual = st.bgColor || '';
+        const imapBgInp = document.getElementById('imap-bg-input');
+        if (imapBgInp && /^#[0-9a-f]{6}$/i.test(bgAtual)) imapBgInp.value = bgAtual;
+        document.querySelectorAll('[data-imap-bg]').forEach(d => {
+          d.classList.toggle('active', (d.dataset.imapBg || '').toLowerCase() === bgAtual.toLowerCase());
+        });
+
         if (inlineMapInputWrap) {
           inlineMapInputWrap.style.alignItems = st.vAlign === 'top' ? 'flex-start' : (st.vAlign === 'bottom' ? 'flex-end' : 'center');
-          inlineMapInputWrap.style.background = (st.color?.toLowerCase() === '#ffffff') ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.90)';
+          inlineMapInputWrap.style.background = bgAtual
+            ? bgAtual
+            : ((st.color?.toLowerCase() === '#ffffff') ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.90)');
         }
 
         document.getElementById('imap-bold')?.classList.toggle('active', !!st.bold);
@@ -8926,14 +9363,13 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const cySlot = (slotRect.top + slotRect.bottom) / 2;
         const cxSlot = (slotRect.left + slotRect.right) / 2;
 
-        // Candidatos sempre priorizando áreas LIVRES fora do mapa mental inteiro
         const candidatos = [
-          { x: clampX(cxMapa - bw / 2), y: mapRect.top - bh - 10, prio: 0 },      // 1. Acima do mapa inteiro
-          { x: clampX(cxMapa - bw / 2), y: mapRect.bottom + 10, prio: 1 },        // 2. Abaixo do mapa inteiro
-          { x: mapRect.right + 14, y: clampY(cySlot - bh / 2), prio: 2 },         // 3. À direita do mapa inteiro
-          { x: mapRect.left - bw - 14, y: clampY(cySlot - bh / 2), prio: 3 },     // 4. À esquerda do mapa inteiro
-          { x: clampX(cxCanvas - bw / 2), y: bottomSafe - bh - 6, prio: 4 },      // 5. Rodapé livre da lousa
-          { x: clampX(cxCanvas - bw / 2), y: topSafe + 4, prio: 5 }               // 6. Topo livre abaixo da barra rápida
+          { x: clampX(cxMapa - bw / 2), y: mapRect.top - bh - 10, prio: 0 },
+          { x: clampX(cxMapa - bw / 2), y: mapRect.bottom + 10, prio: 1 },
+          { x: mapRect.right + 14, y: clampY(cySlot - bh / 2), prio: 2 },
+          { x: mapRect.left - bw - 14, y: clampY(cySlot - bh / 2), prio: 3 },
+          { x: clampX(cxCanvas - bw / 2), y: bottomSafe - bh - 6, prio: 4 },
+          { x: clampX(cxCanvas - bw / 2), y: topSafe + 4, prio: 5 }
         ];
 
         let melhor = null;
@@ -8962,22 +9398,25 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         }
       }
 
-      // Arraste manual opcional da barra de formatação do Mapa Mental pelo ícone ⠿
-      (function configurarArrasteBarraMapa() {
+      // Arraste manual + pausa do auto-ocultar na barra de formatação do Mapa Mental
+      (function configurarArrasteEAutoOcultarBarraMapa() {
         const bar = document.getElementById('inline-map-actions');
         const grip = document.getElementById('imap-drag-grip');
-        if (!bar || !grip) return;
+        if (!bar) return;
         let arrastando = false, sx = 0, sy = 0, sLeft = 0, sTop = 0;
 
-        grip.addEventListener('pointerdown', (e) => {
-          arrastando = true;
-          const r = bar.getBoundingClientRect();
-          sx = e.clientX; sy = e.clientY;
-          sLeft = r.left; sTop = r.top;
-          bar.classList.add('dragging');
-          e.preventDefault();
-          e.stopPropagation();
-        });
+        if (grip) {
+          grip.addEventListener('pointerdown', (e) => {
+            arrastando = true;
+            const r = bar.getBoundingClientRect();
+            sx = e.clientX; sy = e.clientY;
+            sLeft = r.left; sTop = r.top;
+            bar.classList.add('dragging');
+            cancelarAutoOcultarBarraMapa();
+            e.preventDefault();
+            e.stopPropagation();
+          });
+        }
         window.addEventListener('pointermove', (e) => {
           if (!arrastando) return;
           const r = bar.getBoundingClientRect();
@@ -8991,9 +9430,39 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (!arrastando) return;
           arrastando = false;
           bar.classList.remove('dragging');
+          agendarAutoOcultarBarraMapa();
         });
         window.addEventListener('resize', () => {
           if (activeInlineMapEdit) posicionarBarraMapaInteligente();
+        });
+
+        bar.addEventListener('pointerenter', (e) => {
+          if (e.pointerType !== 'touch') {
+            isHoveringMapBar = true;
+            cancelarAutoOcultarBarraMapa();
+          }
+        });
+        bar.addEventListener('pointerleave', (e) => {
+          if (e.pointerType !== 'touch') {
+            isHoveringMapBar = false;
+            agendarAutoOcultarBarraMapa();
+          }
+        });
+        bar.addEventListener('pointerdown', (e) => {
+          revelarBarraMapa(false);
+          if (e.pointerType === 'touch') agendarAutoOcultarBarraMapa(AUTO_HIDE_BAR_DELAY_MS + 1000);
+        });
+        bar.addEventListener('change', () => {
+          if (!isHoveringMapBar) agendarAutoOcultarBarraMapa();
+        });
+        bar.addEventListener('input', () => {
+          cancelarAutoOcultarBarraMapa();
+          if (!isHoveringMapBar) agendarAutoOcultarBarraMapa(AUTO_HIDE_BAR_DELAY_MS + 1000);
+        });
+
+        // Clicar no nó em edição faz a barrinha reaparecer na hora se tiver sumido!
+        inlineMapInputWrap?.addEventListener('pointerdown', () => {
+          if (activeInlineMapEdit) revelarBarraMapa(true);
         });
       })();
 
@@ -9029,6 +9498,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
         sincronizarEstiloVisualEditorMapa();
         inlineMapEditor.style.display = 'block';
+        revelarBarraMapa(true);
         requestAnimationFrame(posicionarBarraMapaInteligente);
 
         desenharQuadro();
@@ -9045,6 +9515,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       }
 
       function fecharEditorInlineMapa(salvar = true) {
+        cancelarAutoOcultarBarraMapa();
+        document.getElementById('inline-map-actions')?.classList.remove('bar-auto-hidden');
+        const emPop = document.getElementById('imap-emoji-popover');
+        if (emPop) emPop.style.display = 'none';
+
         if (!activeInlineMapEdit) {
           if (inlineMapEditor) inlineMapEditor.style.display = 'none';
           return;
@@ -9077,11 +9552,30 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         guardarEstadoNaTelaAtual();
         desenharQuadro();
         agendarSalvamentoNuvem(40);
+        revelarBarraMapa(true);
       }
 
-      ['imap-bold', 'imap-italic'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('mousedown', (e) => e.preventDefault());
+      function aplicarCorFundoSlotAtivo(novaCorBg) {
+        if (!activeInlineMapEdit) return;
+        const corFinal = novaCorBg || '';
+        aplicarMudancaEstiloMapa(st => {
+          st.bgColor = corFinal;
+          if (corFinal) {
+            const fundoEscuro = ehCorEscuraHex(corFinal);
+            const txtAtual = String(st.color || '').toLowerCase();
+            if (fundoEscuro && (!txtAtual || ehCorEscuraHex(txtAtual))) {
+              st.color = '#ffffff';
+            } else if (!fundoEscuro && (txtAtual === '#ffffff' || txtAtual === '#f8fafc')) {
+              st.color = '#0f172a';
+            }
+          } else {
+            st.color = activeInlineMapEdit.slot?.opts?.darkBg ? '#ffffff' : '#0f172a';
+          }
+        });
+      }
+
+      ['imap-bold', 'imap-italic', 'imap-font-dec', 'imap-font-inc', 'imap-font-val', 'imap-icon-btn', 'imap-add-child', 'imap-paint-branch', 'imap-match-level', 'imap-toggle-collapse'].forEach(id => {
+        document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
       });
       document.getElementById('imap-bold').onclick = () => aplicarMudancaEstiloMapa(st => { st.bold = !st.bold; });
       document.getElementById('imap-italic').onclick = () => aplicarMudancaEstiloMapa(st => { st.italic = !st.italic; });
@@ -9093,6 +9587,16 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       if (imapColorInput) {
         imapColorInput.oninput = (e) => aplicarMudancaEstiloMapa(st => { st.color = e.target.value; });
       }
+
+      // 🎨 Cor de fundo da extensão / célula
+      document.querySelectorAll('[data-imap-bg]').forEach(dot => {
+        dot.addEventListener('mousedown', (e) => e.preventDefault());
+        dot.onclick = () => aplicarCorFundoSlotAtivo(dot.dataset.imapBg || '');
+      });
+      document.getElementById('imap-bg-input')?.addEventListener('input', (e) => {
+        aplicarCorFundoSlotAtivo(e.target.value);
+      });
+
       if (imapFontSelect) {
         imapFontSelect.onchange = (e) => aplicarMudancaEstiloMapa(st => { st.fontFamily = e.target.value; });
       }
@@ -9105,10 +9609,6 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         bt.onclick = () => aplicarMudancaEstiloMapa(st => { st.vAlign = bt.dataset.imapValign; });
       });
 
-      // 🔠 Tamanho da fonte por nó (A- / A+)
-      ['imap-font-dec', 'imap-font-inc', 'imap-icon-btn', 'imap-add-child'].forEach(id => {
-        document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
-      });
       document.getElementById('imap-font-dec')?.addEventListener('click', () => {
         aplicarMudancaEstiloMapa(st => {
           const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
@@ -9121,46 +9621,138 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           st.fontSize = Math.min(64, atual + (atual >= 28 ? 4 : 2));
         });
       });
-      document.getElementById('imap-font-val')?.addEventListener('mousedown', (e) => e.preventDefault());
       document.getElementById('imap-font-val')?.addEventListener('click', () => {
         aplicarMudancaEstiloMapa(st => { st.fontSize = null; });
       });
 
-      // 😀 Seletor de ícones e emojis no nó
-      const imapEmojiPop = document.getElementById('imap-emoji-popover');
-      document.getElementById('imap-icon-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (!imapEmojiPop || !activeInlineMapEdit) return;
-        const abrir = imapEmojiPop.style.display !== 'flex';
-        imapEmojiPop.style.display = abrir ? 'flex' : 'none';
-        if (abrir) {
-          const r = e.currentTarget.getBoundingClientRect();
-          imapEmojiPop.style.left = Math.max(10, Math.min(window.innerWidth - 260, r.left)) + 'px';
-          imapEmojiPop.style.top = Math.max(10, Math.min(window.innerHeight - 190, r.bottom + 8)) + 'px';
-        }
-      });
-      function definirIconeSlotAtivo(emojiVal) {
+      // 🎨 Pintar ramo inteiro em 1 clique (aplica cor de fundo e contraste a todos os subnós)
+      document.getElementById('imap-paint-branch')?.addEventListener('click', () => {
         if (!activeInlineMapEdit) return;
         const { shape, slotKey } = activeInlineMapEdit;
+        const descendentes = obterChavesDescendentesSlot(shape, slotKey);
+        if (descendentes.length === 0) return;
+
         registrarHistoricoUndo();
-        shape.nodeIcons = shape.nodeIcons || {};
-        if (emojiVal) shape.nodeIcons[slotKey] = emojiVal;
-        else delete shape.nodeIcons[slotKey];
-
-        // Sincroniza ícone próprio de Cards e Cenários
-        const mCard = String(slotKey).match(/^card_t_(\d+)$/);
-        if (mCard && shape.infoData?.cardsList?.[Number(mCard[1])]) {
-          shape.infoData.cardsList[Number(mCard[1])].icon = emojiVal || '';
-        }
-        const mSt = String(slotKey).match(/^st_place_(\d+)$/);
-        if (mSt && shape.infoData?.stages?.[Number(mSt[1])]) {
-          shape.infoData.stages[Number(mSt[1])].icon = emojiVal || '';
+        const stOrigem = obterEstiloAtualSlotAtivo();
+        const corAplicar = stOrigem.bgColor || shape._nodeAnchors?.[slotKey]?.color || shape.color || '#dbeafe';
+        stOrigem.bgColor = corAplicar;
+        const corTxtContraste = ehCorEscuraHex(corAplicar) ? '#ffffff' : '#0f172a';
+        if (!stOrigem.color || (ehCorEscuraHex(corAplicar) && ehCorEscuraHex(stOrigem.color))) {
+          stOrigem.color = corTxtContraste;
         }
 
-        if (imapEmojiPop) imapEmojiPop.style.display = 'none';
+        shape.slotStyles = shape.slotStyles || {};
+        descendentes.forEach(k => {
+          const atual = shape.slotStyles[k] || {};
+          shape.slotStyles[k] = { ...atual, bgColor: corAplicar, color: corTxtContraste };
+        });
+
+        sincronizarEstiloVisualEditorMapa();
         guardarEstadoNaTelaAtual();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
+        revelarBarraMapa(true);
+      });
+
+      // 🪄 Igualar estilo de todas as extensões do mesmo nível em 1 clique
+      document.getElementById('imap-match-level')?.addEventListener('click', () => {
+        if (!activeInlineMapEdit) return;
+        const { shape, slotKey } = activeInlineMapEdit;
+        const chavesNivel = obterChavesMesmoNivel(shape, slotKey);
+        if (chavesNivel.length <= 1) return;
+
+        registrarHistoricoUndo();
+        const st = obterEstiloAtualSlotAtivo();
+        shape.slotStyles = shape.slotStyles || {};
+        chavesNivel.forEach(k => {
+          const prev = shape.slotStyles[k] || {};
+          shape.slotStyles[k] = {
+            ...prev,
+            bgColor: st.bgColor || '',
+            color: st.color,
+            fontFamily: st.fontFamily,
+            bold: st.bold,
+            italic: st.italic,
+            fontSize: st.fontSize
+          };
+        });
+
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        revelarBarraMapa(true);
+      });
+
+      // 📂 Recolher / Expandir subnós direto da barra do nó
+      document.getElementById('imap-toggle-collapse')?.addEventListener('click', () => {
+        if (!activeInlineMapEdit?.slot?.nodeRef) return;
+        registrarHistoricoUndo();
+        activeInlineMapEdit.slot.nodeRef.collapsed = !activeInlineMapEdit.slot.nodeRef.collapsed;
+        sincronizarEstiloVisualEditorMapa();
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        revelarBarraMapa(true);
+      });
+
+      // 😀 Seletor de ícones e emojis no nó (aparece ao vivo na hora + aceita qualquer emoji!)
+      const imapEmojiPop = document.getElementById('imap-emoji-popover');
+      const imapEmojiCustomInput = document.getElementById('imap-emoji-custom-input');
+
+      function alternarPopoverEmojiMapa(anchorEl) {
+        if (!imapEmojiPop || !activeInlineMapEdit) return;
+        const abrir = imapEmojiPop.style.display !== 'flex';
+        imapEmojiPop.style.display = abrir ? 'flex' : 'none';
+        if (abrir && anchorEl) {
+          cancelarAutoOcultarBarraMapa();
+          const r = anchorEl.getBoundingClientRect();
+          imapEmojiPop.style.left = Math.max(10, Math.min(window.innerWidth - 296, r.left)) + 'px';
+          imapEmojiPop.style.top = Math.max(10, Math.min(window.innerHeight - 280, r.bottom + 8)) + 'px';
+          if (imapEmojiCustomInput) imapEmojiCustomInput.value = '';
+        } else {
+          agendarAutoOcultarBarraMapa();
+        }
+      }
+
+      document.getElementById('imap-icon-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        alternarPopoverEmojiMapa(e.currentTarget);
+      });
+      document.getElementById('imap-live-emoji')?.addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('imap-live-emoji')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        alternarPopoverEmojiMapa(e.currentTarget);
+      });
+      imapEmojiPop?.addEventListener('click', (e) => e.stopPropagation());
+      imapEmojiPop?.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        cancelarAutoOcultarBarraMapa();
+      });
+
+      function definirIconeSlotAtivo(emojiVal) {
+        if (!activeInlineMapEdit) return;
+        const { shape, slotKey } = activeInlineMapEdit;
+        const limpo = String(emojiVal || '').trim();
+        registrarHistoricoUndo();
+        shape.nodeIcons = shape.nodeIcons || {};
+        if (limpo) shape.nodeIcons[slotKey] = limpo;
+        else delete shape.nodeIcons[slotKey];
+
+        const mCard = String(slotKey).match(/^card_t_(\d+)$/);
+        if (mCard && shape.infoData?.cardsList?.[Number(mCard[1])]) {
+          shape.infoData.cardsList[Number(mCard[1])].icon = limpo;
+        }
+        const mSt = String(slotKey).match(/^st_place_(\d+)$/);
+        if (mSt && shape.infoData?.stages?.[Number(mSt[1])]) {
+          shape.infoData.stages[Number(mSt[1])].icon = limpo;
+        }
+
+        if (imapEmojiPop) imapEmojiPop.style.display = 'none';
+        sincronizarEstiloVisualEditorMapa();
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        revelarBarraMapa(true);
         inlineMapInput?.focus();
       }
       document.querySelectorAll('.imap-emoji-opt').forEach(btn => {
@@ -9169,6 +9761,22 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       });
       document.getElementById('imap-emoji-clear')?.addEventListener('mousedown', (e) => e.preventDefault());
       document.getElementById('imap-emoji-clear')?.addEventListener('click', () => definirIconeSlotAtivo(''));
+      document.getElementById('imap-emoji-custom-apply')?.addEventListener('click', () => {
+        if (imapEmojiCustomInput && imapEmojiCustomInput.value.trim()) {
+          definirIconeSlotAtivo(imapEmojiCustomInput.value.trim());
+        }
+      });
+      imapEmojiCustomInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (imapEmojiCustomInput.value.trim()) definirIconeSlotAtivo(imapEmojiCustomInput.value.trim());
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (imapEmojiPop) imapEmojiPop.style.display = 'none';
+          inlineMapInput?.focus();
+        }
+      });
 
       // 🔀 Tipo de bloco no Fluxograma (Início/Fim, Processo, Decisão)
       document.querySelectorAll('[data-imap-flow-kind]').forEach(btn => {
@@ -9183,6 +9791,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           guardarEstadoNaTelaAtual();
           desenharQuadro();
           agendarSalvamentoNuvem(30);
+          revelarBarraMapa(true);
         };
       });
 
@@ -9195,9 +9804,20 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         brotarNoMapaMental(shp, payload);
       });
 
-      // 🌱 BROTAR NOVO NÓ / SUBNÓ RECURSIVO (ATÉ 6 NÍVEIS) EM QUALQUER UM DOS 15 FORMATOS
+      // 🌱 BROTAR NOVO NÓ / SUBNÓ RECURSIVO + RECOLHER/EXPANDIR NO CLIQUE DO SELO "+N"
       function brotarNoMapaMental(shape, payload) {
         if (!shape || !payload) return;
+
+        if (payload.kind === 'toggle_collapse' && payload.nodeRef) {
+          if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+          registrarHistoricoUndo();
+          payload.nodeRef.collapsed = !payload.nodeRef.collapsed;
+          guardarEstadoNaTelaAtual();
+          desenharQuadro();
+          agendarSalvamentoNuvem(30);
+          return;
+        }
+
         if (activeInlineMapEdit) fecharEditorInlineMapa(true);
         registrarHistoricoUndo();
 
@@ -9221,6 +9841,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (path.length < MM_MAX_PROFUNDIDADE) {
             const pai = obterNoPorCaminho(d.radialNodes, path);
             if (pai) {
+              pai.collapsed = false;
               pai.children = Array.isArray(pai.children) ? pai.children : [];
               const cIdx = pai.children.length;
               pai.children.push({ id: 'rnc_' + Date.now(), text: `Subtópico ${cIdx + 1}`, children: [] });
@@ -9250,6 +9871,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (path.length < MM_MAX_PROFUNDIDADE) {
             const alvo = obterNoPorCaminho(lista, path);
             if (alvo) {
+              alvo.collapsed = false;
               alvo.children = Array.isArray(alvo.children) ? alvo.children : [];
               const cIdx = alvo.children.length;
               alvo.children.push({ id: 'ch_' + Date.now(), text: `Subtópico ${cIdx + 1}`, children: [] });
@@ -9272,6 +9894,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (path.length < MM_MAX_PROFUNDIDADE) {
             const alvo = obterNoPorCaminho(d.branches, path);
             if (alvo) {
+              alvo.collapsed = false;
               alvo.children = Array.isArray(alvo.children) ? alvo.children : [];
               const cIdx = alvo.children.length;
               alvo.children.push({ id: 'hc_' + Date.now(), text: `Item ${cIdx + 1}`, children: [] });
@@ -9319,6 +9942,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           garantirEstruturaOrbital(shape);
           const orb = d.orbits[payload.orbIdx];
           if (orb) {
+            orb.collapsed = false;
             orb.satellites = Array.isArray(orb.satellites) ? orb.satellites : [];
             const sIdx = orb.satellites.length;
             orb.satellites.push({ id: 'sat_' + Date.now(), text: `Item ${sIdx + 1}` });
@@ -9662,7 +10286,24 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         };
       }
       inlineMapInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab' && activeInlineMapEdit) {
+        if (!activeInlineMapEdit) return;
+        if (((e.ctrlKey || e.metaKey) && e.key === 'Enter') || (e.altKey && e.key === 'ArrowRight')) {
+          if (activeInlineMapEdit.slot?.addChildPayload) {
+            e.preventDefault();
+            const shapeRef = activeInlineMapEdit.shape;
+            const payload = activeInlineMapEdit.slot.addChildPayload;
+            fecharEditorInlineMapa(true);
+            brotarNoMapaMental(shapeRef, payload);
+          }
+        } else if (e.altKey && e.key === 'ArrowDown') {
+          const payloadIrmao = obterPayloadIrmaoPorChave(activeInlineMapEdit.shape, activeInlineMapEdit.slotKey, activeInlineMapEdit.slot);
+          if (payloadIrmao) {
+            e.preventDefault();
+            const shapeRef = activeInlineMapEdit.shape;
+            fecharEditorInlineMapa(true);
+            brotarNoMapaMental(shapeRef, payloadIrmao);
+          }
+        } else if (e.key === 'Tab') {
           e.preventDefault();
           const shapeRef = activeInlineMapEdit.shape;
           const keyAtual = activeInlineMapEdit.slotKey;
