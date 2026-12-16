@@ -980,6 +980,28 @@
       background: #2563eb; color: #ffffff; font-size: 11px; font-weight: 800; cursor: pointer;
     }
     #imap-emoji-custom-apply:hover { background: #1d4ed8; }
+
+    /* 🛡️ BARRAS DE FERRAMENTAS 100% CONTIDAS NA TELA (ZERO ESCAPE PELOS CANTOS) */
+    #text-floating-toolbar {
+      position: fixed !important;
+      bottom: auto !important;
+      flex-wrap: wrap !important;
+      row-gap: 4px;
+      max-width: min(860px, calc(100vw - 16px)) !important;
+      max-height: calc(100dvh - 80px);
+      overflow-y: auto;
+      z-index: 78;
+    }
+    #inline-map-actions,
+    #shape-floating-bar,
+    #obj-floating-bar {
+      flex-wrap: wrap !important;
+      row-gap: 4px;
+      max-width: min(860px, calc(100vw - 16px)) !important;
+      overflow-x: visible !important;
+      max-height: calc(100dvh - 80px);
+      overflow-y: auto;
+    }
   </style>
 </head>
 <body>
@@ -1896,9 +1918,19 @@
         document.getElementById('shape-floating-bar')?.classList.remove('bar-auto-hidden');
       }
 
+      function estaEmEdicaoAtivaNaLousa() {
+        const txtAberto = typeof textEditorBox !== 'undefined' && textEditorBox && textEditorBox.style.display === 'flex';
+        const mapAberto = typeof activeInlineMapEdit !== 'undefined' && Boolean(activeInlineMapEdit);
+        const shpAberto = typeof activeShapeTextEdit !== 'undefined' && Boolean(activeShapeTextEdit);
+        const curtAberto = typeof activeCurtainLabelEdit !== 'undefined' && Boolean(activeCurtainLabelEdit);
+        const conectando = typeof mmConnectState !== 'undefined' && Boolean(mmConnectState && mmConnectState.shape);
+        return txtAberto || mapAberto || shpAberto || curtAberto || conectando;
+      }
+
       function agendarAutoOcultarBarras(delayMs = AUTO_HIDE_BAR_DELAY_MS) {
         cancelarAutoOcultarBarras();
-        if (activeShapeTextEdit || isHoveringFloatingBar) return;
+        // 🛡️ Enquanto houver qualquer edição ativa (mesmo parado pensando), nunca esconde a barra!
+        if (estaEmEdicaoAtivaNaLousa() || isHoveringFloatingBar) return;
         const barObj = document.getElementById('obj-floating-bar');
         const barShp = document.getElementById('shape-floating-bar');
         const barObjVis = barObj && barObj.style.display === 'flex';
@@ -1909,7 +1941,7 @@
           const elAtivo = document.activeElement;
           const campoAtivoNaBarra = elAtivo && ['INPUT', 'SELECT', 'TEXTAREA'].includes(elAtivo.tagName) &&
             ((barObj && barObj.contains(elAtivo)) || (barShp && barShp.contains(elAtivo)));
-          if (activeShapeTextEdit || isHoveringFloatingBar || campoAtivoNaBarra) {
+          if (estaEmEdicaoAtivaNaLousa() || isHoveringFloatingBar || campoAtivoNaBarra) {
             if (campoAtivoNaBarra) agendarAutoOcultarBarras(2000);
             return;
           }
@@ -1917,6 +1949,70 @@
           if (barShp && barShp.style.display === 'flex') barShp.classList.add('bar-auto-hidden');
           floatingBarAutoHideTimer = null;
         }, delayMs);
+      }
+
+      // 🧭 POSICIONADOR INTELIGENTE UNIFICADO: Garante que nenhuma barra escape da tela nem tampe a edição
+      function posicionarBarraNaTelaSegura(barEl, alvoRect, evitarRect = null, posManual = null, opcoes = {}) {
+        if (!barEl) return;
+        const margem = opcoes.margem ?? 8;
+        const gap = opcoes.gap ?? 10;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const dockRect = (quickDockEl && quickDockEl.offsetParent !== null) ? quickDockEl.getBoundingClientRect() : null;
+        const topSafe = Math.max(margem, dockRect ? Math.ceil(dockRect.bottom + 6) : margem);
+        const bottomSafe = Math.max(topSafe + 42, vh - margem);
+
+        const maxWPermitido = Math.max(220, Math.min(860, vw - margem * 2));
+        barEl.style.maxWidth = maxWPermitido + 'px';
+
+        const bRect = barEl.getBoundingClientRect();
+        const bw = Math.min(maxWPermitido, Math.ceil(bRect.width || 360));
+        const bh = Math.ceil(bRect.height || 40);
+
+        const clampX = (v) => Math.max(margem, Math.min(Math.max(margem, vw - bw - margem), v));
+        const clampY = (v) => Math.max(topSafe, Math.min(Math.max(topSafe, bottomSafe - bh), v));
+
+        if (posManual && Number.isFinite(posManual.x) && Number.isFinite(posManual.y)) {
+          barEl.style.left = Math.round(clampX(posManual.x)) + 'px';
+          barEl.style.top = Math.round(clampY(posManual.y)) + 'px';
+          return;
+        }
+
+        const alvo = alvoRect || { left: vw / 2 - 60, top: vh / 2 - 20, right: vw / 2 + 60, bottom: vh / 2 + 20 };
+        const evitar = evitarRect || alvo;
+        const cxAlvo = (alvo.left + alvo.right) / 2;
+        const cyAlvo = (alvo.top + alvo.bottom) / 2;
+        const cxTela = vw / 2;
+
+        const candidatos = [
+          { x: cxAlvo - bw / 2, y: alvo.top - bh - gap, prio: 0 },   // Acima do item
+          { x: cxAlvo - bw / 2, y: alvo.bottom + gap, prio: 1 },     // Abaixo do item
+          { x: alvo.right + gap, y: cyAlvo - bh / 2, prio: 2 },      // À direita
+          { x: alvo.left - bw - gap, y: cyAlvo - bh / 2, prio: 3 },  // À esquerda
+          { x: cxTela - bw / 2, y: topSafe + 2, prio: 4 },           // Topo livre abaixo do dock
+          { x: cxTela - bw / 2, y: bottomSafe - bh - 2, prio: 5 }    // Rodapé livre
+        ];
+
+        let melhor = { x: clampX(cxTela - bw / 2), y: topSafe + 2 };
+        let melhorNota = Infinity;
+
+        candidatos.forEach(cand => {
+          const cabeNatural = cand.x >= margem - 2 && (cand.x + bw) <= (vw - margem + 2) && cand.y >= topSafe - 2 && (cand.y + bh) <= (bottomSafe + 2);
+          const x = clampX(cand.x);
+          const y = clampY(cand.y);
+          const r = { left: x, top: y, right: x + bw, bottom: y + bh };
+          const ovAlvo = calcularSobreposicaoRects(r, alvo);
+          const ovEvitar = evitar !== alvo ? calcularSobreposicaoRects(r, evitar) : 0;
+          const dist = Math.hypot((x + bw / 2) - cxAlvo, (y + bh / 2) - cyAlvo);
+          const nota = (cabeNatural ? 0 : 12000) + ovAlvo * 1200 + ovEvitar * 18 + dist * 0.25 + cand.prio * 14;
+          if (nota < melhorNota) {
+            melhorNota = nota;
+            melhor = { x, y };
+          }
+        });
+
+        barEl.style.left = Math.round(melhor.x) + 'px';
+        barEl.style.top = Math.round(melhor.y) + 'px';
       }
 
       // 📑 SISTEMA DE MULTI-TELAS NUMERADAS
@@ -7794,24 +7890,7 @@
           esconderBarraFlutuanteForma();
           return;
         }
-        const barRect = shapeFloatingBar.getBoundingClientRect();
-        const bw = barRect.width || 540;
-        const bh = barRect.height || 38;
-
-        if (shapeBarPosManual) {
-          shapeFloatingBar.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - bw - 8, shapeBarPosManual.x))) + 'px';
-          shapeFloatingBar.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - bh - 8, shapeBarPosManual.y))) + 'px';
-          return;
-        }
-
         const box = obterCaixaElemento(alvo);
-        const canvasRect = canvas.getBoundingClientRect();
-        const dockRect = quickDockEl && quickDockEl.offsetParent !== null ? quickDockEl.getBoundingClientRect() : null;
-        const leftSafe = Math.max(8, canvasRect.left + 8);
-        const rightSafe = Math.min(window.innerWidth - 8, canvasRect.right - 8);
-        const topSafe = dockRect ? (dockRect.bottom + 8) : Math.max(8, canvasRect.top + 8);
-        const bottomSafe = Math.min(window.innerHeight - 8, canvasRect.bottom - 8);
-
         const p1 = quadroParaTela(box.x, box.y);
         const p2 = quadroParaTela(box.x + box.w, box.y + box.h);
         const shpRect = {
@@ -7820,36 +7899,13 @@
           right: Math.max(p1.x, p2.x) + 10,
           bottom: Math.max(p1.y, p2.y) + 14
         };
-        const clampX = (v) => Math.max(leftSafe, Math.min(rightSafe - bw, v));
-        const clampY = (v) => Math.max(topSafe, Math.min(bottomSafe - bh, v));
-        const cxShp = (shpRect.left + shpRect.right) / 2;
-        const cyShp = (shpRect.top + shpRect.bottom) / 2;
-        const cxCanvas = (leftSafe + rightSafe) / 2;
-
-        const candidatos = [
-          { x: clampX(cxShp - bw / 2), y: shpRect.top - bh - 10, prio: 0 },
-          { x: clampX(cxShp - bw / 2), y: shpRect.bottom + 10, prio: 1 },
-          { x: shpRect.right + 14, y: clampY(cyShp - bh / 2), prio: 2 },
-          { x: shpRect.left - bw - 14, y: clampY(cyShp - bh / 2), prio: 3 },
-          { x: clampX(cxCanvas - bw / 2), y: bottomSafe - bh - 6, prio: 4 },
-          { x: clampX(cxCanvas - bw / 2), y: topSafe + 4, prio: 5 }
-        ];
-
-        let melhor = null, melhorNota = Infinity;
-        candidatos.forEach(cand => {
-          const cabe = cand.x >= leftSafe - 2 && (cand.x + bw) <= rightSafe + 2 && cand.y >= topSafe - 2 && (cand.y + bh) <= bottomSafe + 2;
-          const x = clampX(cand.x), y = clampY(cand.y);
-          const r = { left: x, top: y, right: x + bw, bottom: y + bh };
-          const ov = calcularSobreposicaoRects(r, shpRect);
-          const dist = Math.hypot((x + bw / 2) - cxShp, (y + bh / 2) - cyShp);
-          const nota = (cabe ? 0 : 50000) + ov * 40 + dist * 0.25 + cand.prio * 16;
-          if (nota < melhorNota) { melhorNota = nota; melhor = { x, y }; }
-        });
-
-        if (melhor) {
-          shapeFloatingBar.style.left = Math.round(melhor.x) + 'px';
-          shapeFloatingBar.style.top = Math.round(melhor.y) + 'px';
-        }
+        const focoRect = (activeShapeTextEdit && shapeInlineEditor && shapeInlineEditor.style.display === 'block')
+          ? (() => {
+              const r = shapeInlineEditor.getBoundingClientRect();
+              return { left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 8 };
+            })()
+          : shpRect;
+        posicionarBarraNaTelaSegura(shapeFloatingBar, focoRect, shpRect, shapeBarPosManual, { gap: 10 });
       }
 
       // 🧠 AUTO-CRESCIMENTO INTELIGENTE: Expande a figura H ou V conforme o texto, sempre deixando tudo visível!
@@ -8444,22 +8500,17 @@
 
       function alinharToolbarFlutuanteTexto() {
         if (!textFloatingToolbar || textEditorBox.style.display !== 'flex') return;
-        const boxRect = textEditorBox.getBoundingClientRect();
-        const tbRect = textFloatingToolbar.getBoundingClientRect();
-
-        // Se estiver muito perto do topo da tela, mostra a barrinha logo abaixo do texto
-        textEditorBox.classList.toggle('toolbar-below', boxRect.top < 110);
-
-        // Mantém a barrinha sempre dentro da largura visível da tela
-        let offsetLeft = 0;
-        if (boxRect.left + tbRect.width > window.innerWidth - 10) {
-          offsetLeft = (window.innerWidth - 10) - (boxRect.left + tbRect.width);
-        }
-        if (boxRect.left + offsetLeft < 10) {
-          offsetLeft = 10 - boxRect.left;
-        }
-        textFloatingToolbar.style.left = Math.round(offsetLeft) + 'px';
+        const r = textEditorInput.getBoundingClientRect();
+        const alvoRect = { left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 10 };
+        posicionarBarraNaTelaSegura(textFloatingToolbar, alvoRect, alvoRect, null, { gap: 10 });
       }
+
+      textEditorInput?.addEventListener('input', () => {
+        if (textEditorBox.style.display === 'flex') requestAnimationFrame(alinharToolbarFlutuanteTexto);
+      });
+      window.addEventListener('resize', () => {
+        if (textEditorBox && textEditorBox.style.display === 'flex') alinharToolbarFlutuanteTexto();
+      });
 
       function abrirEditorTextoNoPonto(worldPt, clientX, clientY, shapeExistente = null) {
         hoveredShape = null;
@@ -9170,25 +9221,13 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (reagendar) agendarAutoOcultarBarraMapa();
       }
 
-      function agendarAutoOcultarBarraMapa(delayMs = AUTO_HIDE_BAR_DELAY_MS) {
+      function agendarAutoOcultarBarraMapa() {
         cancelarAutoOcultarBarraMapa();
-        if (!activeInlineMapEdit || isHoveringMapBar) return;
+        // 🛡️ Enquanto um nó do mapa/tabela estiver em edição, mantém a barra sempre visível na tela (sem interromper a edição)
         const bar = document.getElementById('inline-map-actions');
-        const emPop = document.getElementById('imap-emoji-popover');
-        if (!bar || (emPop && emPop.style.display === 'flex')) return;
-
-        mapBarAutoHideTimer = setTimeout(() => {
-          const emPopNow = document.getElementById('imap-emoji-popover');
-          const elAtivo = document.activeElement;
-          const campoNaBarra = elAtivo && ['INPUT', 'SELECT'].includes(elAtivo.tagName) &&
-            ((bar && bar.contains(elAtivo)) || (emPopNow && emPopNow.contains(elAtivo)));
-          if (!activeInlineMapEdit || isHoveringMapBar || (emPopNow && emPopNow.style.display === 'flex') || campoNaBarra) {
-            if (campoNaBarra) agendarAutoOcultarBarraMapa(2000);
-            return;
-          }
-          bar.classList.add('bar-auto-hidden');
-          mapBarAutoHideTimer = null;
-        }, delayMs);
+        if (bar && activeInlineMapEdit) {
+          bar.classList.remove('bar-auto-hidden');
+        }
       }
 
       // 🌳 Helpers de Descendentes (Pintar Ramo), Mesmo Nível (Igualar Estilo) e Nó Irmão (Alt+↓)
@@ -9459,84 +9498,24 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       function posicionarBarraMapaInteligente() {
         const bar = document.getElementById('inline-map-actions');
         if (!bar || !activeInlineMapEdit || inlineMapEditor.style.display !== 'block') return;
-        if (imapBarPosManual) {
-          const bRect = bar.getBoundingClientRect();
-          const lx = Math.max(8, Math.min(window.innerWidth - bRect.width - 8, imapBarPosManual.x));
-          const ty = Math.max(8, Math.min(window.innerHeight - bRect.height - 8, imapBarPosManual.y));
-          bar.style.left = Math.round(lx) + 'px';
-          bar.style.top = Math.round(ty) + 'px';
-          return;
-        }
-
         const { shape } = activeInlineMapEdit;
         const box = obterCaixaElemento(shape);
         const slotRect = inlineMapEditor.getBoundingClientRect();
-        const canvasRect = canvas.getBoundingClientRect();
-        const dockRect = quickDockEl && quickDockEl.offsetParent !== null ? quickDockEl.getBoundingClientRect() : null;
-        const barRect = bar.getBoundingClientRect();
-        const bw = barRect.width || 460;
-        const bh = barRect.height || 38;
-
-        const leftSafe = Math.max(8, canvasRect.left + 8);
-        const rightSafe = Math.min(window.innerWidth - 8, canvasRect.right - 8);
-        const topSafe = dockRect ? (dockRect.bottom + 8) : Math.max(8, canvasRect.top + 8);
-        const bottomSafe = Math.min(window.innerHeight - 8, canvasRect.bottom - 8);
-
         const p1 = box ? quadroParaTela(box.x, box.y) : { x: slotRect.left, y: slotRect.top };
         const p2 = box ? quadroParaTela(box.x + box.w, box.y + box.h) : { x: slotRect.right, y: slotRect.bottom };
         const mapRect = {
           left: Math.min(p1.x, p2.x) - 10,
-          top: Math.min(p1.y, p2.y) - 38,
+          top: Math.min(p1.y, p2.y) - 16,
           right: Math.max(p1.x, p2.x) + 10,
           bottom: Math.max(p1.y, p2.y) + 12
         };
         const slotPad = {
-          left: slotRect.left - 14,
-          top: slotRect.top - 14,
-          right: slotRect.right + 14,
-          bottom: slotRect.bottom + 14
+          left: slotRect.left - 12,
+          top: slotRect.top - 12,
+          right: slotRect.right + 12,
+          bottom: slotRect.bottom + 12
         };
-
-        const clampX = (v) => Math.max(leftSafe, Math.min(rightSafe - bw, v));
-        const clampY = (v) => Math.max(topSafe, Math.min(bottomSafe - bh, v));
-        const cxMapa = (mapRect.left + mapRect.right) / 2;
-        const cxCanvas = (leftSafe + rightSafe) / 2;
-        const cySlot = (slotRect.top + slotRect.bottom) / 2;
-        const cxSlot = (slotRect.left + slotRect.right) / 2;
-
-        const candidatos = [
-          { x: clampX(cxMapa - bw / 2), y: mapRect.top - bh - 10, prio: 0 },
-          { x: clampX(cxMapa - bw / 2), y: mapRect.bottom + 10, prio: 1 },
-          { x: mapRect.right + 14, y: clampY(cySlot - bh / 2), prio: 2 },
-          { x: mapRect.left - bw - 14, y: clampY(cySlot - bh / 2), prio: 3 },
-          { x: clampX(cxCanvas - bw / 2), y: bottomSafe - bh - 6, prio: 4 },
-          { x: clampX(cxCanvas - bw / 2), y: topSafe + 4, prio: 5 }
-        ];
-
-        let melhor = null;
-        let melhorNota = Infinity;
-
-        candidatos.forEach(cand => {
-          const cabe = cand.x >= leftSafe - 2 && (cand.x + bw) <= rightSafe + 2 && cand.y >= topSafe - 2 && (cand.y + bh) <= bottomSafe + 2;
-          const x = clampX(cand.x);
-          const y = clampY(cand.y);
-          const r = { left: x, top: y, right: x + bw, bottom: y + bh };
-
-          const ovSlot = calcularSobreposicaoRects(r, slotPad);
-          const ovMap = calcularSobreposicaoRects(r, mapRect);
-          const dist = Math.hypot((x + bw / 2) - cxSlot, (y + bh / 2) - cySlot);
-
-          const nota = (cabe ? 0 : 50000) + ovSlot * 1000 + ovMap * 15 + dist * 0.25 + cand.prio * 18;
-          if (nota < melhorNota) {
-            melhorNota = nota;
-            melhor = { x, y };
-          }
-        });
-
-        if (melhor) {
-          bar.style.left = Math.round(melhor.x) + 'px';
-          bar.style.top = Math.round(melhor.y) + 'px';
-        }
+        posicionarBarraNaTelaSegura(bar, slotPad, mapRect, imapBarPosManual, { gap: 10 });
       }
 
       // Arraste manual + pausa do auto-ocultar na barra de formatação do Mapa Mental
@@ -9931,8 +9910,16 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (abrir && anchorEl) {
           cancelarAutoOcultarBarraMapa();
           const r = anchorEl.getBoundingClientRect();
-          imapEmojiPop.style.left = Math.max(10, Math.min(window.innerWidth - 296, r.left)) + 'px';
-          imapEmojiPop.style.top = Math.max(10, Math.min(window.innerHeight - 280, r.bottom + 8)) + 'px';
+          const popRect = imapEmojiPop.getBoundingClientRect();
+          const pw = popRect.width || 286;
+          const ph = popRect.height || 265;
+          const leftOk = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left));
+          const cabeAbaixo = (r.bottom + 8 + ph) <= (window.innerHeight - 8);
+          const topOk = cabeAbaixo
+            ? (r.bottom + 8)
+            : Math.max(8, Math.min(window.innerHeight - ph - 8, r.top - ph - 8));
+          imapEmojiPop.style.left = Math.round(leftOk) + 'px';
+          imapEmojiPop.style.top = Math.round(topOk) + 'px';
           if (imapEmojiCustomInput) imapEmojiCustomInput.value = '';
         } else {
           agendarAutoOcultarBarraMapa();
@@ -10842,55 +10829,15 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const box = lista.length > 1 ? obterCaixaGrupo(lista) : obterCaixaQualquerObjeto(lista[0]);
         if (!box) { esconderBarraFlutuanteObjeto(); return; }
 
-        const barRect = objFloatingBar.getBoundingClientRect();
-        const bw = barRect.width || 240;
-        const bh = barRect.height || 38;
-
-        if (objBarPosManual) {
-          objFloatingBar.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - bw - 8, objBarPosManual.x))) + 'px';
-          objFloatingBar.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - bh - 8, objBarPosManual.y))) + 'px';
-          return;
-        }
-
-        const canvasRect = canvas.getBoundingClientRect();
-        const dockRect = quickDockEl && quickDockEl.offsetParent !== null ? quickDockEl.getBoundingClientRect() : null;
-        const leftSafe = Math.max(8, canvasRect.left + 8);
-        const rightSafe = Math.min(window.innerWidth - 8, canvasRect.right - 8);
-        const topSafe = dockRect ? (dockRect.bottom + 8) : Math.max(8, canvasRect.top + 8);
-        const bottomSafe = Math.min(window.innerHeight - 8, canvasRect.bottom - 8);
-
         const p1 = quadroParaTela(box.x, box.y);
         const p2 = quadroParaTela(box.x + box.w, box.y + box.h);
         const objRect = {
-          left: Math.min(p1.x, p2.x) - 8, top: Math.min(p1.y, p2.y) - 8,
-          right: Math.max(p1.x, p2.x) + 8, bottom: Math.max(p1.y, p2.y) + 10
+          left: Math.min(p1.x, p2.x) - 8,
+          top: Math.min(p1.y, p2.y) - 8,
+          right: Math.max(p1.x, p2.x) + 8,
+          bottom: Math.max(p1.y, p2.y) + 10
         };
-        const clampX = (v) => Math.max(leftSafe, Math.min(rightSafe - bw, v));
-        const clampY = (v) => Math.max(topSafe, Math.min(bottomSafe - bh, v));
-        const cxObj = (objRect.left + objRect.right) / 2;
-        const cyObj = (objRect.top + objRect.bottom) / 2;
-
-        const candidatos = [
-          { x: clampX(cxObj - bw / 2), y: objRect.top - bh - 10, prio: 0 },
-          { x: clampX(cxObj - bw / 2), y: objRect.bottom + 10, prio: 1 },
-          { x: objRect.right + 12, y: clampY(cyObj - bh / 2), prio: 2 },
-          { x: objRect.left - bw - 12, y: clampY(cyObj - bh / 2), prio: 3 },
-          { x: clampX((leftSafe + rightSafe) / 2 - bw / 2), y: topSafe + 4, prio: 4 }
-        ];
-
-        let melhor = null, melhorNota = Infinity;
-        candidatos.forEach(cand => {
-          const cabe = cand.x >= leftSafe - 2 && (cand.x + bw) <= rightSafe + 2 && cand.y >= topSafe - 2 && (cand.y + bh) <= bottomSafe + 2;
-          const x = clampX(cand.x), y = clampY(cand.y);
-          const ov = calcularSobreposicaoRects({ left: x, top: y, right: x + bw, bottom: y + bh }, objRect);
-          const nota = (cabe ? 0 : 50000) + ov * 40 + cand.prio * 16;
-          if (nota < melhorNota) { melhorNota = nota; melhor = { x, y }; }
-        });
-
-        if (melhor) {
-          objFloatingBar.style.left = Math.round(melhor.x) + 'px';
-          objFloatingBar.style.top = Math.round(melhor.y) + 'px';
-        }
+        posicionarBarraNaTelaSegura(objFloatingBar, objRect, objRect, objBarPosManual, { gap: 10 });
       }
 
       function atualizarBarraFlutuanteObjeto() {
