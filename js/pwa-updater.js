@@ -25,8 +25,98 @@ if (VERSAO_DESTE_BUNDLE) {
     }
 }
 
+let lousaSalvandoAntesReload = false;
+
 function estaNaCidade3D() {
     return Boolean(window.Workspace?.EnglishSpaces3D?.active);
+}
+
+function obterContextoLousaAberta() {
+    try {
+        const modalProf = document.getElementById('ws-modal-lousa-prof');
+        if (modalProf && modalProf.style.display !== 'none') {
+            return {
+                tipo: 'prof',
+                modal: modalProf,
+                iframe: document.getElementById('iframeLousaProf'),
+                fullscreen: modalProf.classList.contains('ws-lousa-modal-fs')
+            };
+        }
+        const modalAluno = document.getElementById('ws-modal-lousa-aluno-fullscreen');
+        if (modalAluno && modalAluno.style.display !== 'none') {
+            return {
+                tipo: 'aluno',
+                modal: modalAluno,
+                iframe: document.getElementById('iframeLousaAluno'),
+                fullscreen: modalAluno.classList.contains('ws-lousa-modal-fs')
+            };
+        }
+    } catch (e) {}
+    return null;
+}
+
+function estaNaLousaAberta() {
+    return Boolean(obterContextoLousaAberta());
+}
+
+function salvarEstadoLousaSincrono() {
+    const ctxLousa = obterContextoLousaAberta();
+    if (!ctxLousa) return;
+    try {
+        const aval = window.Workspace?.Avaliacoes;
+        const payload = ctxLousa.tipo === 'prof'
+            ? {
+                aberta: true,
+                tipo: 'prof',
+                turmaId: aval?._lousaProfState?.turmaId || document.getElementById('ws-prof-turma-lousa-modal')?.value || 'nenhuma',
+                ativa: Boolean(aval?._lousaProfState?.ativa),
+                recursos: Boolean(aval?._lousaProfState?.ativa && aval?._lousaProfState?.recursos),
+                ativadaEm: aval?._lousaProfState?.ativadaEm || null,
+                fullscreen: ctxLousa.fullscreen
+            }
+            : {
+                aberta: true,
+                tipo: 'aluno',
+                fullscreen: ctxLousa.fullscreen
+            };
+
+        if (typeof aval?.salvarEstadoLousaAberta === 'function') {
+            aval.salvarEstadoLousaAberta(payload);
+        } else {
+            localStorage.setItem('ws_lousa_estado_aberta', JSON.stringify({ ...payload, updatedAt: Date.now() }));
+        }
+    } catch (e) {}
+}
+
+async function salvarLousaAntesDeAtualizarAsync() {
+    const ctxLousa = obterContextoLousaAberta();
+    if (!ctxLousa) return;
+    salvarEstadoLousaSincrono();
+
+    const winIframe = ctxLousa.iframe?.contentWindow;
+    if (!winIframe) return;
+
+    lousaSalvandoAntesReload = true;
+    try {
+        await new Promise((resolve) => {
+            let concluido = false;
+            const finalizar = () => {
+                if (concluido) return;
+                concluido = true;
+                clearTimeout(timer);
+                window.removeEventListener('message', aoSalvar);
+                resolve();
+            };
+            const aoSalvar = (ev) => {
+                if (ev.data && ev.data.type === 'LOUSA_SAVE_DONE') finalizar();
+            };
+            const timer = setTimeout(finalizar, 1500);
+            window.addEventListener('message', aoSalvar);
+            winIframe.postMessage({ type: 'FORCE_SAVE_DADOS' }, '*');
+        });
+    } catch (e) {} finally {
+        lousaSalvandoAntesReload = false;
+    }
 }
 
 // 🛡️ DETETOR BLINDADO DE AULA AO VIVO OU PROVA (Nunca expulsa professor nem aluno!)
@@ -111,7 +201,7 @@ window.addEventListener('message', (ev) => {
     }
 });
 
-// 💾 Salva rascunhos de texto + posição exata do English Spaces (2D e Cidade 3D) antes do reload
+// 💾 Salva rascunhos de texto + estado da Lousa + posição exata do English Spaces (2D e Cidade 3D) antes do reload
 function salvarRascunhosAntesDeAtualizar() {
     try {
         if (window.Workspace?.Rascunho?.salvarAoSair) {
@@ -127,17 +217,18 @@ function salvarRascunhosAntesDeAtualizar() {
             window.Workspace.EnglishSpaces3D.salvarEstadoSessao3D?.();
             sessionStorage.setItem('es3d_atualizado_agora', '1');
         }
+        salvarEstadoLousaSincrono();
     } catch (e) {}
 }
 
-// 2. Quando um novo Service Worker assume o controlo, só recarrega se NÃO houver live ativa
+// 2. Quando um novo Service Worker assume o controlo, só recarrega se NÃO houver live ativa nem salvamento da Lousa em curso
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (utilizadorEmAtividadeCriticaAoVivo()) {
             atualizacaoAguardandoFimDeAula = true;
             return;
         }
-        if (atualizacaoEmCurso) {
+        if (atualizacaoEmCurso && !lousaSalvandoAntesReload) {
             forcarRecarregamentoLimpo();
         }
     });
@@ -322,6 +413,7 @@ async function executarAtualizacaoProfunda() {
 
     atualizacaoEmCurso = true;
     salvarRascunhosAntesDeAtualizar();
+    await salvarLousaAntesDeAtualizarAsync();
 
     try {
         const versaoAlvo = versaoRemotaDetetada || VERSAO_DESTE_BUNDLE || String(Date.now());
@@ -369,6 +461,7 @@ export function mostrarBannerAtualizacaoAutomatica() {
     if (document.getElementById('global-pwa-update-prompt')) return;
 
     const naCidade = estaNaCidade3D();
+    const naLousa = estaNaLousaAberta();
     const aviso = document.createElement('div');
     aviso.id = 'global-pwa-update-prompt';
     aviso.style.cssText = `
@@ -388,12 +481,14 @@ export function mostrarBannerAtualizacaoAutomatica() {
         font-family: system-ui, -apple-system, sans-serif;
         font-size: 13px;
         font-weight: 700;
-        border: 1px solid ${naCidade ? '#8b5cf6' : '#3b82f6'};
+        border: 1px solid ${naCidade ? '#8b5cf6' : (naLousa ? '#10b981' : '#3b82f6')};
         white-space: nowrap;
     `;
     aviso.innerHTML = naCidade
         ? `<span>✨</span> <span>Atualizando Cidade 3D — mantendo sua posição...</span>`
-        : `<span>🔄</span> <span>Aplicando nova atualização do sistema...</span>`;
+        : (naLousa
+            ? `<span>🖍️</span> <span>Atualizando Lousa — salvando e mantendo sua tela...</span>`
+            : `<span>🔄</span> <span>Aplicando nova atualização do sistema...</span>`);
     document.body.appendChild(aviso);
 }
 
