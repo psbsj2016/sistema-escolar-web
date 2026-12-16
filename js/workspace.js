@@ -649,6 +649,21 @@ Object.assign(Workspace, {
             }
         } catch (e) {}
 
+        // 🖍️ RESTAURO AUTOMÁTICO DA LOUSA NO F5 OU NOVA ATUALIZAÇÃO: Mantém a Lousa aberta na mesma turma!
+        try {
+            if (
+                Workspace.Avaliacoes &&
+                typeof Workspace.Avaliacoes.restaurarLousaSeEstavaAberta === 'function' &&
+                !window.location.hash.startsWith('#video-aula-') &&
+                !window.location.hash.startsWith('#playlist-') &&
+                !window.location.hash.startsWith('#live-')
+            ) {
+                setTimeout(() => {
+                    Workspace.Avaliacoes.restaurarLousaSeEstavaAberta();
+                }, 180);
+            }
+        } catch (e) {}
+
         // 🚀 PASSO 3: CARREGA DADOS EM SEGUNDO PLANO
         if (Workspace.Feed) Workspace.Feed.init(); 
         if (Workspace.Sidebar) Workspace.Sidebar.init(); 
@@ -855,14 +870,18 @@ Object.assign(Workspace, {
         if (tela === 'avaliacoes') tela = Workspace.usuario.tipo === 'Aluno' ? 'avaliacoes_aluno' : 'avaliacoes_prof';
 
         if (tela === 'encontros_prof') {
-            // 🚀 Proteção: Não força o reset da tela se for o F5 (isInitialLoad)
-            if (Workspace.Avaliacoes && Workspace.Avaliacoes.setContextoProf && !isInitialLoad) {
-                Workspace.Avaliacoes.setContextoProf('encontros');
+            if (Workspace.Avaliacoes) {
+                Workspace.Avaliacoes.contextoAtual = 'encontros';
+                if (Workspace.Avaliacoes.setContextoProf && !isInitialLoad) {
+                    Workspace.Avaliacoes.setContextoProf('encontros');
+                }
             }
         } else if (tela === 'avaliacoes_prof') {
-            // 🚀 Proteção: Não força o reset da tela se for o F5 (isInitialLoad)
-            if (Workspace.Avaliacoes && Workspace.Avaliacoes.setContextoProf && !isInitialLoad) {
-                Workspace.Avaliacoes.setContextoProf('avaliacoes');
+            if (Workspace.Avaliacoes) {
+                Workspace.Avaliacoes.contextoAtual = 'avaliacoes';
+                if (Workspace.Avaliacoes.setContextoProf && !isInitialLoad) {
+                    Workspace.Avaliacoes.setContextoProf('avaliacoes');
+                }
             }
         }
 
@@ -1891,7 +1910,8 @@ abrirPlataformaVideos: (videoId = '', playlistSlug = '', liveToken = '') => {
             'ws_english_spaces_estado',
             'ws_english_spaces_3d_estado',
             'ws_playclass_estado',
-            'ws_playclass_estado_interno'
+                                'ws_playclass_estado_interno',
+                                'ws_lousa_estado_aberta'
         ];
         chavesDeNavegacao.forEach(chave => localStorage.removeItem(chave));
 

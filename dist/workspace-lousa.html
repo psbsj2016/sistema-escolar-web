@@ -11280,6 +11280,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           roomIdOriginal = novaTurma;
           roomIdAtivo = roomIdOriginal;
           roomNomeAtivo = '';
+          try {
+            const uRoom = new URL(window.location.href);
+            uRoom.searchParams.set('room', novaTurma);
+            window.history.replaceState(null, '', uRoom.toString());
+          } catch (e) {}
           initialLoadDone = false;
           undoByScreen.clear();
           redoByScreen.clear();
@@ -11375,17 +11380,21 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             return;
           }
 
-          if (versaoBuildLousa !== versaoServidor && !isPointerDown && !isSaving) {
+          if (versaoBuildLousa !== versaoServidor && !isPointerDown && !isSaving && !editorOuModalAberto()) {
             const ultimaTentativa = sessionStorage.getItem(CHAVE_RELOAD_LOUSA);
             if (ultimaTentativa === versaoServidor) return;
             sessionStorage.setItem(CHAVE_RELOAD_LOUSA, versaoServidor);
 
+            confirmarEditoresAbertosAntesDeSalvar();
             await salvarDadosNuvem();
             if ('caches' in window) {
               const chaves = await caches.keys();
               await Promise.all(chaves.map(k => caches.delete(k)));
             }
             const urlAtual = new URL(window.location.href);
+            if (roomIdAtivo && roomIdAtivo !== 'nenhuma') {
+              urlAtual.searchParams.set('room', roomIdAtivo);
+            }
             urlAtual.searchParams.set('_v', versaoServidor);
             urlAtual.searchParams.set('_t', String(Date.now()));
             window.location.replace(urlAtual.toString());

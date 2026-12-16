@@ -85,10 +85,17 @@ Object.assign(Workspace.Avaliacoes, {
     // 🧠 MEMÓRIA FOTOGRÁFICA DO PROFESSOR (Restauração de Tela)
     // ========================================================================
     restaurarTelaProfessor: () => {
+        // 0. Garante que o contexto (Sala de Acessos vs Avaliações) corresponde à tela global atual
+        const telaHash = (window.location.hash || '').replace('#', '').replace(/-/g, '_');
+        const telaGlobal = telaHash || localStorage.getItem('ws_ultima_tela_global') || '';
+        if (telaGlobal === 'encontros_prof') Workspace.Avaliacoes.contextoAtual = 'encontros';
+        else if (telaGlobal === 'avaliacoes_prof') Workspace.Avaliacoes.contextoAtual = 'avaliacoes';
+
         // 1. Pergunta ao navegador: "Onde é que o professor estava?"
         const telaSalva = localStorage.getItem('ws_avaliacoes_prof_subtela');
-        
-        if (!telaSalva || telaSalva === 'menu') {
+        const ehEncontros = Workspace.Avaliacoes.contextoAtual === 'encontros';
+
+        if (!telaSalva || telaSalva === 'menu' || (ehEncontros && !['nova_online', 'gerir'].includes(telaSalva))) {
             if (Workspace.Avaliacoes.voltarMenuProf) Workspace.Avaliacoes.voltarMenuProf(true);
             return;
         }
@@ -111,7 +118,6 @@ Object.assign(Workspace.Avaliacoes, {
                 if (Workspace.Avaliacoes.abrirNovaOnline) Workspace.Avaliacoes.abrirNovaOnline(true);
                 break;
             case 'gerir':
-                // Lê também se o professor estava nas Ativas ou nas Arquivadas
                 const abaGestao = localStorage.getItem('ws_aba_encontros_arquivo') || 'ativas';
                 Workspace.Avaliacoes.abaEncontrosArquivo = abaGestao;
                 if (Workspace.Avaliacoes.abrirGerenciador) Workspace.Avaliacoes.abrirGerenciador(true);
@@ -3576,7 +3582,37 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`
         : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`,
 
-    alternarTelaCheiaLousa: async (tipo, forcarEstado = null) => {
+    salvarEstadoLousaAberta: (dados) => {
+        if (!dados) {
+            localStorage.removeItem('ws_lousa_estado_aberta');
+            return;
+        }
+        try {
+            const atual = JSON.parse(localStorage.getItem('ws_lousa_estado_aberta') || '{}');
+            localStorage.setItem('ws_lousa_estado_aberta', JSON.stringify({ ...atual, ...dados, updatedAt: Date.now() }));
+        } catch (e) {}
+    },
+
+    restaurarLousaSeEstavaAberta: () => {
+        try {
+            const raw = localStorage.getItem('ws_lousa_estado_aberta');
+            if (!raw || !Workspace.usuario) return false;
+            const est = JSON.parse(raw);
+            if (!est || !est.aberta) return false;
+            const ehAluno = Workspace.usuario.tipo === 'Aluno';
+            if (est.tipo === 'prof' && !ehAluno) {
+                Workspace.Avaliacoes.abrirLousaProfessor(est);
+                return true;
+            }
+            if (est.tipo === 'aluno' && ehAluno) {
+                Workspace.Avaliacoes.abrirLousaFullscreen(est);
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    },
+
+    alternarTelaCheiaLousa: async (tipo, forcarEstado = null, apenasVisual = false) => {
         const ehProf = (tipo === 'prof');
         const modal = document.getElementById(ehProf ? 'ws-modal-lousa-prof' : 'ws-modal-lousa-aluno-fullscreen');
         const iframe = document.getElementById(ehProf ? 'iframeLousaProf' : 'iframeLousaAluno');
@@ -3593,16 +3629,22 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             btnFs.title = ativar ? 'Voltar ao tamanho padrão' : 'Ampliar lousa em tela cheia';
         }
 
-        try {
-            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-            if (ativar && !fsEl) {
-                const reqFs = modal.requestFullscreen || modal.webkitRequestFullscreen;
-                if (reqFs) await reqFs.call(modal).catch(() => {});
-            } else if (!ativar && fsEl) {
-                const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
-                if (exitFs) await exitFs.call(document).catch(() => {});
-            }
-        } catch (e) {}
+        if (!apenasVisual && localStorage.getItem('ws_lousa_estado_aberta')) {
+            Workspace.Avaliacoes.salvarEstadoLousaAberta({ fullscreen: ativar });
+        }
+
+        if (!apenasVisual) {
+            try {
+                const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+                if (ativar && !fsEl) {
+                    const reqFs = modal.requestFullscreen || modal.webkitRequestFullscreen;
+                    if (reqFs) await reqFs.call(modal).catch(() => {});
+                } else if (!ativar && fsEl) {
+                    const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+                    if (exitFs) await exitFs.call(document).catch(() => {});
+                }
+            } catch (e) {}
+        }
 
         if (iframe && iframe.contentWindow) {
             try {
@@ -3751,14 +3793,31 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         }
     },
 
-    abrirLousaProfessor: async () => {
+    abrirLousaProfessor: async (estadoRestaurar = null) => {
         Workspace.Avaliacoes.garantirElementoCronometroLousa();
+        const ehRestauro = Boolean(estadoRestaurar && estadoRestaurar.aberta);
+        const turmaInicial = ehRestauro ? String(estadoRestaurar.turmaId || 'nenhuma').trim() : 'nenhuma';
+        const ativaInicial = ehRestauro ? Boolean(estadoRestaurar.ativa) : false;
+        const recursosInicial = (ehRestauro && ativaInicial) ? Boolean(estadoRestaurar.recursos) : false;
+        const ativadaEmInicial = (ehRestauro && ativaInicial) ? (estadoRestaurar.ativadaEm || Date.now()) : null;
+        const emFsInicial = ehRestauro ? Boolean(estadoRestaurar.fullscreen) : false;
+
         Workspace.Avaliacoes._lousaProfState = {
-            turmaId: 'nenhuma',
-            ativa: false,
-            recursos: false,
-            ativadaEm: null
+            turmaId: turmaInicial,
+            ativa: ativaInicial,
+            recursos: recursosInicial,
+            ativadaEm: ativadaEmInicial
         };
+
+        Workspace.Avaliacoes.salvarEstadoLousaAberta({
+            aberta: true,
+            tipo: 'prof',
+            turmaId: turmaInicial,
+            ativa: ativaInicial,
+            recursos: recursosInicial,
+            ativadaEm: ativadaEmInicial,
+            fullscreen: emFsInicial
+        });
 
         const modal = document.getElementById('ws-modal-lousa-prof');
         const iframe = document.getElementById('iframeLousaProf');
@@ -3766,16 +3825,68 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             modal.style.display = 'flex';
             document.body.style.overflow = 'hidden';
         }
+        if (emFsInicial) {
+            Workspace.Avaliacoes.alternarTelaCheiaLousa('prof', true, true);
+        }
         if (iframe) {
             const vBuild = typeof __APP_BUILD_VERSION__ !== 'undefined' ? __APP_BUILD_VERSION__ : Date.now();
             const escId = encodeURIComponent(Workspace.usuario?.escolaId || 'DEFAULT');
-            iframe.setAttribute('src', `/workspace-lousa.html?role=professor&room=nenhuma&escolaId=${escId}&_v=${encodeURIComponent(vBuild)}&_t=${Date.now()}`);
+            iframe.onload = () => {
+                try {
+                    const st = Workspace.Avaliacoes._lousaProfState;
+                    iframe.contentWindow?.postMessage({
+                        type: 'STATUS_LOUSA_PROF',
+                        turmaId: st.turmaId,
+                        ativa: st.ativa,
+                        recursos: st.recursos
+                    }, '*');
+                    if (emFsInicial) {
+                        iframe.contentWindow?.postMessage({ type: 'LOUSA_FULLSCREEN_SYNC', ativo: true }, '*');
+                    }
+                } catch (e) {}
+            };
+            iframe.setAttribute('src', `/workspace-lousa.html?role=professor&room=${encodeURIComponent(turmaInicial)}&escolaId=${escId}&_v=${encodeURIComponent(vBuild)}&_t=${Date.now()}`);
         }
 
         await Workspace.Avaliacoes.carregarTurmasLousaProf();
         const selModal = document.getElementById('ws-prof-turma-lousa-modal');
-        if (selModal) selModal.value = 'nenhuma';
+        if (selModal) selModal.value = turmaInicial;
         Workspace.Avaliacoes.renderizarBotoesLousaProf();
+
+        if (ehRestauro) {
+            // 🔄 Em restauro de F5/atualização, NÃO desativa a lousa dos alunos: apenas sincroniza o estado real do servidor!
+            if (turmaInicial && turmaInicial !== 'nenhuma') {
+                try {
+                    const stSrv = await Workspace.api(`/workspace/sala/workspace-lousa/status/${encodeURIComponent(turmaInicial)}?estrito=true&_t=${Date.now()}`, 'GET');
+                    if (stSrv && stSrv.success) {
+                        Workspace.Avaliacoes._lousaProfState = {
+                            turmaId: turmaInicial,
+                            ativa: Boolean(stSrv.ativa),
+                            recursos: Boolean(stSrv.ativa && stSrv.recursos),
+                            ativadaEm: stSrv.ativa ? (stSrv.ativadaEm || ativadaEmInicial || Date.now()) : null
+                        };
+                        Workspace.Avaliacoes.salvarEstadoLousaAberta({
+                            aberta: true,
+                            tipo: 'prof',
+                            turmaId: turmaInicial,
+                            ativa: Workspace.Avaliacoes._lousaProfState.ativa,
+                            recursos: Workspace.Avaliacoes._lousaProfState.recursos,
+                            ativadaEm: Workspace.Avaliacoes._lousaProfState.ativadaEm
+                        });
+                        Workspace.Avaliacoes.renderizarBotoesLousaProf();
+                        if (iframe && iframe.contentWindow) {
+                            iframe.contentWindow.postMessage({
+                                type: 'STATUS_LOUSA_PROF',
+                                turmaId: turmaInicial,
+                                ativa: Workspace.Avaliacoes._lousaProfState.ativa,
+                                recursos: Workspace.Avaliacoes._lousaProfState.recursos
+                            }, '*');
+                        }
+                    }
+                } catch (e) {}
+            }
+            return;
+        }
 
         try {
             await Workspace.api('/workspace/sala/workspace-lousa/status', 'PUT', {
@@ -3797,6 +3908,14 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
             recursos: false,
             ativadaEm: null
         };
+        Workspace.Avaliacoes.salvarEstadoLousaAberta({
+            aberta: true,
+            tipo: 'prof',
+            turmaId: tid,
+            ativa: false,
+            recursos: false,
+            ativadaEm: null
+        });
         Workspace.Avaliacoes.renderizarBotoesLousaProf();
 
         const iframe = document.getElementById('iframeLousaProf');
@@ -3923,6 +4042,14 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
                 recursos: recursosAtivos,
                 ativadaEm: ativadaEmFinal
             };
+            Workspace.Avaliacoes.salvarEstadoLousaAberta({
+                aberta: true,
+                tipo: 'prof',
+                turmaId,
+                ativa: lousaAtiva,
+                recursos: recursosAtivos,
+                ativadaEm: ativadaEmFinal
+            });
             Workspace.Avaliacoes.renderizarBotoesLousaProf();
 
             const iframeProf = document.getElementById('iframeLousaProf');
@@ -3945,11 +4072,11 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
     },
 
     fecharLousaProfessor: async () => {
+        Workspace.Avaliacoes.salvarEstadoLousaAberta(null);
         const modal = document.getElementById('ws-modal-lousa-prof');
         const iframe = document.getElementById('iframeLousaProf');
         if (iframe && iframe.contentWindow) {
             try {
-                // Aguarda a confirmação real de salvamento na nuvem (ou até 1,5s se offline)
                 await new Promise((resolve) => {
                     const timeoutId = setTimeout(() => {
                         Workspace.Avaliacoes._resolveLousaSave = null;
@@ -3980,17 +4107,23 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         document.body.style.overflow = '';
     },
 
-    abrirLousaFullscreen: () => {
+    abrirLousaFullscreen: (estadoRestaurar = null) => {
         Workspace.Avaliacoes.garantirElementoCronometroLousa();
+        const emFs = Boolean(estadoRestaurar && estadoRestaurar.fullscreen);
+        Workspace.Avaliacoes.salvarEstadoLousaAberta({ aberta: true, tipo: 'aluno', fullscreen: emFs });
         const modal = document.getElementById('ws-modal-lousa-aluno-fullscreen');
         if (modal) {
             modal.style.display = 'flex';
             document.body.style.overflow = 'hidden';
         }
-        Workspace.Avaliacoes.iniciarMonitorLousa(true);
+        if (emFs) {
+            Workspace.Avaliacoes.alternarTelaCheiaLousa('aluno', true, true);
+        }
+        Workspace.Avaliacoes.iniciarMonitorLousa(true, emFs);
     },
 
     fecharLousaFullscreen: () => {
+        Workspace.Avaliacoes.salvarEstadoLousaAberta(null);
         Workspace.Avaliacoes.alternarTelaCheiaLousa('aluno', false);
         const modal = document.getElementById('ws-modal-lousa-aluno-fullscreen');
         if (modal) { modal.style.display = 'none'; document.body.style.overflow = ''; }
@@ -4003,7 +4136,7 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         if (iframe) iframe.setAttribute('src', '');
     },
 
-    iniciarMonitorLousa: async (ligar) => {
+    iniciarMonitorLousa: async (ligar, emFs = false) => {
         if (!ligar) return;
 
         let turmaId = 'global';
@@ -4024,6 +4157,9 @@ abrirModalAcessos: async (avaliacaoId, destinoId, isSilent = false) => {
         const escId = encodeURIComponent(Workspace.usuario?.escolaId || 'DEFAULT');
         const urlMagica = `/workspace-lousa.html?role=aluno&room=${encodeURIComponent(turmaId)}&userId=${encodeURIComponent(userId)}&alunoRefId=${encodeURIComponent(alunoRefId)}&escolaId=${escId}&_v=${encodeURIComponent(vBuild)}&_t=${Date.now()}`;
         if (iframe) {
+            iframe.onload = emFs ? () => {
+                try { iframe.contentWindow?.postMessage({ type: 'LOUSA_FULLSCREEN_SYNC', ativo: true }, '*'); } catch (e) {}
+            } : null;
             iframe.setAttribute('src', urlMagica);
         }
     }
