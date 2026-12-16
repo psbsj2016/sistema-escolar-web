@@ -425,10 +425,34 @@
        7. HISTÓRICO E SALA AO VIVO (100% PRESERVADOS)
        ========================================================================== */
     #view-historico { display: none; }
-    .hist-table-wrap { overflow-x: auto; }
-    .hist-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
-    .hist-table th { background: #f1f5f9; color: #334155; padding: 12px 14px; font-weight: 800; border-bottom: 2px solid #cbd5e1; }
+    #view-historico .hist-shell-card {
+      display: flex; flex-direction: column;
+      max-height: calc(100dvh - 155px); min-height: 380px;
+      padding-bottom: 14px;
+    }
+    .hist-sticky-topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap; gap: 10px; flex-shrink: 0; background: #ffffff;
+    }
+    .hist-table-wrap {
+      overflow: auto; flex: 1; min-height: 0;
+      border: 1px solid #e2e8f0; border-radius: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hist-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; text-align: left; }
+    .hist-table th {
+      position: sticky; top: 0; z-index: 6;
+      background: #f1f5f9; color: #334155; padding: 12px 14px; font-weight: 800;
+      box-shadow: inset 0 -2px 0 #cbd5e1; white-space: nowrap;
+    }
     .hist-table td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; color: #1e293b; vertical-align: middle; }
+    .hist-table tbody tr:hover td { background: #f8fafc; }
+    @media (max-width: 768px) {
+      #view-historico .hist-shell-card { max-height: calc(100dvh - 185px); min-height: 340px; }
+      .hist-sticky-topbar h2 { font-size: 17px !important; }
+      .hist-sticky-topbar p { font-size: 11.5px !important; }
+    }
 
     #view-live { display: none; }
     .live-grid { display: flex; width: 100%; height: 82vh; gap: 18px; }
@@ -1926,10 +1950,10 @@
       </div>
     </section>
 
-    <!-- 3. HISTÓRICO DE LIVES E LINKS CRIPTOGRAFADOS (EXCLUSIVO PROFESSOR / GESTOR) -->
+   <!-- 3. HISTÓRICO DE LIVES E LINKS CRIPTOGRAFADOS (EXCLUSIVO PROFESSOR / GESTOR) -->
     <section id="view-historico">
-      <div class="catalog-shell-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+      <div class="catalog-shell-card hist-shell-card">
+        <div class="hist-sticky-topbar">
           <div class="section-title-bar" style="margin-bottom: 0;">
             <h2 style="margin: 0; font-size: 20px; font-weight: 900;">📜 Histórico de Lives e Links Criptografados</h2>
             <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-muted);">Consulte todas as salas geradas, copie o link direto criptografado e verifique os horários de criação, início de uso e término.</p>
@@ -5041,8 +5065,9 @@
       tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:25px; color:#64748b;">A carregar registos de lives... ⏳</td></tr>`;
 
       try {
-        const res = await fetch(`/api/workspace/video-aulas/live/historico?escolaId=${encodeURIComponent(ESCOLA_ID)}&userId=${encodeURIComponent(USER_ID)}`, {
-          credentials: 'include'
+        const res = await fetch(`/api/workspace/video-aulas/live/historico?escolaId=${encodeURIComponent(ESCOLA_ID)}&userId=${encodeURIComponent(USER_ID)}&_t=${Date.now()}`, {
+          credentials: 'include',
+          cache: 'no-store'
         });
         const data = await res.json();
         if (!data || !data.success || !Array.isArray(data.historico)) {
@@ -5085,7 +5110,7 @@
             : '';
 
           return `
-            <tr>
+            <tr data-hist-row-id="${esc(item.id)}">
               <td style="text-align:center;">
                 <input type="checkbox" class="chk-hist-live" value="${esc(item.id)}" onchange="atualizarBotaoExclusaoMassaHistorico()" style="width:17px; height:17px; accent-color:#e11d48; cursor:pointer;">
               </td>
@@ -5211,6 +5236,29 @@
       mostrarToast('📊 Arquivo CSV de leads baixado!');
     }
 
+    function removerLinhasHistoricoLocal(idsRemovidos) {
+      const conjunto = new Set((idsRemovidos || []).map(String));
+      if (conjunto.size === 0) return;
+
+      conjunto.forEach(idRem => {
+        const tr = document.querySelector(`#tabela-historico-lives-body tr[data-hist-row-id="${CSS.escape(idRem)}"]`);
+        if (tr) tr.remove();
+      });
+
+      historicoLivesCache = (historicoLivesCache || []).filter(item => !conjunto.has(String(item.id)));
+      if (livePreviaGerada && conjunto.has(String(livePreviaGerada.id))) {
+        livePreviaGerada = null;
+      }
+
+      popularSeletorLivesAgendadas();
+      atualizarBotaoExclusaoMassaHistorico();
+
+      const tbody = document.getElementById('tabela-historico-lives-body');
+      if (tbody && tbody.querySelectorAll('tr[data-hist-row-id]').length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:30px; color:#64748b;">Nenhuma live ou link criptografado gerado ainda.</td></tr>`;
+      }
+    }
+
     async function excluirItemHistoricoLive(id) {
       if (!id) return;
       const ok = await confirmarAcaoModalLive({
@@ -5223,9 +5271,16 @@
       if (!ok) return;
       try {
         const res = await fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
-        const data = await res.json();
-        if (data && data.success) { mostrarToast('🗑️ Registo removido do histórico.'); carregarHistoricoLives(); }
-      } catch (e) {}
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.success) {
+          removerLinhasHistoricoLocal([id]);
+          mostrarToast('🗑️ Registo removido do histórico.');
+        } else {
+          mostrarToast(data?.error || 'Não foi possível apagar este registo.', '#e11d48');
+        }
+      } catch (e) {
+        mostrarToast('Erro de ligação ao apagar registo.', '#e11d48');
+      }
     }
 
     async function excluirSelecionadosHistoricoLive() {
@@ -5242,12 +5297,20 @@
       const btnMassa = document.getElementById('btn-excluir-hist-massa');
       if (btnMassa) { btnMassa.disabled = true; btnMassa.innerText = `⏳ Excluindo ${ids.length}...`; }
       try {
-        const resultados = await Promise.allSettled(
-          ids.map(id => fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' }).then(r => r.json()))
+        const idsExcluidos = [];
+        await Promise.allSettled(
+          ids.map(async (id) => {
+            const r = await fetch(`/api/workspace/video-aulas/live/historico/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
+            const d = await r.json().catch(() => null);
+            if (r.ok && d && d.success) idsExcluidos.push(id);
+          })
         );
-        const removidos = resultados.filter(r => r.status === 'fulfilled' && r.value && r.value.success).length;
-        mostrarToast(`🗑️ ${removidos} de ${ids.length} registo(s) excluído(s)!`);
-        await carregarHistoricoLives();
+        if (idsExcluidos.length > 0) {
+          removerLinhasHistoricoLocal(idsExcluidos);
+          mostrarToast(`🗑️ ${idsExcluidos.length} de ${ids.length} registo(s) excluído(s)!`);
+        } else {
+          mostrarToast('Não foi possível excluir os registos selecionados.', '#e11d48');
+        }
       } catch (e) {
         mostrarToast('Erro ao excluir registos selecionados.', '#e11d48');
       } finally {
