@@ -658,6 +658,20 @@
     }
     #obj-floating-bar::-webkit-scrollbar { display: none; }
     #obj-floating-bar.dragging { transition: none; cursor: grabbing; }
+    #obj-floating-bar,
+    #shape-floating-bar {
+      transition: left 0.15s ease, top 0.15s ease, opacity 0.24s ease, transform 0.24s ease;
+    }
+    #obj-floating-bar.bar-auto-hidden,
+    #shape-floating-bar.bar-auto-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(-4px) scale(0.98);
+    }
+    #obj-floating-bar.bar-auto-hidden *,
+    #shape-floating-bar.bar-auto-hidden * {
+      pointer-events: none !important;
+    }
     .ofb-badge {
       font-size: 11px; font-weight: 800; color: #1d4ed8;
       background: #eff6ff; border: 1px solid #bfdbfe;
@@ -930,7 +944,7 @@
             <button class="tool-btn" data-tool="text" title="Digitar texto livre na lousa (T)">
               <svg class="ico-svg" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg> Texto
             </button>
-            <button class="tool-btn" data-tool="eraser" title="Borracha vetorial (E)">
+            <button class="tool-btn" data-tool="eraser" title="Borracha inteligente — apaga lápis e marca-texto sem apagar textos/mapas (Shift + Borracha apaga objetos)">
               <svg class="ico-svg" viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l10-10c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 20"/><path d="M8.5 8.5l7 7"/></svg> Borracha
             </button>
             <button class="tool-btn" data-tool="laser" title="Ponteiro Laser ao vivo (L)">
@@ -1089,7 +1103,7 @@
         <button type="button" class="qd-btn" data-qd-tool="text" title="Texto Rico (T)">
           <svg class="ico-svg" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
         </button>
-        <button type="button" class="qd-btn" data-qd-tool="eraser" title="Borracha (E)">
+        <button type="button" class="qd-btn" data-qd-tool="eraser" title="Borracha inteligente — apaga só tinta/marca-texto (Shift + Borracha apaga objetos)">
           <svg class="ico-svg" viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l10-10c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 20"/><path d="M8.5 8.5l7 7"/></svg>
         </button>
         <button type="button" class="qd-btn" data-qd-tool="laser" title="Ponteiro Laser Ao Vivo (L)">
@@ -1760,9 +1774,47 @@
       let pinchStartState = null;
 
       // ⚙️ PARÂMETROS AJUSTÁVEIS DA LOUSA
-      const LASER_TRAIL_LIFE_MS = 480;   // Tempo (ms) que o rastro do laser leva para sumir
-      const ERASER_SIZE_MULTIPLIER = 3.8; // Multiplicador do diâmetro da borracha (Fino/Médio/Grosso)
-      const HIGHLIGHTER_DEFAULT_H = 26;   // Altura retangular padrão do marca-texto fora de textos
+      const LASER_TRAIL_LIFE_MS = 480;     // Tempo (ms) que o rastro do laser leva para sumir
+      const ERASER_SIZE_MULTIPLIER = 3.8;  // Multiplicador do diâmetro da borracha (Fino/Médio/Grosso)
+      const HIGHLIGHTER_DEFAULT_H = 26;    // Altura retangular padrão do marca-texto fora de textos
+      const AUTO_HIDE_BAR_DELAY_MS = 3500; // Tempo (ms) para a barra de ações sumir sozinha (reaparece ao clicar no objeto)
+      let floatingBarAutoHideTimer = null;
+      let isHoveringFloatingBar = false;
+
+      function cancelarAutoOcultarBarras() {
+        if (floatingBarAutoHideTimer) {
+          clearTimeout(floatingBarAutoHideTimer);
+          floatingBarAutoHideTimer = null;
+        }
+      }
+
+      function revelarBarrasAcaoFlutuantes() {
+        document.getElementById('obj-floating-bar')?.classList.remove('bar-auto-hidden');
+        document.getElementById('shape-floating-bar')?.classList.remove('bar-auto-hidden');
+      }
+
+      function agendarAutoOcultarBarras(delayMs = AUTO_HIDE_BAR_DELAY_MS) {
+        cancelarAutoOcultarBarras();
+        if (activeShapeTextEdit || isHoveringFloatingBar) return;
+        const barObj = document.getElementById('obj-floating-bar');
+        const barShp = document.getElementById('shape-floating-bar');
+        const barObjVis = barObj && barObj.style.display === 'flex';
+        const barShpVis = barShp && barShp.style.display === 'flex';
+        if (!barObjVis && !barShpVis) return;
+
+        floatingBarAutoHideTimer = setTimeout(() => {
+          const elAtivo = document.activeElement;
+          const campoAtivoNaBarra = elAtivo && ['INPUT', 'SELECT', 'TEXTAREA'].includes(elAtivo.tagName) &&
+            ((barObj && barObj.contains(elAtivo)) || (barShp && barShp.contains(elAtivo)));
+          if (activeShapeTextEdit || isHoveringFloatingBar || campoAtivoNaBarra) {
+            if (campoAtivoNaBarra) agendarAutoOcultarBarras(2000);
+            return;
+          }
+          if (barObj && barObj.style.display === 'flex') barObj.classList.add('bar-auto-hidden');
+          if (barShp && barShp.style.display === 'flex') barShp.classList.add('bar-auto-hidden');
+          floatingBarAutoHideTimer = null;
+        }, delayMs);
+      }
 
       // 📑 SISTEMA DE MULTI-TELAS NUMERADAS
       let screens = [
@@ -6151,7 +6203,7 @@
         return out;
       }
 
-      function apagarComBorrachaNoSegmento(ptA, ptB, raio) {
+      function apagarComBorrachaNoSegmento(ptA, ptB, raio, apagarObjetos = false) {
         let modificou = false;
         const novasFormas = [];
         const textosApagadosIds = new Set();
@@ -6220,6 +6272,14 @@
               a.x >= rect.x - raio && a.x <= rect.x + rect.w + raio && a.y >= rect.y - raio && a.y <= rect.y + rect.h + raio
             );
             if (tocou) { modificou = true; continue; }
+            novasFormas.push(s);
+            continue;
+          }
+
+          // 🛡️ Proteção inteligente: borracha normal apaga apenas tinta (lápis e marca-texto),
+          // preservando caixas de texto, mapas, tabelas, imagens, formas e cortinas.
+          // Segure Shift + Borracha caso queira apagar também objetos estruturados.
+          if (!apagarObjetos) {
             novasFormas.push(s);
             continue;
           }
@@ -6406,7 +6466,7 @@
       }
 
       function podeInteragirComHit(hit) {
-        if (!hit || !hit.shape) return false;
+        if (!hit || !hit.shape || currentTool === 'pen') return false;
         const a = hit.action;
         if (['sprout', 'info_bar', 'info_reveal', 'curtain_toggle', 'locked_select'].includes(a)) return true;
         if (['resize', 'resize_e', 'resize_s', 'resize_se', 'resize_p1', 'resize_p2'].includes(a)) {
@@ -6484,7 +6544,7 @@
           }
         }
 
-        if (!editorOuModalAberto() && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
+        if (!editorOuModalAberto() && currentTool !== 'pen' && currentTool !== 'eraser' && currentTool !== 'laser' && currentTool !== 'highlighter') {
           const hit = encontrarElementoNoPonto(pt);
           if (hit && podeInteragirComHit(hit)) {
             if (hit.action === 'curtain_toggle' && hit.shape.tool === 'curtain') {
@@ -6621,7 +6681,7 @@
           eraserLastPt = pt;
           eraserHoverPt = pt;
           const raio = ((currentSize || 6) * ERASER_SIZE_MULTIPLIER) / 2;
-          eraserChangedAnything = apagarComBorrachaNoSegmento(pt, pt, raio);
+                          eraserChangedAnything = apagarComBorrachaNoSegmento(pt, pt, raio, Boolean(e.shiftKey));
           desenharQuadro();
           if (eraserChangedAnything) transmitirQuadroAoVivo();
           return;
@@ -6865,7 +6925,7 @@
           lastFocusPoint = pt;
           eraserHoverPt = pt;
           const raio = ((currentSize || 6) * ERASER_SIZE_MULTIPLIER) / 2;
-          const apagou = apagarComBorrachaNoSegmento(eraserLastPt || pt, pt, raio);
+                          const apagou = apagarComBorrachaNoSegmento(eraserLastPt || pt, pt, raio, Boolean(e.shiftKey));
           eraserLastPt = pt;
           if (apagou) { eraserChangedAnything = true; transmitirQuadroAoVivo(); }
           desenharQuadro();
@@ -6917,6 +6977,14 @@
             const snap = encontrarLinhaTextoNoPonto(pt);
             highlighterHoverSnap = snap ? { x: pt.x, y: snap.y, h: snap.h } : null;
             eraserHoverPt = null; desenharQuadro(); return;
+          }
+          if (currentTool === 'pen') {
+            if (hoveredShape || hoveredHandle || hoveredMapSlot) {
+              hoveredShape = null; hoveredHandle = null; hoveredMapSlot = null;
+              atualizarCursorPro();
+              desenharQuadro();
+            }
+            return;
           }
 
           const hitBruto = encontrarElementoNoPonto(pt);
@@ -7138,7 +7206,7 @@
 
       canvas.addEventListener('dblclick', (e) => {
         if ((role === 'aluno' && isReadonly) || !isAllowed) return;
-        if (['eraser', 'laser', 'highlighter', 'stamp'].includes(currentTool)) return;
+        if (['pen', 'eraser', 'laser', 'highlighter', 'stamp'].includes(currentTool)) return;
         const pt = telaParaQuadro(e.clientX, e.clientY);
         const hit = encontrarElementoNoPonto(pt);
         if (!hit || !hit.shape || hit.shape.locked) return;
@@ -7360,7 +7428,11 @@
       const shapeInlineInput = document.getElementById('shape-inline-input');
 
       function esconderBarraFlutuanteForma() {
-        if (shapeFloatingBar) shapeFloatingBar.style.display = 'none';
+        cancelarAutoOcultarBarras();
+        if (shapeFloatingBar) {
+          shapeFloatingBar.style.display = 'none';
+          shapeFloatingBar.classList.remove('bar-auto-hidden');
+        }
       }
 
       function posicionarBarraFlutuanteForma() {
@@ -7534,8 +7606,11 @@
           b.classList.toggle('active', b.dataset.sfbValign === (ts.vAlign || 'middle'));
         });
 
+        shapeFloatingBar.classList.remove('bar-auto-hidden');
         shapeFloatingBar.style.display = 'flex';
         requestAnimationFrame(posicionarBarraFlutuanteForma);
+        if (activeShapeTextEdit) cancelarAutoOcultarBarras();
+        else agendarAutoOcultarBarras();
 
         if (activeShapeTextEdit && shapeInlineInput) {
           shapeInlineInput.style.fontWeight = ts.bold !== false ? '700' : '400';
@@ -8928,6 +9003,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (activeInlineMapEdit) fecharEditorInlineMapa(true);
         if (!mesmoMapa) imapBarPosManual = null;
 
+        if (typeof esconderBarraFlutuanteObjeto === 'function') esconderBarraFlutuanteObjeto();
         activeInlineMapEdit = { shape, slotKey: slot.key, slot };
         hoveredShape = null;
         hoveredHandle = null;
@@ -9034,21 +9110,6 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
       });
       document.getElementById('imap-font-dec')?.addEventListener('click', () => {
-        aplicarMudancaEstiloMapa(st => {
-          const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
-          st.fontSize = Math.max(9, atual - (atual > 28 ? 4 : 2));
-        });
-      });
-      document.getElementById('imap-font-inc')?.addEventListener('click', () => {
-        aplicarMudancaEstiloMapa(st => {
-          const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
-          st.fontSize = Math.min(64, atual + (atual >= 28 ? 4 : 2));
-        });
-      });
-      document.getElementById('imap-font-val')?.addEventListener('mousedown', (e) => e.preventDefault());
-      document.getElementById('imap-font-val')?.addEventListener('click', () => {
-        aplicarMudancaEstiloMapa(st => { st.fontSize = null; });
-      });document.getElementById('imap-font-dec')?.addEventListener('click', () => {
         aplicarMudancaEstiloMapa(st => {
           const atual = Number(st.fontSize) || Math.round(activeInlineMapEdit?.slot?.opts?.maxFont || 14);
           st.fontSize = Math.max(9, atual - (atual > 28 ? 4 : 2));
@@ -9902,7 +9963,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
       // 🧰 BARRA CONTEXTUAL UNIFICADA (HTML) PARA TEXTOS, IMAGENS, CORTINAS, CARIMBOS, MAPAS E MULTI-SELEÇÃO
       function esconderBarraFlutuanteObjeto() {
-        if (objFloatingBar) objFloatingBar.style.display = 'none';
+        cancelarAutoOcultarBarras();
+        if (objFloatingBar) {
+          objFloatingBar.style.display = 'none';
+          objFloatingBar.classList.remove('bar-auto-hidden');
+        }
       }
 
       function posicionarBarraFlutuanteObjeto() {
@@ -10041,9 +10106,44 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           btnLock.title = todosTravados ? 'Destravar' : 'Travar no fundo';
         }
 
+        objFloatingBar.classList.remove('bar-auto-hidden');
         objFloatingBar.style.display = 'flex';
         requestAnimationFrame(posicionarBarraFlutuanteObjeto);
+        agendarAutoOcultarBarras();
       }
+
+      // ⏱️ Pausa o auto-ocultar enquanto o mouse/dedo interage com qualquer barra de ações
+      (function configurarAutoOcultarBarras() {
+        [objFloatingBar, shapeFloatingBar].forEach(bar => {
+          if (!bar) return;
+          bar.addEventListener('pointerenter', (e) => {
+            if (e.pointerType !== 'touch') {
+              isHoveringFloatingBar = true;
+              cancelarAutoOcultarBarras();
+            }
+          });
+          bar.addEventListener('pointerleave', (e) => {
+            if (e.pointerType !== 'touch') {
+              isHoveringFloatingBar = false;
+              agendarAutoOcultarBarras();
+            }
+          });
+          bar.addEventListener('pointerdown', (e) => {
+            revelarBarrasAcaoFlutuantes();
+            cancelarAutoOcultarBarras();
+            if (e.pointerType === 'touch') {
+              agendarAutoOcultarBarras(AUTO_HIDE_BAR_DELAY_MS + 1000);
+            }
+          });
+          bar.addEventListener('change', () => {
+            if (!isHoveringFloatingBar) agendarAutoOcultarBarras();
+          });
+          bar.addEventListener('input', () => {
+            cancelarAutoOcultarBarras();
+            if (!isHoveringFloatingBar) agendarAutoOcultarBarras(AUTO_HIDE_BAR_DELAY_MS + 1000);
+          });
+        });
+      })();
 
       // Eventos da Barra Contextual Unificada
       ['ofb-edit', 'ofb-reveal', 'ofb-switch', 'ofb-multi-color', 'ofb-eye', 'ofb-layer-up', 'ofb-layer-down', 'ofb-lock', 'ofb-duplicate', 'ofb-delete'].forEach(id => {
