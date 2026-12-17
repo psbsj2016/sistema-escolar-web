@@ -981,26 +981,40 @@
     }
     #imap-emoji-custom-apply:hover { background: #1d4ed8; }
 
-    /* 🛡️ BARRAS DE FERRAMENTAS 100% CONTIDAS NA TELA (ZERO ESCAPE PELOS CANTOS) */
-    #text-floating-toolbar {
-      position: fixed !important;
-      bottom: auto !important;
-      flex-wrap: wrap !important;
-      row-gap: 4px;
-      max-width: min(860px, calc(100vw - 16px)) !important;
-      max-height: calc(100dvh - 80px);
-      overflow-y: auto;
-      z-index: 78;
-    }
+    /* 🛡️ BARRAS DE FERRAMENTAS EM 1 ÚNICA LINHA ALINHADA E 100% DENTRO DA TELA */
+    #text-floating-toolbar,
     #inline-map-actions,
     #shape-floating-bar,
     #obj-floating-bar {
-      flex-wrap: wrap !important;
-      row-gap: 4px;
-      max-width: min(860px, calc(100vw - 16px)) !important;
-      overflow-x: visible !important;
-      max-height: calc(100dvh - 80px);
-      overflow-y: auto;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      max-width: calc(100vw - 16px) !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      scrollbar-width: none;
+    }
+    #text-floating-toolbar {
+      position: fixed !important;
+      bottom: auto !important;
+      z-index: 78;
+    }
+    #text-floating-toolbar::-webkit-scrollbar,
+    #inline-map-actions::-webkit-scrollbar,
+    #shape-floating-bar::-webkit-scrollbar,
+    #obj-floating-bar::-webkit-scrollbar {
+      display: none;
+    }
+    #shape-floating-bar {
+      gap: 4px !important;
+    }
+    #shape-floating-bar > .imap-btn,
+    #shape-floating-bar > .pro-pop-trigger,
+    #shape-floating-bar #sfb-font-select {
+      height: 26px !important;
+      flex-shrink: 0 !important;
+    }
+    #shape-floating-bar #sfb-font-select {
+      width: 112px !important;
     }
 
     /* ✨ ETAPA 1: MINI-BARRA CONTEXTUAL (LÁPIS / MARCADOR / BORRACHA), PÍLULA DE ZOOM E SVGS */
@@ -2685,7 +2699,7 @@
         const topSafe = Math.max(margem, dockRect ? Math.ceil(dockRect.bottom + 6) : margem);
         const bottomSafe = Math.max(topSafe + 42, vh - margem);
 
-        const maxWPermitido = Math.max(220, Math.min(860, vw - margem * 2));
+        const maxWPermitido = Math.max(220, vw - margem * 2);
         barEl.style.maxWidth = maxWPermitido + 'px';
 
         const bRect = barEl.getBoundingClientRect();
