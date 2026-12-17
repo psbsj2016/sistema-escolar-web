@@ -447,18 +447,22 @@
       background: transparent; border: none; padding: 0;
       overflow: visible; touch-action: auto;
     }
+    /* Digitação 100% invisível diretamente dentro da figura do Mapa Mental / Tabela */
     #inline-map-input-wrap {
       width: 100%; height: 100%;
       display: flex; align-items: center;
-      border: 1.5px dashed #2563eb; border-radius: 8px;
-      background: rgba(255, 255, 255, 0.90);
-      padding: 2px 6px;
+      border: none !important; border-radius: 0;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 0 2px !important;
+      gap: 4px;
     }
     #inline-map-input {
-      width: 100%; max-height: none; resize: none; overflow: hidden;
-      border: none; padding: 0; outline: none;
-      background: transparent;
-      font-family: 'Segoe UI', sans-serif; line-height: 1.24;
+      flex: 1; min-width: 0; width: 100%; max-height: none; resize: none; overflow: hidden;
+      border: none; padding: 0; margin: 0; outline: none;
+      background: transparent !important;
+      caret-color: currentColor;
+      font-family: 'Inter', 'Segoe UI', sans-serif; line-height: 1.24;
       user-select: text !important; -webkit-user-select: text !important;
       touch-action: auto !important;
     }
@@ -3494,6 +3498,26 @@
         return { w: targetW, h: targetH, expanded, lineHeight };
       }
 
+      // 🎯 Calcula o tamanho exato de fonte usado no canvas para evitar "pulo" ao digitar dentro da figura
+      function calcularFonteEfetivaSlot(c, texto, maxW, maxH, opts = {}) {
+        const weight = opts.weight || '700';
+        const italic = opts.italic ? 'italic ' : '';
+        const fontFamily = opts.fontFamily || "'Inter', 'Segoe UI', sans-serif";
+        let fontSize = Number(opts.maxFont) || 14;
+        if (opts.exactFont) return fontSize;
+        const minFont = Number(opts.minFont) || 8.5;
+        c.save();
+        while (fontSize >= minFont) {
+          c.font = `${italic}${weight} ${fontSize}px ${fontFamily}`;
+          const lineHeight = fontSize * 1.24;
+          const linhas = quebrarLinhas(c, texto || ' ', Math.max(24, maxW));
+          if (linhas.length * lineHeight <= maxH + 3 || fontSize === minFont) break;
+          fontSize = Math.max(minFont, fontSize - 0.8);
+        }
+        c.restore();
+        return fontSize;
+      }
+
       // =========================================================================
       // 🔤 MOTOR DE TEXTO RICO (ESTILOS PARCIAIS POR PALAVRA + QUEBRA DE LINHA REAL)
       // =========================================================================
@@ -4446,7 +4470,35 @@
             c.restore();
           }
 
-          if (!estaEditando) {
+          if (estaEditando && !somenteLeitura) {
+            c.save();
+            const corFoco = (customBg ? ehCorEscuraHex(customBg) : !!opts.darkBg)
+              ? 'rgba(147, 197, 253, 0.92)'
+              : '#2563eb';
+            c.strokeStyle = corFoco;
+            c.lineWidth = 2.2;
+            if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center'))) {
+              const rxF = Math.max(nd.w / 2, sw / 2 + 12) + 2;
+              const ryF = Math.max(nd.h / 2, sh / 2 + 10) + 2;
+              c.beginPath(); c.ellipse(nd.cx, nd.cy, rxF, ryF, 0, 0, Math.PI * 2); c.stroke();
+            } else if (nd && t === 'mm_fluxo' && handlers?.flowNode?.kind === 'decision') {
+              c.beginPath();
+              c.moveTo(nd.cx, nd.y - 10); c.lineTo(nd.x + nd.w + 6, nd.cy);
+              c.lineTo(nd.cx, nd.y + nd.h + 10); c.lineTo(nd.x - 6, nd.cy);
+              c.closePath(); c.stroke();
+            } else if (nd && (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))) || (t === 'mm_fluxo' && handlers?.flowNode?.kind === 'terminal'))) {
+              roundRect(c, nd.x - 2, nd.y - 2, nd.w + 4, nd.h + 4, (nd.h + 4) / 2); c.stroke();
+            } else if (nd && t !== 'mm_organico') {
+              roundRect(c, nd.x - 2, nd.y - 2, nd.w + 4, nd.h + 4, 12); c.stroke();
+            } else if (t === 'mm_tabela') {
+              roundRect(c, sx - 7, sy - 3, sw + 14, sh + 6, 4); c.stroke();
+            } else {
+              c.setLineDash([4, 3]);
+              c.lineWidth = 1.4;
+              roundRect(c, sx - 4, sy - 2, sw + 8, sh + 4, 6); c.stroke();
+            }
+            c.restore();
+          } else if (!estaEditando) {
             desenharTextoAjustado(c, textoFinal, sx, sy, sw, sh, opts);
           }
         };
@@ -10297,21 +10349,18 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const fontTela = Math.max(10, Math.min(72, Math.round(fBase * (shape.scale || 1) * obterFatorTelaPorMundo())));
         inlineMapInput.style.fontSize = fontTela + 'px';
 
-        // 😀 Emoji visível na hora dentro da caixinha de edição (antes mesmo de clicar fora!)
+        /// 😀 Emoji visível na hora dentro da figura (exceto em Cards onde o selo lateral já atualiza no canvas)
         const liveEmojiEl = document.getElementById('imap-live-emoji');
         if (liveEmojiEl) {
-          let icoAtual = obterIconeNo(shape, slotKey);
-          const mCard = String(slotKey).match(/^card_t_(\d+)$/);
-          if (!icoAtual && mCard && shape.infoData?.cardsList?.[Number(mCard[1])]) {
-            icoAtual = shape.infoData.cardsList[Number(mCard[1])].icon || '';
-          }
+          const ehTituloCard = /^card_t_\d+$/.test(String(slotKey));
+          let icoAtual = ehTituloCard ? '' : obterIconeNo(shape, slotKey);
           const mSt = String(slotKey).match(/^st_place_(\d+)$/);
           if (!icoAtual && mSt && shape.infoData?.stages?.[Number(mSt[1])]) {
             icoAtual = shape.infoData.stages[Number(mSt[1])].icon || '';
           }
           if (icoAtual) {
             liveEmojiEl.textContent = icoAtual;
-            liveEmojiEl.style.fontSize = Math.max(13, Math.min(34, fontTela + 2)) + 'px';
+            liveEmojiEl.style.fontSize = Math.max(12, Math.min(32, fontTela + 1)) + 'px';
             liveEmojiEl.style.display = 'inline-flex';
           } else {
             liveEmojiEl.textContent = '';
@@ -10367,9 +10416,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
         if (inlineMapInputWrap) {
           inlineMapInputWrap.style.alignItems = st.vAlign === 'top' ? 'flex-start' : (st.vAlign === 'bottom' ? 'flex-end' : 'center');
-          inlineMapInputWrap.style.background = bgAtual
-            ? bgAtual
-            : ((st.color?.toLowerCase() === '#ffffff') ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.90)');
+          inlineMapInputWrap.style.background = 'transparent';
         }
 
         document.getElementById('imap-bold')?.classList.toggle('active', !!st.bold);
@@ -10546,28 +10593,29 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           activeInlineMapEdit.slot = slotAtual;
         }
 
-        // 3. Sincroniza o editor HTML exatamente sobre o espaço expandido (sem barra de rolagem!)
+        // 3. Encaixa o editor transparente estritamente dentro da figura (igual às figuras geométricas)
+        const fonteEfetiva = calcularFonteEfetivaSlot(ctx, textoVivo, slotAtual.w, slotAtual.h, optsMedida);
+        const fontTelaAtual = Math.max(9, Math.min(72, Math.round(fonteEfetiva * scale * fatorTela)));
+        inlineMapInput.style.fontSize = fontTelaAtual + 'px';
+        const liveEmojiEl = document.getElementById('imap-live-emoji');
+        if (liveEmojiEl && liveEmojiEl.style.display !== 'none') {
+          liveEmojiEl.style.fontSize = Math.max(12, Math.min(32, fontTelaAtual + 1)) + 'px';
+        }
+
         const posTela = quadroParaTela(shape.x + slotAtual.x * scale, shape.y + slotAtual.y * scale);
-        const wTela = Math.max(92, Math.min(window.innerWidth - 20, Math.round(slotAtual.w * scale * fatorTela + 18)));
-        const hTelaBase = Math.max(32, Math.round(slotAtual.h * scale * fatorTela + 8));
+        const wTela = Math.max(36, Math.min(window.innerWidth - 16, Math.round(slotAtual.w * scale * fatorTela)));
+        const hTela = Math.max(22, Math.min(window.innerHeight - 16, Math.round(slotAtual.h * scale * fatorTela)));
 
+        inlineMapEditor.style.left = Math.max(6, Math.min(window.innerWidth - wTela - 6, Math.round(posTela.x))) + 'px';
+        inlineMapEditor.style.top = Math.max(6, Math.min(window.innerHeight - hTela - 6, Math.round(posTela.y))) + 'px';
         inlineMapEditor.style.width = wTela + 'px';
-        inlineMapEditor.style.height = 'auto';
+        inlineMapEditor.style.height = hTela + 'px';
+
         inlineMapInput.style.height = 'auto';
-
-        const fontTelaAtual = parseFloat(inlineMapInput.style.fontSize) || 14;
-        const scrollH = inlineMapInput.scrollHeight || Math.ceil(fontTelaAtual * 1.3);
-        const maxTelaH = Math.max(120, Math.round(window.innerHeight * 0.68));
-        const hFinal = Math.min(maxTelaH, Math.max(hTelaBase, scrollH + 10));
-
-        inlineMapInput.classList.toggle('allow-scroll', scrollH + 10 > maxTelaH);
-        inlineMapEditor.style.height = hFinal + 'px';
-        inlineMapInput.style.height = Math.min(hFinal - 6, Math.max(Math.ceil(fontTelaAtual * 1.24), scrollH)) + 'px';
-
-        const leftFinal = Math.max(8, Math.min(window.innerWidth - wTela - 8, Math.round(posTela.x - 9)));
-        const topFinal = Math.max(8, Math.min(window.innerHeight - hFinal - 8, Math.round(posTela.y - Math.max(0, (hFinal - hTelaBase) / 2))));
-        inlineMapEditor.style.left = leftFinal + 'px';
-        inlineMapEditor.style.top = topFinal + 'px';
+        const scrollH = inlineMapInput.scrollHeight || Math.ceil(fontTelaAtual * 1.24);
+        const maxInnerH = Math.max(20, hTela);
+        inlineMapInput.classList.toggle('allow-scroll', scrollH > maxInnerH + 6);
+        inlineMapInput.style.height = Math.min(maxInnerH, Math.max(Math.ceil(fontTelaAtual * 1.24), scrollH)) + 'px';
 
         requestAnimationFrame(posicionarBarraMapaInteligente);
       }
