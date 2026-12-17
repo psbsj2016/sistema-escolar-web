@@ -1002,6 +1002,102 @@
       max-height: calc(100dvh - 80px);
       overflow-y: auto;
     }
+
+    /* ✨ ETAPA 1: MINI-BARRA CONTEXTUAL (LÁPIS / MARCADOR / BORRACHA), PÍLULA DE ZOOM E SVGS */
+    #tool-subbar {
+      display: none;
+      position: absolute;
+      top: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 39;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.11);
+      max-width: calc(100% - 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #tool-subbar::-webkit-scrollbar { display: none; }
+    .tsb-sep { width: 1px; height: 16px; background: #e2e8f0; margin: 0 2px; flex-shrink: 0; }
+    .tsb-color-btn {
+      width: 18px; height: 18px; border-radius: 50%; cursor: pointer; padding: 0;
+      border: 2px solid #ffffff; box-shadow: 0 0 0 1px #cbd5e1;
+      transition: transform 0.12s ease, box-shadow 0.12s ease; flex-shrink: 0;
+    }
+    .tsb-color-btn:hover { transform: scale(1.15); }
+    .tsb-color-btn.active { box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(37, 99, 235, 0.22); transform: scale(1.12); }
+    .tsb-size-btn {
+      width: 26px; height: 24px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.12s ease; flex-shrink: 0; padding: 0;
+    }
+    .tsb-size-btn:hover { background: #eff6ff; border-color: #bfdbfe; }
+    .tsb-size-btn.active { background: #0f172a; border-color: #0f172a; }
+    .tsb-size-dot { display: inline-block; border-radius: 50%; background: #334155; }
+    .tsb-size-btn.active .tsb-size-dot { background: #ffffff; }
+    .tsb-size-ring { display: inline-block; border-radius: 50%; border: 1.8px solid #e11d48; background: rgba(244, 63, 94, 0.12); }
+    .tsb-size-btn.active .tsb-size-ring { border-color: #ffffff; background: rgba(255, 255, 255, 0.22); }
+    .tsb-mode-wrap {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px;
+    }
+    .tsb-mode-btn {
+      border: none; background: transparent; color: #475569;
+      height: 22px; padding: 0 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px; transition: all 0.14s ease;
+    }
+    .tsb-mode-btn:hover { color: #0f172a; }
+    .tsb-mode-btn.active { background: #0f172a; color: #ffffff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
+    .tsb-mode-btn.active.danger-mode { background: #dc2626; color: #ffffff; }
+
+    /* Pílula flutuante de Zoom no canto inferior direito */
+    #floating-zoom-pill {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 38;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      padding: 3px 5px;
+      border-radius: 11px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+    }
+    .fzp-btn {
+      background: transparent; border: 1px solid transparent; color: #334155;
+      height: 26px; min-width: 26px; padding: 0 5px; border-radius: 7px;
+      font-size: 11.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-variant-numeric: tabular-nums; transition: all 0.13s ease;
+    }
+    .fzp-btn:hover { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+    .fzp-sep { width: 1px; height: 15px; background: #e2e8f0; margin: 0 2px; }
+
+    body.lousa-modo-foco #tool-subbar,
+    body.lousa-modo-foco #floating-zoom-pill { display: none !important; }
+
+    .shape-option-btn .ico-svg { width: 15px; height: 15px; color: #2563eb; }
+    .lousa-confirm-icon .ico-svg { width: 26px; height: 26px; color: #dc2626; stroke-width: 2.1; }
+    .qd-save-status .ico-svg { width: 13px; height: 13px; stroke-width: 2.3; }
+    @keyframes spinSvg { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .ico-spin { animation: spinSvg 1s linear infinite; }
+    .live-dot-pulse {
+      width: 7px; height: 7px; border-radius: 50%; background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); display: inline-block; vertical-align: middle; margin-right: 5px;
+    }
+    @media (max-width: 640px) {
+      #floating-zoom-pill { bottom: 8px; right: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -1246,11 +1342,32 @@
           <svg class="ico-svg" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
         </button>
         <div class="qd-divider"></div>
-        <span id="qd-save-status" class="qd-save-status saved" title="Status de salvamento na nuvem">Salvo</span>
+        <span id="qd-save-status" class="qd-save-status saved" title="Status de salvamento na nuvem">
+          <svg class="ico-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Salvo</span>
+        </span>
       </div>
 
+      <!-- MINI-BARRA CONTEXTUAL (LÁPIS / MARCADOR / BORRACHA) -->
+      <div id="tool-subbar" aria-label="Opções rápidas da ferramenta"></div>
+
       <canvas id="lousa-canvas" width="1280" height="720"></canvas>
-      <div id="badge-somente-leitura">Ao Vivo • Tela 1 de 1</div>
+      <div id="badge-somente-leitura"><span class="live-dot-pulse"></span>Ao Vivo • Tela 1 de 1</div>
+
+      <!-- PÍLULA FLUTUANTE DE ZOOM E ENQUADRAMENTO -->
+      <div id="floating-zoom-pill" aria-label="Controles de zoom">
+        <button type="button" class="fzp-btn" id="fzp-zoom-out" title="Diminuir Zoom (Ctrl + -)">
+          <svg class="ico-svg" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button type="button" class="fzp-btn" id="fzp-zoom-val" title="Resetar Zoom para 100% (Ctrl + 0)">100%</button>
+        <button type="button" class="fzp-btn" id="fzp-zoom-in" title="Aumentar Zoom (Ctrl + +)">
+          <svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="fzp-sep"></div>
+        <button type="button" class="fzp-btn" id="fzp-fit" title="Enquadrar todo o conteúdo da tela">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        </button>
+      </div>
     </div>
 
     <!-- PÍLULA DISCRETA DO MODO FOCO / APRESENTAÇÃO -->
@@ -1298,24 +1415,56 @@
       <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">Figuras &amp; Conectores</div>
       <div class="shape-grid">
         <div class="shape-grid-sub">Linhas &amp; Setas</div>
-        <button type="button" class="shape-option-btn" data-shape-tool="line" data-shape-label="Linha">📏 Linha Reta</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="arrow" data-shape-label="Seta">↗ Seta (A)</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="double_arrow" data-shape-label="Seta Dupla">⇄ Seta Dupla</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="curved_arrow" data-shape-label="Seta Curva">↪ Seta Curva</button>
+        <button type="button" class="shape-option-btn" data-shape-tool="line" data-shape-label="Linha">
+          <svg class="ico-svg" viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/></svg> Linha Reta
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="arrow" data-shape-label="Seta">
+          <svg class="ico-svg" viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/></svg> Seta (A)
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="double_arrow" data-shape-label="Seta Dupla">
+          <svg class="ico-svg" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/></svg> Seta Dupla
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="curved_arrow" data-shape-label="Seta Curva">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="M5 18C5 11 10 7 19 7"/><polyline points="14 3 19 7 14 11"/></svg> Seta Curva
+        </button>
 
         <div class="shape-grid-sub">Formas (2x clique para digitar)</div>
-        <button type="button" class="shape-option-btn" data-shape-tool="rect" data-shape-label="Retângulo">▭ Retângulo (R)</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="round_rect" data-shape-label="Arredondado">▢ Arredondado</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="pill" data-shape-label="Pílula">💊 Pílula</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="circle" data-shape-label="Círculo">⭕ Círculo</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="triangle" data-shape-label="Triângulo">△ Triângulo</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="diamond" data-shape-label="Losango">◇ Losango</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="pentagon" data-shape-label="Pentágono">⬠ Pentágono</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="hexagon" data-shape-label="Hexágono">⬡ Hexágono</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="parallelogram" data-shape-label="Paralelogramo">▱ Paralelogramo</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="star" data-shape-label="Estrela">⭐ Estrela</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="cloud" data-shape-label="Nuvem">☁️ Nuvem</button>
-        <button type="button" class="shape-option-btn" data-shape-tool="callout" data-shape-label="Balão">💬 Balão de Fala</button>
+        <button type="button" class="shape-option-btn" data-shape-tool="rect" data-shape-label="Retângulo">
+          <svg class="ico-svg" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/></svg> Retângulo (R)
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="round_rect" data-shape-label="Arredondado">
+          <svg class="ico-svg" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/></svg> Arredondado
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="pill" data-shape-label="Pílula">
+          <svg class="ico-svg" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg> Pílula
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="circle" data-shape-label="Círculo">
+          <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></svg> Círculo
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="triangle" data-shape-label="Triângulo">
+          <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="12 4 21 19 3 19"/></svg> Triângulo
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="diamond" data-shape-label="Losango">
+          <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="12 3 21 12 12 21 3 12"/></svg> Losango
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="pentagon" data-shape-label="Pentágono">
+          <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="12 3 21 9.8 17.5 20 6.5 20 3 9.8"/></svg> Pentágono
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="hexagon" data-shape-label="Hexágono">
+          <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="7 4 17 4 21.5 12 17 20 7 20 2.5 12"/></svg> Hexágono
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="parallelogram" data-shape-label="Paralelogramo">
+          <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="7 6 21 6 17 18 3 18"/></svg> Paralelogramo
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="star" data-shape-label="Estrela">
+          <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.9 12 17.8 6.2 20.9 7.3 14.4 2.6 9.8 9.1 8.9"/></svg> Estrela
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="cloud" data-shape-label="Nuvem">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="M18 18H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 1 9z"/></svg> Nuvem
+        </button>
+        <button type="button" class="shape-option-btn" data-shape-tool="callout" data-shape-label="Balão">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Balão de Fala
+        </button>
       </div>
     </div>
 
@@ -2247,6 +2396,8 @@
       function atualizarVisorZoom() {
         const pct = Math.round((camera.zoom || 1) * 100) + '%';
         if (zoomBadge) zoomBadge.innerText = pct;
+        const fzpVal = document.getElementById('fzp-zoom-val');
+        if (fzpVal) fzpVal.textContent = pct;
       }
 
       function verificarClipboardTela() {
@@ -2278,11 +2429,12 @@
         if (selectScreenNumber) {
           selectScreenNumber.innerHTML = screens.map((sc, idx) => {
             const qtdItens = Array.isArray(sc.shapes) ? sc.shapes.length : 0;
-            return `<option value="${idx}" ${idx === activeScreenIndex ? 'selected' : ''}>🖥️ Tela ${idx + 1} / ${screens.length}${qtdItens > 0 ? ` (${qtdItens})` : ''}</option>`;
+            const nomeTela = sc.title ? `${idx + 1}. ${sc.title}` : `Tela ${idx + 1} / ${screens.length}`;
+            return `<option value="${idx}" ${idx === activeScreenIndex ? 'selected' : ''}>${nomeTela}${qtdItens > 0 ? ` (${qtdItens})` : ''}</option>`;
           }).join('');
         }
         if (badgeLeitura) {
-          badgeLeitura.innerHTML = `📡 Ao Vivo • <b>🖥️ Tela ${activeScreenIndex + 1} de ${screens.length}</b>`;
+          badgeLeitura.innerHTML = `<span class="live-dot-pulse"></span>Ao Vivo • <b>Tela ${activeScreenIndex + 1} de ${screens.length}</b>`;
         }
         verificarClipboardTela();
       }
@@ -2327,7 +2479,10 @@
         telaEspera.style.display = 'none';
         const bloquearFerramentas = (role === 'aluno' && isReadonly);
         if (sidebarEl) sidebarEl.style.display = bloquearFerramentas ? 'none' : 'flex';
-        if (quickDockEl) quickDockEl.style.display = bloquearFerramentas ? 'none' : 'flex';
+                     if (quickDockEl) quickDockEl.style.display = bloquearFerramentas ? 'none' : 'flex';
+                     const zoomPillEl = document.getElementById('floating-zoom-pill');
+                      if (zoomPillEl) zoomPillEl.style.display = bloquearFerramentas ? 'none' : 'inline-flex';
+                      if (typeof atualizarSubbarraFerramenta === 'function') atualizarSubbarraFerramenta();
         if (uiTopBar) uiTopBar.style.display = bloquearFerramentas ? 'none' : 'flex';
         if (uiBottomBar) uiBottomBar.style.display = bloquearFerramentas ? 'none' : 'flex';
         if (uiStudioBar) uiStudioBar.style.display = bloquearFerramentas ? 'none' : 'flex';
@@ -2527,11 +2682,6 @@
         }
         c.restore();
 
-        c.fillStyle = ehFundoEscuro ? 'rgba(226, 232, 240, 0.72)' : 'rgba(100, 116, 139, 0.72)';
-        c.font = '800 12.5px "Segoe UI", sans-serif';
-        c.textAlign = 'left';
-        c.textBaseline = 'bottom';
-        c.fillText(`🖥️ Tela ${activeScreenIndex + 1} de ${screens.length} • Zoom ${Math.round(camera.zoom * 100)}%`, 16, height - 10);
         c.restore();
       }
 
@@ -6651,6 +6801,8 @@
         return out;
       }
 
+      let eraserEraseObjects = false;
+
       function apagarComBorrachaNoSegmento(ptA, ptB, raio, apagarObjetos = false) {
         let modificou = false;
         const novasFormas = [];
@@ -6727,7 +6879,7 @@
           // 🛡️ Proteção inteligente: borracha normal apaga apenas tinta (lápis e marca-texto),
           // preservando caixas de texto, mapas, tabelas, imagens, formas e cortinas.
           // Segure Shift + Borracha caso queira apagar também objetos estruturados.
-          if (!apagarObjetos) {
+          if (!apagarObjetos && !eraserEraseObjects) {
             novasFormas.push(s);
             continue;
           }
@@ -7747,6 +7899,89 @@
         if (typeof fecharPopoversExtras === 'function') fecharPopoversExtras();
       }
 
+      const toolSubbarEl = document.getElementById('tool-subbar');
+      toolSubbarEl?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      toolSubbarEl?.addEventListener('click', (e) => e.stopPropagation());
+
+      function aplicarEspessuraGlobal(novoTamanho) {
+        currentSize = parseInt(novoTamanho, 10) || 6;
+        document.querySelectorAll('.size-btn').forEach(b => {
+          b.classList.toggle('active', parseInt(b.dataset.size, 10) === currentSize);
+        });
+        atualizarSubbarraFerramenta();
+      }
+
+      function atualizarSubbarraFerramenta() {
+        if (!toolSubbarEl) return;
+        const bloqueado = (role === 'aluno' && isReadonly) || !isAllowed;
+        const ferramentasComBarra = ['pen', 'highlighter', 'eraser'];
+        if (bloqueado || !ferramentasComBarra.includes(currentTool)) {
+          toolSubbarEl.style.display = 'none';
+          return;
+        }
+
+        const ehEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
+        const tamanhos = [
+          { val: 3,  dot: 5,  ring: 9,  lbl: 'Fino' },
+          { val: 6,  dot: 8,  ring: 13, lbl: 'Médio' },
+          { val: 11, dot: 12, ring: 17, lbl: 'Grosso' }
+        ];
+        let html = '';
+
+        if (currentTool === 'pen' || currentTool === 'highlighter') {
+          const paletaRapida = currentTool === 'highlighter'
+            ? ['#facc15', '#4ade80', '#38bdf8', '#f472b6', '#fb923c']
+            : (ehEscuro
+                ? ['#ffffff', '#fde047', '#38bdf8', '#4ade80', '#fb7185', '#c084fc']
+                : ['#0f172a', '#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea']);
+
+          html += paletaRapida.map(cHex => {
+            const ativo = currentColor.toLowerCase() === cHex.toLowerCase();
+            return `<button type="button" class="tsb-color-btn ${ativo ? 'active' : ''}" data-tsb-color="${cHex}" style="background:${cHex};" title="Cor rápida"></button>`;
+          }).join('');
+
+          html += '<div class="tsb-sep"></div>';
+          html += tamanhos.map(t => {
+            const ativo = currentSize === t.val;
+            return `<button type="button" class="tsb-size-btn ${ativo ? 'active' : ''}" data-tsb-size="${t.val}" title="Traço ${t.lbl}"><span class="tsb-size-dot" style="width:${t.dot}px; height:${t.dot}px;"></span></button>`;
+          }).join('');
+        } else if (currentTool === 'eraser') {
+          html += tamanhos.map(t => {
+            const ativo = currentSize === t.val;
+            return `<button type="button" class="tsb-size-btn ${ativo ? 'active' : ''}" data-tsb-size="${t.val}" title="Borracha ${t.lbl}"><span class="tsb-size-ring" style="width:${t.ring}px; height:${t.ring}px;"></span></button>`;
+          }).join('');
+
+          html += '<div class="tsb-sep"></div>';
+          html += `
+            <div class="tsb-mode-wrap" title="Escolha o que a borracha apaga">
+              <button type="button" class="tsb-mode-btn ${!eraserEraseObjects ? 'active' : ''}" data-tsb-eraser-mode="ink">Só Tinta</button>
+              <button type="button" class="tsb-mode-btn ${eraserEraseObjects ? 'active danger-mode' : ''}" data-tsb-eraser-mode="all">Objetos</button>
+            </div>
+          `;
+        }
+
+        toolSubbarEl.innerHTML = html;
+        toolSubbarEl.style.display = 'inline-flex';
+
+        toolSubbarEl.querySelectorAll('[data-tsb-color]').forEach(btn => {
+          btn.onclick = () => aplicarCorAtivaGlobal(btn.dataset.tsbColor);
+        });
+        toolSubbarEl.querySelectorAll('[data-tsb-size]').forEach(btn => {
+          btn.onclick = () => aplicarEspessuraGlobal(btn.dataset.tsbSize);
+        });
+        toolSubbarEl.querySelectorAll('[data-tsb-eraser-mode]').forEach(btn => {
+          btn.onclick = () => {
+            eraserEraseObjects = (btn.dataset.tsbEraserMode === 'all');
+            atualizarSubbarraFerramenta();
+          };
+        });
+      }
+
+      document.getElementById('fzp-zoom-out')?.addEventListener('click', () => aplicarZoomNoPonto(0.84));
+      document.getElementById('fzp-zoom-in')?.addEventListener('click', () => aplicarZoomNoPonto(1.18));
+      document.getElementById('fzp-zoom-val')?.addEventListener('click', resetarZoom100);
+      document.getElementById('fzp-fit')?.addEventListener('click', enquadrarConteudoTela);
+
       function aplicarCorAtivaGlobal(novaCor) {
         currentColor = novaCor;
         const circleSidebar = document.getElementById('current-color-circle');
@@ -7759,6 +7994,7 @@
           s.classList.toggle('active', s.dataset.color?.toLowerCase() === currentColor.toLowerCase());
         });
         sincronizarIconeLapisComCor();
+        atualizarSubbarraFerramenta();
         atualizarCursorPro();
       }
 
@@ -7774,7 +8010,7 @@
           limparSelecaoTotal();
         }
         if (novaTool === 'highlighter' && ['#0f172a', '#ffffff'].includes(currentColor.toLowerCase())) {
-          aplicarCorAtivaGlobal('#f59e0b');
+          aplicarCorAtivaGlobal('#facc15');
         }
 
         currentTool = novaTool;
@@ -7789,6 +8025,7 @@
         document.getElementById('focus-btn-laser')?.classList.toggle('active', novaTool === 'laser');
 
         sincronizarIconeLapisComCor();
+        atualizarSubbarraFerramenta();
         fecharPopoversFlutuantes();
         atualizarCursorPro();
         desenharQuadro();
@@ -7852,10 +8089,7 @@
       };
 
       document.querySelectorAll('.size-btn').forEach(btn => {
-        btn.onclick = () => {
-          currentSize = parseInt(btn.dataset.size, 10) || 6;
-          document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b === btn));
-        };
+        btn.onclick = () => aplicarEspessuraGlobal(btn.dataset.size);
       });
 
       document.querySelectorAll('.shape-option-btn').forEach(btn => {
@@ -10636,6 +10870,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         } else if (!ehEscuro && currentColor.toLowerCase() === '#ffffff') {
           aplicarCorAtivaGlobal('#0f172a');
         }
+        atualizarSubbarraFerramenta();
         guardarEstadoNaTelaAtual();
         desenharQuadro();
         agendarSalvamentoNuvem(30);
@@ -10685,12 +10920,16 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         confirmModalCallback = null;
       }
 
-      function abrirConfirmacaoBonita({ icone = '🧹', titulo = 'Confirmar ação', mensagem = '', textoConfirmar = 'Confirmar', onConfirm }) {
+      function abrirConfirmacaoBonita({ icone = 'trash', titulo = 'Confirmar ação', mensagem = '', textoConfirmar = 'Confirmar', onConfirm }) {
         if (!confirmModalEl) {
           if (onConfirm) onConfirm();
           return;
         }
-        document.getElementById('lousa-confirm-icon').innerText = icone;
+        const ehLimpar = icone === '🧹' || icone === 'clean';
+        const svgModal = ehLimpar
+          ? '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l10-10c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 20"/><path d="M8.5 8.5l7 7"/></svg>'
+          : '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+        document.getElementById('lousa-confirm-icon').innerHTML = svgModal;
         document.getElementById('lousa-confirm-title').innerText = titulo;
         document.getElementById('lousa-confirm-msg').innerText = mensagem;
         document.getElementById('lousa-confirm-ok').innerText = textoConfirmar;
@@ -12107,16 +12346,22 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       function atualizarBadgeSalvamento(estado, textoCustom = '') {
         if (!saveStatusEl) return;
         saveStatusEl.classList.remove('saved', 'saving', 'offline');
+        let svgIcon = '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+        let texto = textoCustom || 'Salvo';
         if (estado === 'saving') {
           saveStatusEl.classList.add('saving');
-          saveStatusEl.textContent = textoCustom || '⏳ Salvando...';
+          svgIcon = '<svg class="ico-svg ico-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>';
+          texto = textoCustom || 'Salvando...';
         } else if (estado === 'offline') {
           saveStatusEl.classList.add('offline');
-          saveStatusEl.textContent = textoCustom || '⚠️ Offline (salvo local)';
+          svgIcon = '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+          texto = textoCustom || 'Offline (local)';
         } else {
           saveStatusEl.classList.add('saved');
-          saveStatusEl.textContent = textoCustom || '☁️ Salvo';
         }
+        saveStatusEl.innerHTML = `${svgIcon}<span></span>`;
+        const sp = saveStatusEl.querySelector('span');
+        if (sp) sp.textContent = texto;
       }
 
       function chaveBackupLocal(salaId) {
