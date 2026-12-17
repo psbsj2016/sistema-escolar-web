@@ -1347,6 +1347,244 @@
     }
     .pro-align-opt:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
     .pro-align-opt.active { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+
+    /* ✨ ETAPA 3: MENU BOTÃO DIREITO, ALINHAMENTO MÚLTIPLO, TELAS RENOMEÁVEIS, TOAST E ATALHOS */
+    #lousa-context-menu {
+      display: none;
+      position: fixed;
+      z-index: 94;
+      min-width: 214px;
+      max-width: 260px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(18px);
+      border: 1px solid #cbd5e1;
+      border-radius: 13px;
+      padding: 6px;
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(15, 23, 42, 0.08);
+      flex-direction: column;
+      gap: 2px;
+      animation: popIn 0.12s ease;
+    }
+    .ctx-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #1e293b;
+      height: 31px;
+      padding: 0 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .ctx-item:hover { background: #eff6ff; color: #1d4ed8; }
+    .ctx-item.danger { color: #dc2626; }
+    .ctx-item.danger:hover { background: #fff1f2; color: #b91c1c; }
+    .ctx-item:disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
+    .ctx-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .ctx-left .ico-svg { width: 14px; height: 14px; }
+    .ctx-kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: #64748b;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .ctx-sep { height: 1px; background: #e2e8f0; margin: 4px 4px; }
+
+    /* Alinhamento múltiplo */
+    #pro-multi-align-popover { min-width: 236px; }
+    .pro-align-opt:disabled { opacity: 0.38; cursor: not-allowed; pointer-events: none; }
+
+    /* Miniaturas de telas: renomear e reordenar */
+    #screens-thumbs-popover { width: 392px; }
+    .screen-thumb-footer { gap: 4px; padding: 5px 6px; }
+    .screen-thumb-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+    .screen-thumb-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .screen-thumb-mini-btn {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 5px;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s ease;
+    }
+    .screen-thumb-mini-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .screen-thumb-mini-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+    .screen-thumb-mini-btn .ico-svg { width: 11px; height: 11px; stroke-width: 2.3; }
+    .screen-thumb-rename-input {
+      flex: 1;
+      min-width: 0;
+      height: 22px;
+      border: 1.5px solid #2563eb;
+      border-radius: 5px;
+      padding: 0 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+
+    /* Toast próprio da lousa */
+    #lousa-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translate(-50%, 14px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 96;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 14px 34px rgba(2, 6, 23, 0.35);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+    }
+    #lousa-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #lousa-toast.success { border-color: rgba(16, 185, 129, 0.55); }
+    #lousa-toast.success .ico-svg { color: #34d399; }
+    #lousa-toast.info .ico-svg { color: #60a5fa; }
+    #lousa-toast.warning { border-color: rgba(245, 158, 11, 0.55); }
+    #lousa-toast.warning .ico-svg { color: #fbbf24; }
+
+    /* Modal limpo de Atalhos de Teclado (?) */
+    #lousa-shortcuts-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .shortcuts-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 680px;
+      max-height: min(600px, calc(100dvh - 32px));
+      border-radius: 18px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 28px 70px rgba(15, 23, 42, 0.32);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: popIn 0.16s ease;
+    }
+    .shortcuts-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid #e2e8f0;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+    .shortcuts-header h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .shortcuts-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .shortcuts-col {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .shortcuts-col-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: #2563eb;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .shortcut-keys {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .shortcut-keys kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      padding: 2px 6px;
+    }
+    @media (max-width: 640px) {
+      .shortcuts-body { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -2279,6 +2517,72 @@
         <div class="lousa-confirm-actions">
           <button type="button" class="lousa-confirm-btn cancel" id="lousa-confirm-cancel">Cancelar</button>
           <button type="button" class="lousa-confirm-btn danger" id="lousa-confirm-ok">Sim, limpar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MENU RÁPIDO DO BOTÃO DIREITO -->
+    <div id="lousa-context-menu" role="menu" aria-label="Menu rápido da lousa"></div>
+
+    <!-- POPOVER DE ALINHAMENTO E DISTRIBUIÇÃO (SELEÇÃO MÚLTIPLA) -->
+    <div id="pro-multi-align-popover" class="pro-mini-popover" role="dialog" aria-label="Alinhar objetos selecionados"></div>
+
+    <!-- TOAST DISCRETO PARA AVISOS RÁPIDOS -->
+    <div id="lousa-toast" role="status" aria-live="polite"></div>
+
+    <!-- CARTÃO DE ATALHOS DE TECLADO (?) -->
+    <div id="lousa-shortcuts-modal" role="dialog" aria-label="Atalhos de teclado da lousa">
+      <div class="shortcuts-card">
+        <div class="shortcuts-header">
+          <h3>
+            <svg class="ico-svg" viewBox="0 0 24 24" style="color:#2563eb;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>
+            Atalhos de Teclado da Lousa
+          </h3>
+          <button type="button" class="mm-gal-close" id="btn-close-shortcuts" title="Fechar (Esc)">
+            <svg class="ico-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="shortcuts-body">
+          <div class="shortcuts-col">
+            <div class="shortcuts-col-title">Ferramentas</div>
+            <div class="shortcut-row"><span>Selecionar / Arrastar</span><span class="shortcut-keys"><kbd>V</kbd></span></div>
+            <div class="shortcut-row"><span>Lápis (Shift = linha reta)</span><span class="shortcut-keys"><kbd>P</kbd></span></div>
+            <div class="shortcut-row"><span>Marca-Texto Inteligente</span><span class="shortcut-keys"><kbd>H</kbd></span></div>
+            <div class="shortcut-row"><span>Caixa de Texto</span><span class="shortcut-keys"><kbd>T</kbd></span></div>
+            <div class="shortcut-row"><span>Borracha (Shift = objetos)</span><span class="shortcut-keys"><kbd>E</kbd></span></div>
+            <div class="shortcut-row"><span>Ponteiro Laser</span><span class="shortcut-keys"><kbd>L</kbd></span></div>
+            <div class="shortcut-row"><span>Retângulo / Seta</span><span class="shortcut-keys"><kbd>R</kbd><kbd>A</kbd></span></div>
+          </div>
+
+          <div class="shortcuts-col">
+            <div class="shortcuts-col-title">Edição &amp; Objetos</div>
+            <div class="shortcut-row"><span>Desfazer / Refazer</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Z</kbd><kbd>Y</kbd></span></div>
+            <div class="shortcut-row"><span>Copiar / Colar</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>C</kbd><kbd>V</kbd></span></div>
+            <div class="shortcut-row"><span>Duplicar seleção</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>D</kbd></span></div>
+            <div class="shortcut-row"><span>Selecionar tudo</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>A</kbd></span></div>
+            <div class="shortcut-row"><span>Editar item selecionado</span><span class="shortcut-keys"><kbd>Enter</kbd></span></div>
+            <div class="shortcut-row"><span>Mover fino / rápido</span><span class="shortcut-keys"><kbd>Setas</kbd><kbd>Shift</kbd></span></div>
+            <div class="shortcut-row"><span>Menu de contexto</span><span class="shortcut-keys"><kbd>Botão Dir.</kbd></span></div>
+          </div>
+
+          <div class="shortcuts-col">
+            <div class="shortcuts-col-title">Navegação &amp; Tela</div>
+            <div class="shortcut-row"><span>Mover quadro (Pan)</span><span class="shortcut-keys"><kbd>Espaço</kbd></span></div>
+            <div class="shortcut-row"><span>Abrir / Ocultar Menu</span><span class="shortcut-keys"><kbd>Tab</kbd></span></div>
+            <div class="shortcut-row"><span>Modo Foco / Apresentação</span><span class="shortcut-keys"><kbd>F</kbd></span></div>
+            <div class="shortcut-row"><span>Zoom + / - / 100%</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>+</kbd><kbd>-</kbd><kbd>0</kbd></span></div>
+            <div class="shortcut-row"><span>Tela anterior / próxima</span><span class="shortcut-keys"><kbd>PgUp</kbd><kbd>PgDn</kbd></span></div>
+            <div class="shortcut-row"><span>Atalhos de teclado</span><span class="shortcut-keys"><kbd>?</kbd></span></div>
+          </div>
+
+          <div class="shortcuts-col">
+            <div class="shortcuts-col-title">Mapas Mentais &amp; Tabelas</div>
+            <div class="shortcut-row"><span>Próximo / Anterior nó</span><span class="shortcut-keys"><kbd>Tab</kbd><kbd>Shift</kbd></span></div>
+            <div class="shortcut-row"><span>Criar subnó direto</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Enter</kbd></span></div>
+            <div class="shortcut-row"><span>Criar subnó (alternativo)</span><span class="shortcut-keys"><kbd>Alt</kbd><kbd>→</kbd></span></div>
+            <div class="shortcut-row"><span>Criar nó irmão</span><span class="shortcut-keys"><kbd>Alt</kbd><kbd>↓</kbd></span></div>
+            <div class="shortcut-row"><span>Confirmar / Fechar</span><span class="shortcut-keys"><kbd>Enter</kbd><kbd>Esc</kbd></span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -11970,26 +12274,118 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         return off.toDataURL('image/png');
       }
 
-      function abrirSeletorMiniaturasTelas(anchorBtn) {
-        if (!screensThumbsPopover || !screensThumbsGrid) return;
-        const estavaAberto = screensThumbsPopover.style.display === 'flex';
-        fecharPopoversFlutuantes();
-        if (estavaAberto) return;
+      function moverOrdemTela(idxOrigem, delta) {
+        const idxDest = idxOrigem + delta;
+        if (idxOrigem < 0 || idxDest < 0 || idxDest >= screens.length) return;
+        guardarEstadoNaTelaAtual();
+        const tmp = screens[idxOrigem];
+        screens[idxOrigem] = screens[idxDest];
+        screens[idxDest] = tmp;
 
+        if (activeScreenIndex === idxOrigem) activeScreenIndex = idxDest;
+        else if (activeScreenIndex === idxDest) activeScreenIndex = idxOrigem;
+
+        atualizarBarraNumeracaoTelas();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        renderizarGridMiniaturasTelas();
+        if (typeof mostrarToastLousa === 'function') mostrarToastLousa('Ordem das telas atualizada', 'info');
+      }
+
+      function iniciarRenomearTelaCard(idx, footEl) {
+        const sc = screens[idx];
+        if (!sc || !footEl) return;
+        const atual = sc.title || '';
+        footEl.innerHTML = '';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'screen-thumb-rename-input';
+        inp.maxLength = 32;
+        inp.placeholder = `Tela ${idx + 1}`;
+        inp.value = atual;
+        inp.onclick = (ev) => ev.stopPropagation();
+        inp.onpointerdown = (ev) => ev.stopPropagation();
+
+        let finalizado = false;
+        const confirmar = (salvar) => {
+          if (finalizado) return;
+          finalizado = true;
+          if (salvar) {
+            const novo = inp.value.trim();
+            if (novo !== atual) {
+              sc.title = novo;
+              atualizarBarraNumeracaoTelas();
+              agendarSalvamentoNuvem(30);
+              if (typeof mostrarToastLousa === 'function') {
+                mostrarToastLousa(novo ? `Tela renomeada para "${novo}"` : `Nome da Tela ${idx + 1} restaurado`, 'success');
+              }
+            }
+          }
+          renderizarGridMiniaturasTelas();
+        };
+
+        inp.onkeydown = (ev) => {
+          ev.stopPropagation();
+          if (ev.key === 'Enter') { ev.preventDefault(); confirmar(true); }
+          else if (ev.key === 'Escape') { ev.preventDefault(); confirmar(false); }
+        };
+        inp.onblur = () => confirmar(true);
+
+        footEl.appendChild(inp);
+        setTimeout(() => { inp.focus(); inp.select(); }, 15);
+      }
+
+      function renderizarGridMiniaturasTelas() {
+        if (!screensThumbsGrid) return;
         guardarEstadoNaTelaAtual();
         screensThumbsGrid.innerHTML = '';
+
         screens.forEach((sc, idx) => {
           const card = document.createElement('div');
           card.className = 'screen-thumb-card' + (idx === activeScreenIndex ? ' active' : '');
           const img = document.createElement('img');
           img.src = renderizarMiniaturaTela(sc, idx);
+
           const foot = document.createElement('div');
           foot.className = 'screen-thumb-footer';
+
           const lbl = document.createElement('span');
-          lbl.textContent = `Tela ${idx + 1}`;
+          lbl.className = 'screen-thumb-title';
+          lbl.textContent = sc.title ? `${idx + 1}. ${sc.title}` : `Tela ${idx + 1}`;
+          lbl.title = 'Duplo clique para renomear esta tela';
+          lbl.ondblclick = (ev) => { ev.stopPropagation(); iniciarRenomearTelaCard(idx, foot); };
           foot.appendChild(lbl);
 
+          const acts = document.createElement('div');
+          acts.className = 'screen-thumb-actions';
+
+          const btnRen = document.createElement('button');
+          btnRen.type = 'button';
+          btnRen.className = 'screen-thumb-mini-btn';
+          btnRen.title = 'Renomear tela';
+          btnRen.innerHTML = '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
+          btnRen.onclick = (ev) => { ev.stopPropagation(); iniciarRenomearTelaCard(idx, foot); };
+          acts.appendChild(btnRen);
+
           if (screens.length > 1) {
+            const btnPrev = document.createElement('button');
+            btnPrev.type = 'button';
+            btnPrev.className = 'screen-thumb-mini-btn';
+            btnPrev.title = 'Mover tela para antes';
+            btnPrev.disabled = (idx === 0);
+            btnPrev.innerHTML = '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>';
+            btnPrev.onclick = (ev) => { ev.stopPropagation(); moverOrdemTela(idx, -1); };
+            acts.appendChild(btnPrev);
+
+            const btnNext = document.createElement('button');
+            btnNext.type = 'button';
+            btnNext.className = 'screen-thumb-mini-btn';
+            btnNext.title = 'Mover tela para depois';
+            btnNext.disabled = (idx === screens.length - 1);
+            btnNext.innerHTML = '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
+            btnNext.onclick = (ev) => { ev.stopPropagation(); moverOrdemTela(idx, 1); };
+            acts.appendChild(btnNext);
+
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'screen-thumb-del';
@@ -12001,9 +12397,10 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               if (idx !== activeScreenIndex) carregarTelaPorIndice(idx, false);
               document.getElementById('btn-delete-screen')?.click();
             };
-            foot.appendChild(delBtn);
+            acts.appendChild(delBtn);
           }
 
+          foot.appendChild(acts);
           card.appendChild(img);
           card.appendChild(foot);
           card.onclick = () => {
@@ -12012,8 +12409,16 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           };
           screensThumbsGrid.appendChild(card);
         });
+      }
 
-        abrirPopoverExtraAncorado(screensThumbsPopover, anchorBtn, 366, 360);
+      function abrirSeletorMiniaturasTelas(anchorBtn) {
+        if (!screensThumbsPopover || !screensThumbsGrid) return;
+        const estavaAberto = screensThumbsPopover.style.display === 'flex';
+        fecharPopoversFlutuantes();
+        if (estavaAberto) return;
+
+        renderizarGridMiniaturasTelas();
+        abrirPopoverExtraAncorado(screensThumbsPopover, anchorBtn, 404, 410);
       }
 
       document.getElementById('qd-screen-indicator')?.addEventListener('click', (e) => {
@@ -12227,12 +12632,16 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         }
         c.restore();
 
-        if (totalTelas > 1) {
-          c.fillStyle = ehEscuro ? 'rgba(226, 232, 240, 0.55)' : 'rgba(100, 116, 139, 0.55)';
+        const tituloTelaExp = screens[idxTela]?.title ? String(screens[idxTela].title).trim() : '';
+        if (totalTelas > 1 || tituloTelaExp) {
+          c.fillStyle = ehEscuro ? 'rgba(226, 232, 240, 0.62)' : 'rgba(100, 116, 139, 0.65)';
           c.font = '700 12px "Inter", sans-serif';
           c.textAlign = 'right';
           c.textBaseline = 'bottom';
-          c.fillText(`Página ${idxTela + 1} / ${totalTelas}`, width - 16, height - 10);
+          const rotuloExp = tituloTelaExp
+            ? `${tituloTelaExp}  •  Página ${idxTela + 1} / ${totalTelas}`
+            : `Página ${idxTela + 1} / ${totalTelas}`;
+          c.fillText(rotuloExp, width - 16, height - 10);
         }
         c.restore();
       }
@@ -12524,8 +12933,9 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               items: JSON.parse(JSON.stringify(listaCopia)),
               sourceScreenId: screens[activeScreenIndex]?.id || ''
             };
-            atualizarBadgeSalvamento('saved', listaCopia.length > 1 ? `${listaCopia.length} itens copiados` : 'Copiado');
-            setTimeout(() => atualizarBadgeSalvamento(hasPendingLocalChanges ? 'saving' : 'saved'), 1500);
+            if (typeof mostrarToastLousa === 'function') {
+              mostrarToastLousa(listaCopia.length > 1 ? `${listaCopia.length} itens copiados` : 'Objeto copiado', 'success');
+            }
           }
         } else if ((e.ctrlKey || e.metaKey) && tecla === 'd' && podeEditar) {
           if (selectedShapes.length > 1) {
@@ -13581,6 +13991,447 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         selectFundo?.addEventListener('change', atualizarPaletaPrincipalModoFundo);
         sincronizarCompactToolbarsUI();
       })();
+
+      // =========================================================================
+      // 🚀 ETAPA 3: TOAST PRÓPRIO, ATALHOS (?), ALINHAMENTO MÚLTIPLO E MENU BOTÃO DIREITO
+      // =========================================================================
+      const lousaToastEl = document.getElementById('lousa-toast');
+      const lousaCtxMenuEl = document.getElementById('lousa-context-menu');
+      const proMultiAlignPop = document.getElementById('pro-multi-align-popover');
+      const shortcutsModalEl = document.getElementById('lousa-shortcuts-modal');
+      let lousaToastTimer = null;
+
+      function mostrarToastLousa(mensagem, tipo = 'info', duracao = 2200) {
+        if (!lousaToastEl || !mensagem) return;
+        clearTimeout(lousaToastTimer);
+        const ico = tipo === 'success'
+          ? '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+          : (tipo === 'warning'
+              ? '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+              : '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>');
+        lousaToastEl.className = tipo;
+        lousaToastEl.innerHTML = `${ico}<span></span>`;
+        const sp = lousaToastEl.querySelector('span');
+        if (sp) sp.textContent = String(mensagem);
+        requestAnimationFrame(() => lousaToastEl.classList.add('show'));
+        lousaToastTimer = setTimeout(() => lousaToastEl.classList.remove('show'), duracao);
+      }
+
+      function fecharMenuContextoLousa() {
+        if (lousaCtxMenuEl) lousaCtxMenuEl.style.display = 'none';
+      }
+
+      function fecharPopoverAlinhamentoMultiplo() {
+        if (proMultiAlignPop) proMultiAlignPop.style.display = 'none';
+        document.getElementById('ofb-multi-align')?.classList.remove('open');
+      }
+
+      function alternarModalAtalhos(forcar = null) {
+        if (!shortcutsModalEl) return;
+        const abrir = forcar !== null ? !!forcar : (shortcutsModalEl.style.display !== 'flex');
+        if (abrir) {
+          fecharPopoversFlutuantes();
+          fecharMenuContextoLousa();
+          fecharPopoverAlinhamentoMultiplo();
+        }
+        shortcutsModalEl.style.display = abrir ? 'flex' : 'none';
+      }
+
+      // 1. Injeta o botão "?" na Pílula de Zoom
+      (function configurarAtalhosNaPilulaZoom() {
+        const zoomPill = document.getElementById('floating-zoom-pill');
+        if (zoomPill && !document.getElementById('fzp-shortcuts')) {
+          const sep = document.createElement('div');
+          sep.className = 'fzp-sep';
+          const btnHelp = document.createElement('button');
+          btnHelp.type = 'button';
+          btnHelp.id = 'fzp-shortcuts';
+          btnHelp.className = 'fzp-btn';
+          btnHelp.title = 'Atalhos de teclado (?)';
+          btnHelp.innerHTML = '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+          btnHelp.onclick = (e) => { e.stopPropagation(); alternarModalAtalhos(); };
+          zoomPill.appendChild(sep);
+          zoomPill.appendChild(btnHelp);
+        }
+
+        document.getElementById('btn-close-shortcuts')?.addEventListener('click', () => alternarModalAtalhos(false));
+        shortcutsModalEl?.addEventListener('click', (e) => {
+          if (e.target === shortcutsModalEl) alternarModalAtalhos(false);
+        });
+      })();
+
+      // 2. Alinhamento e Distribuição Automática na Seleção Múltipla
+      function alinharObjetosSelecionados(modo) {
+        const itens = selectedShapes.filter(s => s && !s.locked && shapes.includes(s));
+        const idsTextos = new Set(itens.filter(s => s.tool === 'text' && s.id).map(s => s.id));
+        const alvos = itens.filter(s => !(s.tool === 'highlighter' && s.linkedTextId && idsTextos.has(s.linkedTextId)));
+        const medidos = alvos.map(item => ({ item, box: obterCaixaQualquerObjeto(item) })).filter(m => m.box);
+        if (medidos.length < 2) return;
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        medidos.forEach(({ box }) => {
+          if (box.x < minX) minX = box.x;
+          if (box.x + box.w > maxX) maxX = box.x + box.w;
+          if (box.y < minY) minY = box.y;
+          if (box.y + box.h > maxY) maxY = box.y + box.h;
+        });
+        const midX = (minX + maxX) / 2;
+        const midY = (minY + maxY) / 2;
+
+        registrarHistoricoUndo();
+        let rotuloAviso = 'Objetos alinhados';
+
+        if (modo === 'distH' && medidos.length >= 3) {
+          const ord = [...medidos].sort((a, b) => a.box.x - b.box.x);
+          const somaW = ord.reduce((acc, m) => acc + m.box.w, 0);
+          const span = (ord[ord.length - 1].box.x + ord[ord.length - 1].box.w) - ord[0].box.x;
+          const gap = (span - somaW) / (ord.length - 1);
+          let cursor = ord[0].box.x;
+          ord.forEach((m, i) => {
+            if (i > 0 && i < ord.length - 1) moverObjetoDelta(m.item, cursor - m.box.x, 0, itens);
+            cursor += m.box.w + gap;
+          });
+          rotuloAviso = 'Espaçamento horizontal distribuído';
+        } else if (modo === 'distV' && medidos.length >= 3) {
+          const ord = [...medidos].sort((a, b) => a.box.y - b.box.y);
+          const somaH = ord.reduce((acc, m) => acc + m.box.h, 0);
+          const span = (ord[ord.length - 1].box.y + ord[ord.length - 1].box.h) - ord[0].box.y;
+          const gap = (span - somaH) / (ord.length - 1);
+          let cursor = ord[0].box.y;
+          ord.forEach((m, i) => {
+            if (i > 0 && i < ord.length - 1) moverObjetoDelta(m.item, 0, cursor - m.box.y, itens);
+            cursor += m.box.h + gap;
+          });
+          rotuloAviso = 'Espaçamento vertical distribuído';
+        } else {
+          medidos.forEach(({ item, box }) => {
+            let dx = 0, dy = 0;
+            if (modo === 'left') dx = minX - box.x;
+            else if (modo === 'centerX') dx = midX - (box.x + box.w / 2);
+            else if (modo === 'right') dx = maxX - (box.x + box.w);
+            else if (modo === 'top') dy = minY - box.y;
+            else if (modo === 'centerY') dy = midY - (box.y + box.h / 2);
+            else if (modo === 'bottom') dy = maxY - (box.y + box.h);
+            if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) moverObjetoDelta(item, dx, dy, itens);
+          });
+        }
+
+        guardarEstadoNaTelaAtual();
+        sincronizarBarrasSelecao();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        mostrarToastLousa(rotuloAviso, 'success');
+      }
+
+      function abrirPopoverAlinhamentoMultiplo(anchorBtn) {
+        if (!proMultiAlignPop || !anchorBtn) return;
+        const jaAberto = proMultiAlignPop.style.display === 'flex';
+        fecharMiniPopoversPro();
+        fecharPopoverAlinhamentoMultiplo();
+        if (jaAberto) return;
+
+        cancelarAutoOcultarBarras();
+        anchorBtn.classList.add('open');
+        const podeDistribuir = selectedShapes.filter(s => s && !s.locked).length >= 3;
+
+        proMultiAlignPop.innerHTML = `
+          <div class="pro-mp-title"><span>Alinhar Horizontal</span></div>
+          <div class="pro-align-row">
+            <button type="button" class="pro-align-opt" data-ma="left" title="Alinhar à esquerda">
+              <svg class="ico-svg" viewBox="0 0 24 24"><line x1="4" y1="3" x2="4" y2="21"/><rect x="8" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></svg>
+            </button>
+            <button type="button" class="pro-align-opt" data-ma="centerX" title="Centralizar horizontalmente">
+              <svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="7" y="14" width="10" height="4" rx="1"/></svg>
+            </button>
+            <button type="button" class="pro-align-opt" data-ma="right" title="Alinhar à direita">
+              <svg class="ico-svg" viewBox="0 0 24 24"><line x1="20" y1="3" x2="20" y2="21"/><rect x="4" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></svg>
+            </button>
+          </div>
+          <div class="pro-mp-title" style="margin-top:2px;"><span>Alinhar Vertical</span></div>
+          <div class="pro-align-row">
+            <button type="button" class="pro-align-opt" data-ma="top" title="Alinhar pelo topo">
+              <svg class="ico-svg" viewBox="0 0 24 24"><line x1="3" y1="4" x2="21" y2="4"/><rect x="6" y="8" width="4" height="12" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/></svg>
+            </button>
+            <button type="button" class="pro-align-opt" data-ma="centerY" title="Centralizar verticalmente">
+              <svg class="ico-svg" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="7" width="4" height="10" rx="1"/></svg>
+            </button>
+            <button type="button" class="pro-align-opt" data-ma="bottom" title="Alinhar pela base">
+              <svg class="ico-svg" viewBox="0 0 24 24"><line x1="3" y1="20" x2="21" y2="20"/><rect x="6" y="4" width="4" height="12" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/></svg>
+            </button>
+          </div>
+          <div class="pro-mp-title" style="margin-top:2px;"><span>Distribuir Espaçamento (3+ itens)</span></div>
+          <div class="pro-align-row">
+            <button type="button" class="pro-align-opt" data-ma="distH" ${podeDistribuir ? '' : 'disabled'} title="Distribuir horizontalmente">↔ Horizontal</button>
+            <button type="button" class="pro-align-opt" data-ma="distV" ${podeDistribuir ? '' : 'disabled'} title="Distribuir verticalmente">↕ Vertical</button>
+          </div>
+        `;
+
+        proMultiAlignPop.style.display = 'flex';
+        posicionarMiniPopoverPro(proMultiAlignPop, anchorBtn);
+
+        proMultiAlignPop.querySelectorAll('[data-ma]').forEach(btn => {
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.onclick = () => {
+            alinharObjetosSelecionados(btn.dataset.ma);
+            fecharPopoverAlinhamentoMultiplo();
+          };
+        });
+      }
+
+      proMultiAlignPop?.addEventListener('click', (e) => e.stopPropagation());
+      proMultiAlignPop?.addEventListener('pointerdown', (e) => { e.stopPropagation(); cancelarAutoOcultarBarras(); });
+
+      // Injeta o botão "Alinhar" na barra unificada quando houver 2+ objetos selecionados
+      (function configurarBotaoAlinharMultiSelecao() {
+        const badgeMulti = document.getElementById('ofb-multi-badge');
+        if (!badgeMulti || !objFloatingBar || document.getElementById('ofb-multi-align')) return;
+        const btnAlign = document.createElement('button');
+        btnAlign.type = 'button';
+        btnAlign.id = 'ofb-multi-align';
+        btnAlign.className = 'pro-pop-trigger';
+        btnAlign.style.display = 'none';
+        btnAlign.title = 'Alinhar e distribuir objetos selecionados';
+        btnAlign.innerHTML = `<svg class="ico-svg" viewBox="0 0 24 24"><line x1="4" y1="3" x2="4" y2="21"/><rect x="8" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></svg><span>Alinhar</span>${PRO_CARET_SVG}`;
+        btnAlign.addEventListener('mousedown', (e) => e.preventDefault());
+        btnAlign.addEventListener('click', (e) => {
+          e.stopPropagation();
+          abrirPopoverAlinhamentoMultiplo(btnAlign);
+        });
+        badgeMulti.insertAdjacentElement('afterend', btnAlign);
+
+        const syncMultiAlign = () => {
+          const vis = selectedShapes.length > 1 && objFloatingBar.style.display === 'flex';
+          btnAlign.style.display = vis ? 'inline-flex' : 'none';
+          if (!vis) fecharPopoverAlinhamentoMultiplo();
+        };
+        new MutationObserver(syncMultiAlign).observe(badgeMulti, { attributes: true, attributeFilter: ['style'] });
+        new MutationObserver(syncMultiAlign).observe(objFloatingBar, { attributes: true, attributeFilter: ['style'] });
+      })();
+
+      // 3. Menu Rápido no Botão Direito do Mouse (Context Menu)
+      const CTX_ICOS = {
+        edit:    '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
+        copy:    '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+        paste:   '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>',
+        dup:     '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+        front:   '<svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+        back:    '<svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
+        lock:    '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+        unlock:  '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',
+        trash:   '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+        eye:     '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+        align:   '<svg class="ico-svg" viewBox="0 0 24 24"><line x1="4" y1="3" x2="4" y2="21"/><rect x="8" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></svg>',
+        fit:     '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+        selAll:  '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg>',
+        plus:    '<svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        help:    '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+      };
+
+      function encontrarElementoParaBotaoDireito(pt) {
+        const toolOrig = currentTool;
+        currentTool = 'select';
+        let hit = null;
+        try { hit = encontrarElementoNoPonto(pt); } finally { currentTool = toolOrig; }
+        return hit?.shape || null;
+      }
+
+      function copiarListaParaClipboard(lista) {
+        const validos = (lista || []).filter(s => s && shapes.includes(s));
+        if (validos.length === 0) return;
+        copiedShapeClipboard = {
+          items: JSON.parse(JSON.stringify(validos)),
+          sourceScreenId: screens[activeScreenIndex]?.id || ''
+        };
+        mostrarToastLousa(validos.length > 1 ? `${validos.length} itens copiados` : 'Objeto copiado', 'success');
+      }
+
+      function abrirMenuContextoLousa(clientX, clientY, itens) {
+        if (!lousaCtxMenuEl) return;
+        fecharPopoversFlutuantes();
+        fecharPopoverAlinhamentoMultiplo();
+
+        lousaCtxMenuEl.innerHTML = '';
+        itens.forEach(it => {
+          if (it === 'sep') {
+            const sep = document.createElement('div');
+            sep.className = 'ctx-sep';
+            lousaCtxMenuEl.appendChild(sep);
+            return;
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ctx-item' + (it.danger ? ' danger' : '');
+          if (it.disabled) btn.disabled = true;
+          btn.innerHTML = `<span class="ctx-left">${CTX_ICOS[it.icon] || ''}<span>${it.label}</span></span>${it.kbd ? `<span class="ctx-kbd">${it.kbd}</span>` : ''}`;
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            fecharMenuContextoLousa();
+            if (typeof it.action === 'function') it.action();
+          };
+          lousaCtxMenuEl.appendChild(btn);
+        });
+
+        lousaCtxMenuEl.style.display = 'flex';
+        const r = lousaCtxMenuEl.getBoundingClientRect();
+        const lx = Math.max(8, Math.min(window.innerWidth - r.width - 8, clientX));
+        const ty = Math.max(8, Math.min(window.innerHeight - r.height - 8, clientY));
+        lousaCtxMenuEl.style.left = Math.round(lx) + 'px';
+        lousaCtxMenuEl.style.top = Math.round(ty) + 'px';
+      }
+
+      canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if ((role === 'aluno' && isReadonly) || !isAllowed || editorOuModalAberto()) return;
+
+        const pt = telaParaQuadro(e.clientX, e.clientY);
+        const temClipboard = Boolean(copiedShapeClipboard && Array.isArray(copiedShapeClipboard.items) && copiedShapeClipboard.items.length > 0);
+
+        // Caso 1: Clique direito dentro de uma seleção múltipla ativa
+        if (selectedShapes.length > 1) {
+          const grpBox = obterCaixaGrupo(selectedShapes);
+          if (grpBox && pt.x >= grpBox.x - 6 && pt.x <= grpBox.x + grpBox.w + 6 && pt.y >= grpBox.y - 6 && pt.y <= grpBox.y + grpBox.h + 6) {
+            const todosTrav = selectedShapes.every(s => !!s.locked);
+            const podeDist = selectedShapes.filter(s => !s.locked).length >= 3;
+            abrirMenuContextoLousa(e.clientX, e.clientY, [
+              { icon: 'align', label: 'Alinhar à esquerda', action: () => alinharObjetosSelecionados('left') },
+              { icon: 'align', label: 'Centralizar horizontal', action: () => alinharObjetosSelecionados('centerX') },
+              { icon: 'align', label: 'Alinhar pelo topo', action: () => alinharObjetosSelecionados('top') },
+              ...(podeDist ? [{ icon: 'align', label: 'Distribuir horizontal', action: () => alinharObjetosSelecionados('distH') }] : []),
+              'sep',
+              { icon: 'copy', label: `Copiar (${selectedShapes.length})`, kbd: 'Ctrl+C', action: () => copiarListaParaClipboard(selectedShapes) },
+              { icon: 'dup', label: 'Duplicar grupo', kbd: 'Ctrl+D', action: () => { duplicarGrupoSelecionado(selectedShapes); mostrarToastLousa('Grupo duplicado', 'success'); } },
+              'sep',
+              { icon: 'front', label: 'Trazer para frente', action: () => moverCamadaElemento(null, 'front') },
+              { icon: 'back', label: 'Enviar para trás', action: () => moverCamadaElemento(null, 'back') },
+              { icon: todosTrav ? 'unlock' : 'lock', label: todosTrav ? 'Destravar todos' : 'Travar todos', action: () => { alternarTravaElementos(selectedShapes); mostrarToastLousa(todosTrav ? 'Objetos destravados' : 'Objetos travados', 'info'); } },
+              'sep',
+              { icon: 'trash', label: 'Excluir selecionados', kbd: 'Del', danger: true, disabled: todosTrav, action: () => { excluirListaElementos(selectedShapes.filter(s => !s.locked)); mostrarToastLousa('Itens excluídos', 'info'); } }
+            ]);
+            return;
+          }
+        }
+
+        // Caso 2: Clique direito sobre um objeto específico
+        const alvo = encontrarElementoParaBotaoDireito(pt);
+        if (alvo) {
+          selectedShape = alvo;
+          selectedShapes = [alvo];
+          sincronizarBarrasSelecao();
+          desenharQuadro();
+
+          const itens = [];
+          const trav = !!alvo.locked;
+          if (!trav && alvo.tool === 'text') {
+            itens.push({
+              icon: 'edit', label: 'Editar texto', kbd: 'Enter',
+              action: () => {
+                limparSelecaoTotal();
+                const pos = quadroParaTela(alvo.x, alvo.y);
+                abrirEditorTextoNoPonto({ x: alvo.x, y: alvo.y }, pos.x, pos.y, alvo);
+              }
+            });
+          } else if (!trav && TODAS_FORMAS_GEO.includes(alvo.tool)) {
+            itens.push({ icon: 'edit', label: 'Editar texto da figura', kbd: 'Enter', action: () => abrirEditorTextoForma(alvo) });
+          } else if (!trav && alvo.tool === 'infographic') {
+            const slotAlvo = encontrarSlotNoMapa(alvo, pt) || (alvo._editSlots && alvo._editSlots[0]);
+            if (slotAlvo) {
+              itens.push({ icon: 'edit', label: alvo.infoType === 'mm_tabela' ? 'Editar célula' : 'Editar nó', action: () => abrirEditorInlineMapa(alvo, slotAlvo) });
+            }
+          } else if (alvo.tool === 'curtain') {
+            itens.push({
+              icon: 'eye', label: alvo.revealed ? 'Ocultar resposta' : 'Revelar resposta',
+              action: () => {
+                registrarHistoricoUndo();
+                alvo.revealed = !alvo.revealed;
+                guardarEstadoNaTelaAtual();
+                sincronizarBarrasSelecao();
+                desenharQuadro();
+                agendarSalvamentoNuvem(20);
+              }
+            });
+            if (!trav) {
+              itens.push({ icon: 'edit', label: 'Editar frase da cortina', kbd: 'Enter', action: () => abrirEditorTituloCortina(alvo) });
+            }
+          }
+
+          if (itens.length > 0) itens.push('sep');
+          itens.push(
+            { icon: 'copy', label: 'Copiar', kbd: 'Ctrl+C', action: () => copiarListaParaClipboard([alvo]) },
+            ...(temClipboard ? [{ icon: 'paste', label: 'Colar', kbd: 'Ctrl+V', action: () => { colarObjetoCopiadoNaTela(); mostrarToastLousa('Colado na tela', 'success'); } }] : []),
+            { icon: 'dup', label: 'Duplicar', kbd: 'Ctrl+D', action: () => { duplicarElementoSelecionado(alvo); mostrarToastLousa('Objeto duplicado', 'success'); } },
+            'sep',
+            { icon: 'front', label: 'Trazer para frente', action: () => moverCamadaElemento(alvo, 'front') },
+            { icon: 'back', label: 'Enviar para trás', action: () => moverCamadaElemento(alvo, 'back') },
+            { icon: trav ? 'unlock' : 'lock', label: trav ? 'Destravar objeto' : 'Travar no fundo', action: () => { alternarTravaElementos([alvo]); mostrarToastLousa(trav ? 'Objeto destravado' : 'Objeto travado no fundo', 'info'); } },
+            'sep',
+            { icon: 'trash', label: trav ? 'Destrave para excluir' : 'Excluir', kbd: 'Del', danger: true, disabled: trav, action: () => { excluirListaElementos([alvo]); mostrarToastLousa('Objeto excluído (Ctrl+Z desfaz)', 'info'); } }
+          );
+
+          abrirMenuContextoLousa(e.clientX, e.clientY, itens);
+          return;
+        }
+
+        // Caso 3: Clique direito no espaço vazio da lousa
+        const itensVazio = [];
+        if (temClipboard) {
+          itensVazio.push({ icon: 'paste', label: 'Colar', kbd: 'Ctrl+V', action: () => { colarObjetoCopiadoNaTela(); mostrarToastLousa('Colado na tela', 'success'); } });
+        }
+        itensVazio.push(
+          {
+            icon: 'selAll', label: 'Selecionar tudo', kbd: 'Ctrl+A',
+            disabled: shapes.filter(s => s && !s.locked && s.tool !== 'meta_bg' && s.tool !== 'eraser').length === 0,
+            action: () => {
+              const todos = shapes.filter(s => s && !s.locked && s.tool !== 'meta_bg' && s.tool !== 'eraser');
+              if (todos.length > 0) {
+                selecionarFerramenta('select', true);
+                selectedShapes = todos;
+                selectedShape = todos.length === 1 ? todos[0] : null;
+                sincronizarBarrasSelecao();
+                desenharQuadro();
+              }
+            }
+          },
+          'sep',
+          { icon: 'fit', label: 'Enquadrar conteúdo', action: enquadrarConteudoTela },
+          { icon: 'fit', label: 'Zoom 100%', kbd: 'Ctrl+0', action: resetarZoom100 },
+          { icon: 'plus', label: 'Nova tela', action: () => document.getElementById('btn-new-screen')?.click() },
+          { icon: 'help', label: 'Atalhos de teclado', kbd: '?', action: () => alternarModalAtalhos(true) }
+        );
+        if (shapes.length > 0) {
+          itensVazio.push('sep', { icon: 'trash', label: 'Limpar esta tela', danger: true, action: executarLimparTela });
+        }
+        abrirMenuContextoLousa(e.clientX, e.clientY, itensVazio);
+      });
+
+      // Fechamento automático seguro do menu de contexto, alinhamento e modal de atalhos
+      document.addEventListener('pointerdown', (e) => {
+        if (lousaCtxMenuEl && lousaCtxMenuEl.style.display === 'flex' && !lousaCtxMenuEl.contains(e.target)) {
+          fecharMenuContextoLousa();
+        }
+        if (proMultiAlignPop && proMultiAlignPop.style.display === 'flex' && !proMultiAlignPop.contains(e.target) && !e.target.closest('#ofb-multi-align')) {
+          fecharPopoverAlinhamentoMultiplo();
+        }
+      }, true);
+
+      window.addEventListener('resize', () => {
+        fecharMenuContextoLousa();
+        fecharPopoverAlinhamentoMultiplo();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          fecharMenuContextoLousa();
+          fecharPopoverAlinhamentoMultiplo();
+          if (shortcutsModalEl && shortcutsModalEl.style.display === 'flex') alternarModalAtalhos(false);
+          return;
+        }
+        const ativoTag = document.activeElement?.tagName;
+        const emCampo = ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativoTag) || document.activeElement?.isContentEditable;
+        if (e.key === '?' && !emCampo && !editorOuModalAberto()) {
+          e.preventDefault();
+          alternarModalAtalhos();
+        }
+      });
 
       ajustarTamanhoCanvas();
       if (document.fonts && document.fonts.ready) {
