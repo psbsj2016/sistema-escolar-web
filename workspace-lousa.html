@@ -7,7 +7,7 @@
   <title>Lousa Digital Interativa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&family=JetBrains+Mono:wght@500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
   <style>
     :root{
       --bg: #f8fafc;
@@ -1098,6 +1098,255 @@
     @media (max-width: 640px) {
       #floating-zoom-pill { bottom: 8px; right: 8px; }
     }
+
+    /* ✨ ETAPA 2: SEM REPETIÇÃO COM MENU ABERTO (DESKTOP) */
+    @media (min-width: 901px) {
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock [data-qd-tool],
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-btn-color,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-btn-shapes,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-btn-mindmaps,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-btn-table,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-btn-curtain,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-btn-stamps,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-btn-img,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-prev-screen,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-next-screen,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-new-screen,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-undo,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-redo,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock #qd-clear,
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock > .qd-divider:nth-of-type(2),
+      #lousa-app:not(.sidebar-collapsed) #floating-quick-dock > .qd-divider:nth-of-type(3) {
+        display: none !important;
+      }
+    }
+
+    /* ✨ BARRAS FLUTUANTES COMPACTAS COM BOTÕES-GÊMEOS DE PRÉVIA (SEM INPUT CINZA NATIVO) */
+    .pro-compact-hidden {
+      display: none !important;
+    }
+    .pro-pop-trigger {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex-shrink: 0;
+      transition: all 0.13s ease;
+    }
+    .pro-pop-trigger:hover,
+    .pro-pop-trigger.open {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .pro-pop-trigger .pro-caret {
+      width: 10px;
+      height: 10px;
+      opacity: 0.6;
+    }
+    .pro-chip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1px #94a3b8;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .pro-chip.square { border-radius: 4px; }
+    .pro-chip.ring {
+      background: transparent !important;
+      border: 2.5px solid currentColor;
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.55);
+    }
+    .pro-chip.transparent-chip {
+      border-radius: 4px;
+      background: linear-gradient(135deg, #ffffff 44%, #ef4444 45%, #ef4444 55%, #ffffff 56%) !important;
+    }
+    .pro-letter-chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      font-size: 12px;
+      font-weight: 800;
+      gap: 1px;
+    }
+    .pro-letter-bar {
+      width: 14px;
+      height: 3.5px;
+      border-radius: 99px;
+      box-shadow: 0 0 0 0.7px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Ajusta wrappers que viraram contêineres limpos de um único botão */
+    .pro-host-clean {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+
+    /* Mini-popovers flutuantes unificados de Cor e Alinhamento */
+    .pro-mini-popover {
+      display: none;
+      position: fixed;
+      z-index: 89;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(18px);
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 11px;
+      box-shadow: 0 20px 52px rgba(15, 23, 42, 0.24);
+      flex-direction: column;
+      gap: 9px;
+      min-width: 224px;
+      max-width: calc(100vw - 16px);
+      animation: popIn 0.14s ease;
+    }
+    .pro-mp-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pro-mp-badge-dark {
+      font-size: 9px;
+      font-weight: 800;
+      background: #0f172a;
+      color: #fde047;
+      padding: 2px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .pro-mp-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+    }
+    .pro-mp-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #cbd5e1;
+      padding: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .pro-mp-swatch.square { border-radius: 7px; }
+    .pro-mp-swatch:hover { transform: scale(1.13); }
+    .pro-mp-swatch.active { box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(37, 99, 235, 0.25); transform: scale(1.08); }
+    .pro-mp-swatch.transparent-opt {
+      border-radius: 7px;
+      background: linear-gradient(135deg, #ffffff 44%, #ef4444 45%, #ef4444 55%, #ffffff 56%);
+    }
+    .pro-mp-neon-box {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pro-mp-neon-box .pro-mp-title { color: #cbd5e1; }
+    .pro-mp-neon-box .pro-mp-swatch { border-color: #1e293b; box-shadow: 0 0 0 1px rgba(255,255,255,0.22); }
+    .pro-mp-neon-box .pro-mp-swatch.active { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(96, 165, 250, 0.45); }
+
+    .pro-mp-footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pro-custom-picker-btn {
+      flex: 1;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.14s ease;
+    }
+    .pro-custom-picker-btn:hover { background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; }
+    .pro-rainbow-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1px #cbd5e1;
+      flex-shrink: 0;
+    }
+    .pro-hidden-color-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+    .pro-clear-color-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pro-clear-color-btn:hover { background: #fff1f2; border-color: #fecdd3; color: #e11d48; }
+
+    .pro-align-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pro-align-opt {
+      flex: 1;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.13s ease;
+    }
+    .pro-align-opt:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .pro-align-opt.active { background: #0f172a; border-color: #0f172a; color: #ffffff; }
   </style>
 </head>
 <body>
@@ -1389,10 +1638,25 @@
 
     <!-- POPOVERS FLUTUANTES -->
     <div id="color-popover" class="floating-popover">
-      <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">Paleta de Cores</div>
+      <div id="main-neon-section" class="pro-mp-neon-box">
+        <div class="pro-mp-title">
+          <span>Giz &amp; Neon (Alto Contraste)</span>
+          <span class="pro-mp-badge-dark">Lousa Escura</span>
+        </div>
+        <div class="color-grid" style="gap:6px;">
+          <div class="color-swatch" data-color="#ffffff" style="background:#ffffff;" title="Giz Branco"></div>
+          <div class="color-swatch" data-color="#fef08a" style="background:#fef08a;" title="Giz Amarelo"></div>
+          <div class="color-swatch" data-color="#67e8f9" style="background:#67e8f9;" title="Neon Ciano"></div>
+          <div class="color-swatch" data-color="#86efac" style="background:#86efac;" title="Neon Verde"></div>
+          <div class="color-swatch" data-color="#fda4af" style="background:#fda4af;" title="Giz Rosa"></div>
+          <div class="color-swatch" data-color="#d8b4fe" style="background:#d8b4fe;" title="Neon Lilás"></div>
+        </div>
+      </div>
+
+      <div style="font-size:10.5px; font-weight:800; color:#475569; text-transform:uppercase;">Paleta Clássica</div>
       <div class="color-grid">
         <div class="color-swatch active" data-color="#0f172a" style="background:#0f172a;"></div>
-        <div class="color-swatch" data-color="#ffffff" style="background:#ffffff; border-color:#e2e8f0; box-shadow:0 0 0 1px #94a3b8;" title="Branco (ideal para fundo escuro)"></div>
+        <div class="color-swatch" data-color="#475569" style="background:#475569;"></div>
         <div class="color-swatch" data-color="#2563eb" style="background:#2563eb;"></div>
         <div class="color-swatch" data-color="#dc2626" style="background:#dc2626;"></div>
         <div class="color-swatch" data-color="#16a34a" style="background:#16a34a;"></div>
@@ -1401,15 +1665,21 @@
         <div class="color-swatch" data-color="#db2777" style="background:#db2777;"></div>
         <div class="color-swatch" data-color="#0891b2" style="background:#0891b2;"></div>
         <div class="color-swatch" data-color="#4f46e5" style="background:#4f46e5;"></div>
-        <div class="color-swatch" data-color="#0e7490" style="background:#0e7490;"></div>
         <div class="color-swatch" data-color="#e11d48" style="background:#e11d48;"></div>
         <div class="color-swatch" data-color="#f59e0b" style="background:#f59e0b;"></div>
       </div>
-      <div style="border-top:1px solid #e2e8f0; padding-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <label for="custom-color-input" style="font-size:11.5px; font-weight:700; color:#1e293b; cursor:pointer;">Personalizar Cor:</label>
-        <input type="color" id="custom-color-input" value="#2563eb" style="width:40px; height:28px; border:none; background:transparent; cursor:pointer;">
+      <div class="pro-mp-footer">
+        <label class="pro-custom-picker-btn" title="Escolher qualquer cor personalizada">
+          <span class="pro-rainbow-dot"></span>
+          <span>Mais cores...</span>
+          <input type="color" id="custom-color-input" class="pro-hidden-color-input" value="#2563eb">
+        </label>
       </div>
     </div>
+
+    <!-- MINI-POPOVERS UNIFICADOS DE COR E ALINHAMENTO (PARA TODAS AS BARRAS FLUTUANTES) -->
+    <div id="pro-color-popover" class="pro-mini-popover" role="dialog" aria-label="Selecionar cor"></div>
+    <div id="pro-align-popover" class="pro-mini-popover" role="dialog" aria-label="Alinhamento" style="min-width:206px;"></div>
 
     <div id="shapes-popover" class="floating-popover">
       <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">Figuras &amp; Conectores</div>
@@ -2681,7 +2951,6 @@
           }
         }
         c.restore();
-
         c.restore();
       }
 
@@ -10981,6 +11250,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (screensThumbsPopover) screensThumbsPopover.style.display = 'none';
         const emPop = document.getElementById('imap-emoji-popover');
         if (emPop) emPop.style.display = 'none';
+        if (typeof fecharMiniPopoversPro === 'function') fecharMiniPopoversPro();
       }
 
       [stampsPopover, templatesPopover, screensThumbsPopover].forEach(el => {
@@ -12804,6 +13074,513 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       if (window.innerWidth <= 900) {
         alternarMenuLateral(true);
       }
+
+      // =========================================================================
+      // ✨ ETAPA 2: FONTES MODERNAS + BARRAS COMPACTAS COM SUBMENUS DE COR E ALINHAMENTO
+      // =========================================================================
+      const proColorPop = document.getElementById('pro-color-popover');
+      const proAlignPop = document.getElementById('pro-align-popover');
+      let proActiveTriggerBtn = null;
+
+      const FONTES_PRO_LISTA = [
+        { val: "'Inter', 'Segoe UI', sans-serif", label: 'Inter (Moderna)' },
+        { val: "'Poppins', sans-serif",           label: 'Poppins (Didática)' },
+        { val: "'Caveat', cursive",               label: 'Caveat (Manuscrita)' },
+        { val: "'Merriweather', Georgia, serif",  label: 'Merriweather (Editorial)' },
+        { val: "'JetBrains Mono', monospace",     label: 'JetBrains Mono' },
+        { val: "Arial, Helvetica, sans-serif",    label: 'Arial (Clássica)' },
+        { val: "Georgia, serif",                  label: 'Georgia (Serifada)' }
+      ];
+
+      const PALETA_PRO_TEXTO = ['#0f172a', '#475569', '#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0891b2', '#4f46e5', '#ffffff', '#f59e0b'];
+      const PALETA_PRO_NEON  = ['#ffffff', '#fef08a', '#67e8f9', '#86efac', '#fda4af', '#d8b4fe'];
+      const PALETA_PRO_FUNDO = ['#ffffff', '#fef08a', '#dbeafe', '#dcfce7', '#fce7f3', '#ede9fe', '#ffedd5', '#f1f5f9', '#0f172a', '#1e293b', '#2563eb', '#059669'];
+
+      const PRO_CARET_SVG = '<svg class="pro-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+      const PRO_ALIGN_SVGS = {
+        left:   '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="2" y1="8" x2="10" y2="8"/><line x1="2" y1="12.5" x2="12" y2="12.5"/></svg>',
+        center: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="3" y1="12.5" x2="13" y2="12.5"/></svg>',
+        right:  '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="4" y1="12.5" x2="14" y2="12.5"/></svg>',
+        top:    '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="2" y1="2.5" x2="14" y2="2.5" stroke-width="2"/><line x1="3.5" y1="6.5" x2="12.5" y2="6.5" stroke-width="1.6"/><line x1="5" y1="10" x2="11" y2="10" stroke-width="1.6"/></svg>',
+        middle: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="2" y1="2" x2="14" y2="2" stroke-width="1.2" opacity="0.35"/><line x1="3.5" y1="6.2" x2="12.5" y2="6.2" stroke-width="1.8"/><line x1="5" y1="9.8" x2="11" y2="9.8" stroke-width="1.8"/><line x1="2" y1="14" x2="14" y2="14" stroke-width="1.2" opacity="0.35"/></svg>',
+        bottom: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="5" y1="6" x2="11" y2="6" stroke-width="1.6"/><line x1="3.5" y1="9.5" x2="12.5" y2="9.5" stroke-width="1.6"/><line x1="2" y1="13.5" x2="14" y2="13.5" stroke-width="2"/></svg>'
+      };
+
+      function fecharMiniPopoversPro() {
+        const estavaAberto = (proColorPop && proColorPop.style.display === 'flex') || (proAlignPop && proAlignPop.style.display === 'flex');
+        if (proColorPop) proColorPop.style.display = 'none';
+        if (proAlignPop) proAlignPop.style.display = 'none';
+        if (proActiveTriggerBtn) {
+          proActiveTriggerBtn.classList.remove('open');
+          proActiveTriggerBtn = null;
+        }
+        if (estavaAberto && !estaEmEdicaoAtivaNaLousa()) {
+          agendarAutoOcultarBarras();
+        }
+      }
+
+      [proColorPop, proAlignPop].forEach(pop => {
+        pop?.addEventListener('click', (e) => e.stopPropagation());
+        pop?.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          cancelarAutoOcultarBarras();
+        });
+      });
+
+      function posicionarMiniPopoverPro(popEl, anchorBtn) {
+        if (!popEl || !anchorBtn) return;
+        const r = anchorBtn.getBoundingClientRect();
+        const pr = popEl.getBoundingClientRect();
+        const pw = Math.ceil(pr.width || 230);
+        const ph = Math.ceil(pr.height || 200);
+        const leftOk = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width / 2 - pw / 2));
+        const cabeAbaixo = (r.bottom + 8 + ph) <= (window.innerHeight - 8);
+        const topOk = cabeAbaixo
+          ? (r.bottom + 8)
+          : Math.max(8, Math.min(window.innerHeight - ph - 8, r.top - ph - 8));
+        popEl.style.left = Math.round(leftOk) + 'px';
+        popEl.style.top = Math.round(topOk) + 'px';
+      }
+
+      function abrirMiniPopoverCor(anchorBtn, cfg) {
+        if (!proColorPop || !anchorBtn) return;
+        const mesmoBotao = proActiveTriggerBtn === anchorBtn && proColorPop.style.display === 'flex';
+        fecharMiniPopoversPro();
+        if (mesmoBotao) return;
+
+        cancelarAutoOcultarBarras();
+        proActiveTriggerBtn = anchorBtn;
+        anchorBtn.classList.add('open');
+
+        const ehEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
+        const atual = String(cfg.getValue() || '').toLowerCase();
+        const paleta = cfg.isBg ? PALETA_PRO_FUNDO : PALETA_PRO_TEXTO;
+        const valTransparente = cfg.transparentVal !== undefined ? cfg.transparentVal : 'transparent';
+        const ehTransparenteAtual = !atual || atual === 'transparent';
+
+        let html = '';
+        if (ehEscuro && !cfg.isBg) {
+          html += `
+            <div class="pro-mp-neon-box">
+              <div class="pro-mp-title"><span>Giz &amp; Neon</span><span class="pro-mp-badge-dark">Contraste</span></div>
+              <div class="pro-mp-grid">
+                ${PALETA_PRO_NEON.map(c => `<button type="button" class="pro-mp-swatch ${atual === c.toLowerCase() ? 'active' : ''}" data-pro-c="${c}" style="background:${c};" title="${c}"></button>`).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        html += `<div class="pro-mp-title"><span>${cfg.title || 'Cor'}</span></div>`;
+        html += `<div class="pro-mp-grid">`;
+        if (cfg.allowTransparent) {
+          html += `<button type="button" class="pro-mp-swatch transparent-opt ${ehTransparenteAtual ? 'active' : ''}" data-pro-c="${valTransparente}" title="Sem fundo / Padrão"></button>`;
+        }
+        html += paleta.map(c => {
+          const ativo = atual === c.toLowerCase();
+          return `<button type="button" class="pro-mp-swatch ${cfg.isBg ? 'square' : ''} ${ativo ? 'active' : ''}" data-pro-c="${c}" style="background:${c};" title="${c}"></button>`;
+        }).join('');
+        html += `</div>`;
+
+        const hexPickerInit = /^#[0-9a-f]{6}$/i.test(atual) ? atual : (cfg.isBg ? '#dbeafe' : '#2563eb');
+        html += `
+          <div class="pro-mp-footer">
+            <label class="pro-custom-picker-btn" id="pro-custom-color-wrap" title="Escolher qualquer cor">
+              <span class="pro-rainbow-dot"></span>
+              <span>Mais cores...</span>
+              <input type="color" id="pro-custom-color-input" class="pro-hidden-color-input" value="${hexPickerInit}">
+            </label>
+            ${cfg.allowTransparent ? `<button type="button" class="pro-clear-color-btn" data-pro-c="${valTransparente}">Padrão</button>` : ''}
+          </div>
+        `;
+
+        proColorPop.innerHTML = html;
+        proColorPop.style.display = 'flex';
+        posicionarMiniPopoverPro(proColorPop, anchorBtn);
+
+        proColorPop.querySelectorAll('[data-pro-c]').forEach(btn => {
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.onclick = () => {
+            cfg.onSelect(btn.dataset.proC);
+            sincronizarCompactToolbarsUI();
+            fecharMiniPopoversPro();
+          };
+        });
+
+        const customWrap = document.getElementById('pro-custom-color-wrap');
+        const customInp = document.getElementById('pro-custom-color-input');
+        customWrap?.addEventListener('pointerdown', () => {
+          if (textEditorBox && textEditorBox.style.display === 'flex') salvarSelecaoEditorTexto();
+        });
+        customInp?.addEventListener('input', (e) => {
+          cfg.onSelect(e.target.value);
+          sincronizarCompactToolbarsUI();
+        });
+      }
+
+      function abrirMiniPopoverAlinhamento(anchorBtn, cfg) {
+        if (!proAlignPop || !anchorBtn) return;
+        const mesmoBotao = proActiveTriggerBtn === anchorBtn && proAlignPop.style.display === 'flex';
+        fecharMiniPopoversPro();
+        if (mesmoBotao) return;
+
+        cancelarAutoOcultarBarras();
+        proActiveTriggerBtn = anchorBtn;
+        anchorBtn.classList.add('open');
+
+        const curH = cfg.getH ? (cfg.getH() || 'left') : 'left';
+        const curV = cfg.getV ? (cfg.getV() || 'middle') : null;
+
+        let html = `
+          <div class="pro-mp-title"><span>Alinhamento Horizontal</span></div>
+          <div class="pro-align-row">
+            <button type="button" class="pro-align-opt ${curH === 'left' ? 'active' : ''}" data-pro-ah="left" title="Esquerda">${PRO_ALIGN_SVGS.left}</button>
+            <button type="button" class="pro-align-opt ${curH === 'center' ? 'active' : ''}" data-pro-ah="center" title="Centralizar">${PRO_ALIGN_SVGS.center}</button>
+            <button type="button" class="pro-align-opt ${curH === 'right' ? 'active' : ''}" data-pro-ah="right" title="Direita">${PRO_ALIGN_SVGS.right}</button>
+          </div>
+        `;
+        if (cfg.onV) {
+          html += `
+            <div class="pro-mp-title" style="margin-top:2px;"><span>Alinhamento Vertical</span></div>
+            <div class="pro-align-row">
+              <button type="button" class="pro-align-opt ${curV === 'top' ? 'active' : ''}" data-pro-av="top" title="Topo">${PRO_ALIGN_SVGS.top}</button>
+              <button type="button" class="pro-align-opt ${curV === 'middle' ? 'active' : ''}" data-pro-av="middle" title="Meio">${PRO_ALIGN_SVGS.middle}</button>
+              <button type="button" class="pro-align-opt ${curV === 'bottom' ? 'active' : ''}" data-pro-av="bottom" title="Embaixo">${PRO_ALIGN_SVGS.bottom}</button>
+            </div>
+          `;
+        }
+
+        proAlignPop.innerHTML = html;
+        proAlignPop.style.display = 'flex';
+        posicionarMiniPopoverPro(proAlignPop, anchorBtn);
+
+        proAlignPop.querySelectorAll('[data-pro-ah]').forEach(btn => {
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.onclick = () => {
+            cfg.onH(btn.dataset.proAh);
+            sincronizarCompactToolbarsUI();
+            if (!cfg.onV) fecharMiniPopoversPro();
+            else {
+              proAlignPop.querySelectorAll('[data-pro-ah]').forEach(b => b.classList.toggle('active', b === btn));
+            }
+          };
+        });
+        proAlignPop.querySelectorAll('[data-pro-av]').forEach(btn => {
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.onclick = () => {
+            cfg.onV(btn.dataset.proAv);
+            sincronizarCompactToolbarsUI();
+            proAlignPop.querySelectorAll('[data-pro-av]').forEach(b => b.classList.toggle('active', b === btn));
+          };
+        });
+      }
+
+      function atualizarPaletaPrincipalModoFundo() {
+        const neonSec = document.getElementById('main-neon-section');
+        if (!neonSec) return;
+        const ehEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
+        neonSec.style.order = ehEscuro ? '-1' : '2';
+        neonSec.style.opacity = ehEscuro ? '1' : '0.92';
+      }
+
+      const proTriggersRegistry = [];
+
+      function sincronizarCompactToolbarsUI() {
+        atualizarPaletaPrincipalModoFundo();
+        proTriggersRegistry.forEach(fn => { try { fn(); } catch (e) {} });
+        ['text-font-select', 'imap-font-select', 'sfb-font-select'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (sel && sel.selectedIndex === -1 && sel.options.length > 0) sel.selectedIndex = 0;
+        });
+      }
+
+      (function inicializarEtapa2CompactacaoEFontes() {
+        // 1. Atualiza os 3 seletores de fonte para tipografia moderna
+        const optsHtml = FONTES_PRO_LISTA.map(f => `<option value="${f.val}" style="font-family:${f.val};">${f.label}</option>`).join('');
+        ['text-font-select', 'imap-font-select', 'sfb-font-select'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (sel) {
+            sel.innerHTML = optsHtml;
+            sel.style.width = '126px';
+          }
+        });
+        textStyle.fontFamily = FONTES_PRO_LISTA[0].val;
+
+        const esconderFilhosHost = (host) => {
+          if (!host) return;
+          host.classList.add('pro-host-clean');
+          Array.from(host.children).forEach(ch => ch.classList.add('pro-compact-hidden'));
+        };
+
+        const criarBotaoTrigger = (html, title, onClick) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pro-pop-trigger';
+          btn.title = title;
+          btn.innerHTML = html;
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onClick(btn);
+          });
+          return btn;
+        };
+
+        // 2. Compactar BARRA DO TEXTO (#text-floating-toolbar)
+        const txtAlignHost = textFloatingToolbar?.querySelector('[title="Alinhamento do texto"]');
+        if (txtAlignHost) {
+          esconderFilhosHost(txtAlignHost);
+          const btn = criarBotaoTrigger(`<span class="pro-al-ico">${PRO_ALIGN_SVGS.left}</span>${PRO_CARET_SVG}`, 'Alinhamento do texto', (b) => {
+            abrirMiniPopoverAlinhamento(b, {
+              getH: () => textStyle.align || 'left',
+              onH: (v) => textFloatingToolbar.querySelector(`[data-txt-align="${v}"]`)?.click()
+            });
+          });
+          txtAlignHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const ico = btn.querySelector('.pro-al-ico');
+            if (ico) ico.innerHTML = PRO_ALIGN_SVGS[textStyle.align || 'left'] || PRO_ALIGN_SVGS.left;
+          });
+        }
+
+        const txtColorHost = textFloatingToolbar?.querySelector('.fmt-color-wrap');
+        if (txtColorHost) {
+          esconderFilhosHost(txtColorHost);
+          const btn = criarBotaoTrigger(`<span class="pro-letter-chip"><span>A</span><span class="pro-letter-bar" style="background:#0f172a;"></span></span>${PRO_CARET_SVG}`, 'Cor do texto', (b) => {
+            salvarSelecaoEditorTexto();
+            abrirMiniPopoverCor(b, {
+              title: 'Cor do Texto',
+              isBg: false,
+              allowTransparent: false,
+              getValue: () => rgbParaHex(textStyle.color || '#0f172a'),
+              onSelect: (c) => aplicarCorNoEditorTexto(c)
+            });
+          });
+          txtColorHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const bar = btn.querySelector('.pro-letter-bar');
+            if (bar) bar.style.background = rgbParaHex(textStyle.color || '#0f172a');
+          });
+        }
+
+        const txtBgHost = textFloatingToolbar?.querySelector('.fmt-bg-wrap');
+        if (txtBgHost) {
+          esconderFilhosHost(txtBgHost);
+          const btn = criarBotaoTrigger(`<span class="pro-chip square transparent-chip"></span>${PRO_CARET_SVG}`, 'Cor de fundo do texto', (b) => {
+            salvarSelecaoEditorTexto();
+            abrirMiniPopoverCor(b, {
+              title: 'Fundo do Texto',
+              isBg: true,
+              allowTransparent: true,
+              transparentVal: 'transparent',
+              getValue: () => textStyle.bgColor || 'transparent',
+              onSelect: (c) => aplicarFundoNoEditorTexto(c)
+            });
+          });
+          txtBgHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const chip = btn.querySelector('.pro-chip');
+            const bg = textStyle.bgColor || 'transparent';
+            if (chip) {
+              chip.classList.toggle('transparent-chip', !bg || bg === 'transparent');
+              if (bg && bg !== 'transparent') chip.style.background = bg;
+            }
+          });
+        }
+
+        // 3. Compactar BARRA DOS MAPAS MENTAIS / TABELAS (#inline-map-actions)
+        const mapBar = document.getElementById('inline-map-actions');
+        const mapColorHost = mapBar?.querySelector('[title="Cor do texto"]');
+        if (mapColorHost) {
+          esconderFilhosHost(mapColorHost);
+          const btn = criarBotaoTrigger(`<span class="pro-letter-chip"><span>A</span><span class="pro-letter-bar" style="background:#0f172a;"></span></span>${PRO_CARET_SVG}`, 'Cor do texto do nó', (b) => {
+            abrirMiniPopoverCor(b, {
+              title: 'Cor do Texto',
+              isBg: false,
+              allowTransparent: false,
+              getValue: () => obterEstiloAtualSlotAtivo()?.color || '#0f172a',
+              onSelect: (c) => aplicarMudancaEstiloMapa(st => { st.color = c; })
+            });
+          });
+          mapColorHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const bar = btn.querySelector('.pro-letter-bar');
+            const col = activeInlineMapEdit ? (obterEstiloAtualSlotAtivo()?.color || '#0f172a') : '#0f172a';
+            if (bar) bar.style.background = col;
+          });
+        }
+
+        const mapBgHost = mapBar?.querySelector('[title="Cor de fundo desta extensão / célula"]');
+        if (mapBgHost) {
+          esconderFilhosHost(mapBgHost);
+          const btn = criarBotaoTrigger(`<span class="pro-chip square transparent-chip"></span>${PRO_CARET_SVG}`, 'Cor de fundo desta extensão / célula', (b) => {
+            abrirMiniPopoverCor(b, {
+              title: 'Cor de Fundo do Nó',
+              isBg: true,
+              allowTransparent: true,
+              transparentVal: '',
+              getValue: () => obterEstiloAtualSlotAtivo()?.bgColor || '',
+              onSelect: (c) => aplicarCorFundoSlotAtivo(c)
+            });
+          });
+          mapBgHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const chip = btn.querySelector('.pro-chip');
+            const bg = activeInlineMapEdit ? (obterEstiloAtualSlotAtivo()?.bgColor || '') : '';
+            if (chip) {
+              chip.classList.toggle('transparent-chip', !bg);
+              if (bg) chip.style.background = bg;
+            }
+          });
+        }
+
+        const mapAlignHHost = mapBar?.querySelector('[title="Alinhamento Horizontal"]');
+        const mapAlignVHost = mapBar?.querySelector('[title="Alinhamento Vertical"]');
+        if (mapAlignHHost) {
+          esconderFilhosHost(mapAlignHHost);
+          if (mapAlignVHost) mapAlignVHost.classList.add('pro-compact-hidden');
+          const btn = criarBotaoTrigger(`<span class="pro-al-ico">${PRO_ALIGN_SVGS.center}</span>${PRO_CARET_SVG}`, 'Alinhamento (Horizontal e Vertical)', (b) => {
+            abrirMiniPopoverAlinhamento(b, {
+              getH: () => obterEstiloAtualSlotAtivo()?.align || 'center',
+              getV: () => obterEstiloAtualSlotAtivo()?.vAlign || 'middle',
+              onH: (v) => mapBar.querySelector(`[data-imap-align="${v}"]`)?.click(),
+              onV: (v) => mapBar.querySelector(`[data-imap-valign="${v}"]`)?.click()
+            });
+          });
+          mapAlignHHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const ico = btn.querySelector('.pro-al-ico');
+            const al = activeInlineMapEdit ? (obterEstiloAtualSlotAtivo()?.align || 'center') : 'center';
+            if (ico) ico.innerHTML = PRO_ALIGN_SVGS[al] || PRO_ALIGN_SVGS.center;
+          });
+        }
+
+        // 4. Compactar BARRA DAS FIGURAS GEOMÉTRICAS (#shape-floating-bar)
+        const sfbFillHost = document.getElementById('sfb-fill-group');
+        if (sfbFillHost) {
+          esconderFilhosHost(sfbFillHost);
+          const btn = criarBotaoTrigger(`<span class="pro-chip square transparent-chip"></span>${PRO_CARET_SVG}`, 'Cor de preenchimento da figura', (b) => {
+            abrirMiniPopoverCor(b, {
+              title: 'Preenchimento da Figura',
+              isBg: true,
+              allowTransparent: true,
+              transparentVal: 'transparent',
+              getValue: () => (activeShapeTextEdit?.shape || selectedShape)?.fillColor || 'transparent',
+              onSelect: (c) => alterarEstiloFormaAtiva((s, ts) => {
+                s.fillColor = c;
+                if (!ts.color || ['#0f172a', '#ffffff', '#f8fafc'].includes(ts.color.toLowerCase())) {
+                  ts.color = s.fillColor === 'transparent' ? obterCorTextoAutoFundo() : (ehCorEscuraHex(s.fillColor) ? '#ffffff' : '#0f172a');
+                }
+              })
+            });
+          });
+          sfbFillHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const alvo = activeShapeTextEdit?.shape || selectedShape;
+            const chip = btn.querySelector('.pro-chip');
+            const bg = alvo?.fillColor || 'transparent';
+            if (chip) {
+              chip.classList.toggle('transparent-chip', !bg || bg === 'transparent');
+              if (bg && bg !== 'transparent') chip.style.background = bg;
+            }
+          });
+        }
+
+        const sfbStrokeHost = shapeFloatingBar?.querySelector('[title="Cor da borda ou seta"]');
+        if (sfbStrokeHost) {
+          esconderFilhosHost(sfbStrokeHost);
+          const btn = criarBotaoTrigger(`<span class="pro-chip ring" style="color:#2563eb;"></span>${PRO_CARET_SVG}`, 'Cor da borda / seta', (b) => {
+            abrirMiniPopoverCor(b, {
+              title: 'Cor da Borda / Seta',
+              isBg: false,
+              allowTransparent: false,
+              getValue: () => (activeShapeTextEdit?.shape || selectedShape)?.color || '#2563eb',
+              onSelect: (c) => alterarEstiloFormaAtiva((s) => { s.color = c; })
+            });
+          });
+          sfbStrokeHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const alvo = activeShapeTextEdit?.shape || selectedShape;
+            const chip = btn.querySelector('.pro-chip');
+            if (chip && alvo) chip.style.color = alvo.color || '#2563eb';
+          });
+        }
+
+        const sfbTextGrp = shapeFloatingBar?.querySelector('[title="Texto dentro da figura"]');
+        if (sfbTextGrp) {
+          sfbTextGrp.querySelectorAll('[data-sfb-tcolor], #sfb-tcolor-input').forEach(el => el.classList.add('pro-compact-hidden'));
+          const btn = criarBotaoTrigger(`<span class="pro-letter-chip"><span>A</span><span class="pro-letter-bar" style="background:#0f172a;"></span></span>${PRO_CARET_SVG}`, 'Cor do texto da figura', (b) => {
+            abrirMiniPopoverCor(b, {
+              title: 'Cor do Texto da Figura',
+              isBg: false,
+              allowTransparent: false,
+              getValue: () => {
+                const alvo = activeShapeTextEdit?.shape || selectedShape;
+                return alvo?.textStyle?.color || '#0f172a';
+              },
+              onSelect: (c) => alterarEstiloFormaAtiva((_, ts) => { ts.color = c; })
+            });
+          });
+          btn.style.height = '24px';
+          sfbTextGrp.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const alvo = activeShapeTextEdit?.shape || selectedShape;
+            const bar = btn.querySelector('.pro-letter-bar');
+            if (bar && alvo) {
+              const corAuto = alvo.textStyle?.color || ((alvo.fillColor && alvo.fillColor !== 'transparent') ? (ehCorEscuraHex(alvo.fillColor) ? '#ffffff' : '#0f172a') : obterCorTextoAutoFundo());
+              bar.style.background = corAuto;
+            }
+          });
+        }
+
+        const sfbAlignHHost = shapeFloatingBar?.querySelector('[title="Alinhamento Horizontal"]');
+        const sfbAlignVHost = shapeFloatingBar?.querySelector('[title="Alinhamento Vertical"]');
+        if (sfbAlignHHost) {
+          esconderFilhosHost(sfbAlignHHost);
+          if (sfbAlignVHost) sfbAlignVHost.classList.add('pro-compact-hidden');
+          const btn = criarBotaoTrigger(`<span class="pro-al-ico">${PRO_ALIGN_SVGS.center}</span>${PRO_CARET_SVG}`, 'Alinhamento do texto da figura', (b) => {
+            abrirMiniPopoverAlinhamento(b, {
+              getH: () => (activeShapeTextEdit?.shape || selectedShape)?.textStyle?.align || 'center',
+              getV: () => (activeShapeTextEdit?.shape || selectedShape)?.textStyle?.vAlign || 'middle',
+              onH: (v) => shapeFloatingBar.querySelector(`[data-sfb-align="${v}"]`)?.click(),
+              onV: (v) => shapeFloatingBar.querySelector(`[data-sfb-valign="${v}"]`)?.click()
+            });
+          });
+          sfbAlignHHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const alvo = activeShapeTextEdit?.shape || selectedShape;
+            const ico = btn.querySelector('.pro-al-ico');
+            if (ico && alvo) ico.innerHTML = PRO_ALIGN_SVGS[alvo.textStyle?.align || 'center'] || PRO_ALIGN_SVGS.center;
+          });
+        }
+
+        // 5. Compactar BARRA CONTEXTUAL UNIFICADA (#obj-floating-bar)
+        const ofbColHost = document.getElementById('ofb-colors-group');
+        if (ofbColHost) {
+          esconderFilhosHost(ofbColHost);
+          const btn = criarBotaoTrigger(`<span class="pro-chip" style="background:#0f172a;"></span>${PRO_CARET_SVG}`, 'Cor do objeto', (b) => {
+            abrirMiniPopoverCor(b, {
+              title: 'Cor do Objeto',
+              isBg: false,
+              allowTransparent: false,
+              getValue: () => selectedShape?.color || '#0f172a',
+              onSelect: (c) => aplicarCorObjetoSelecionado(c)
+            });
+          });
+          ofbColHost.appendChild(btn);
+          proTriggersRegistry.push(() => {
+            const chip = btn.querySelector('.pro-chip');
+            if (chip && selectedShape) chip.style.background = selectedShape.color || '#0f172a';
+          });
+        }
+
+        // 6. Observador leve para manter todas as prévias sincronizadas ao abrir/alternar qualquer editor
+        const obs = new MutationObserver(() => requestAnimationFrame(sincronizarCompactToolbarsUI));
+        [textEditorBox, inlineMapEditor, shapeFloatingBar, objFloatingBar].forEach(el => {
+          if (el) obs.observe(el, { attributes: true, attributeFilter: ['style'] });
+        });
+        selectFundo?.addEventListener('change', atualizarPaletaPrincipalModoFundo);
+        sincronizarCompactToolbarsUI();
+      })();
 
       ajustarTamanhoCanvas();
       if (document.fonts && document.fonts.ready) {
