@@ -1701,6 +1701,93 @@
     @media (max-width: 640px) {
       .shortcuts-body { grid-template-columns: 1fr; }
     }
+
+    /* ✨ MINDMEISTER ETAPA 1: NOTAS OCULTAS NOS NÓS E RÓTULOS NAS CONEXÕES */
+    #imap-note-btn { position: relative; }
+    #imap-note-btn.has-note {
+      background: #fffbeb !important;
+      border-color: #f59e0b !important;
+      color: #b45309 !important;
+    }
+    #imap-note-btn.has-note::after {
+      content: '';
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+
+    #mm-note-popover {
+      display: none;
+      position: fixed;
+      z-index: 91;
+      width: 300px;
+      max-width: calc(100vw - 16px);
+      background: rgba(255, 255, 255, 0.99);
+      backdrop-filter: blur(16px);
+      border: 1px solid #cbd5e1;
+      border-top: 4px solid #f59e0b;
+      border-radius: 14px;
+      padding: 11px 12px;
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.24);
+      flex-direction: column;
+      gap: 8px;
+      animation: popIn 0.14s ease;
+    }
+    .mm-note-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mm-note-title {
+      font-size: 11.5px; font-weight: 800; color: #0f172a;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    #mm-note-textarea {
+      width: 100%; min-height: 92px; max-height: 220px; resize: vertical;
+      border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 9px;
+      font-family: 'Inter', sans-serif; font-size: 12.5px; line-height: 1.45;
+      color: #1e293b; background: #fffdf5; outline: none;
+      user-select: text !important; -webkit-user-select: text !important;
+    }
+    #mm-note-textarea:focus { border-color: #f59e0b; background: #ffffff; }
+    .mm-pop-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .mm-pop-btn {
+      height: 30px; padding: 0 11px; border-radius: 8px; font-size: 11.5px; font-weight: 800;
+      cursor: pointer; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: 0.13s;
+    }
+    .mm-pop-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .mm-pop-btn.primary { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    .mm-pop-btn.primary:hover { background: #1d4ed8; color: #ffffff; }
+    .mm-pop-btn.danger { background: #fff1f2; border-color: #fecdd3; color: #dc2626; }
+    .mm-pop-btn.danger:hover { background: #ffe4e6; color: #b91c1c; }
+
+    #mm-edge-popover {
+      display: none;
+      position: fixed;
+      z-index: 91;
+      width: 266px;
+      max-width: calc(100vw - 16px);
+      background: rgba(255, 255, 255, 0.99);
+      backdrop-filter: blur(16px);
+      border: 1px solid #cbd5e1;
+      border-radius: 13px;
+      padding: 10px 11px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24);
+      flex-direction: column;
+      gap: 8px;
+      animation: popIn 0.14s ease;
+    }
+    #mm-edge-label-input {
+      width: 100%; height: 32px; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 0 9px; font-size: 12px; font-weight: 700; color: #0f172a; outline: none;
+      user-select: text !important; -webkit-user-select: text !important;
+    }
+    #mm-edge-label-input:focus { border-color: #2563eb; }
+    .pro-branch-sep { height: 1px; background: #e2e8f0; margin: 2px 0; }
   </style>
 </head>
 <body>
@@ -2351,6 +2438,8 @@
         <div class="imap-group" title="Estilo">
           <button type="button" class="imap-btn" id="imap-bold" title="Negrito"><b>B</b></button>
           <button type="button" class="imap-btn" id="imap-italic" title="Itálico"><i>I</i></button>
+          <button type="button" class="imap-btn" id="imap-underline" title="Sublinhado"><u>U</u></button>
+          <button type="button" class="imap-btn" id="imap-strike" title="Riscado"><s>S</s></button>
         </div>
 
         <div class="imap-group" title="Tamanho da fonte">
@@ -2361,6 +2450,9 @@
 
         <button type="button" class="imap-btn" id="imap-icon-btn" title="Inserir ícone ou emoji no nó (aparece na hora)" style="border-color:#e2e8f0; background:#f8fafc;">
           <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        </button>
+        <button type="button" class="imap-btn" id="imap-note-btn" title="Adicionar ou ver nota oculta deste nó" style="border-color:#e2e8f0; background:#f8fafc;">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
         </button>
 
         <div class="imap-group" id="imap-flow-kind-group" style="display:none;" title="Tipo de bloco no Fluxograma">
@@ -2700,6 +2792,36 @@
             <div class="shortcut-row"><span>Confirmar / Fechar</span><span class="shortcut-keys"><kbd>Enter</kbd><kbd>Esc</kbd></span></div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- POPOVER: NOTA OCULTA DO NÓ (ESTILO MINDMEISTER) -->
+    <div id="mm-note-popover" role="dialog" aria-label="Nota do nó">
+      <div class="mm-note-head">
+        <span class="mm-note-title" id="mm-note-title">
+          <svg class="ico-svg" viewBox="0 0 24 24" style="color:#d97706;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>Nota do Nó</span>
+        </span>
+        <button type="button" class="mm-gal-close" id="mm-note-close" title="Fechar" style="width:24px; height:24px;">
+          <svg class="ico-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <textarea id="mm-note-textarea" placeholder="Escreva exemplos extras, tradução, pronúncia ou lembretes da aula..."></textarea>
+      <div class="mm-pop-actions" id="mm-note-actions">
+        <button type="button" class="mm-pop-btn danger" id="mm-note-delete">Remover</button>
+        <button type="button" class="mm-pop-btn primary" id="mm-note-save">Salvar nota</button>
+      </div>
+    </div>
+
+    <!-- POPOVER: RÓTULO EDITÁVEL NAS CONEXÕES -->
+    <div id="mm-edge-popover" role="dialog" aria-label="Rótulo da conexão">
+      <div class="pro-mp-title">
+        <span>Rótulo da Conexão</span>
+      </div>
+      <input type="text" id="mm-edge-label-input" maxlength="40" placeholder="Ex: gera, oposto de, exemplo...">
+      <div class="mm-pop-actions">
+        <button type="button" class="mm-pop-btn danger" id="mm-edge-delete">Remover linha</button>
+        <button type="button" class="mm-pop-btn primary" id="mm-edge-save">Aplicar</button>
       </div>
     </div>
 
@@ -3056,7 +3178,7 @@
           canvas.style.cursor = 'nwse-resize';
           return;
         }
-        if (['duplicate', 'delete_shape', 'sprout', 'info_switch', 'info_color', 'info_eye', 'info_dup', 'info_bar', 'info_reveal'].includes(hoveredHandle)) {
+        if (['duplicate', 'delete_shape', 'sprout', 'info_switch', 'info_color', 'info_eye', 'info_dup', 'info_bar', 'info_reveal', 'node_note', 'edge_label'].includes(hoveredHandle)) {
           canvas.style.cursor = 'pointer';
           return;
         }
@@ -3459,7 +3581,28 @@
         }
         const drawX = align === 'center' ? (x + maxW / 2) : (align === 'right' ? (x + maxW) : x);
         linhas.forEach((l, i) => {
-          c.fillText(l, drawX, startY + i * lineHeight);
+          const ly = startY + i * lineHeight;
+          c.fillText(l, drawX, ly);
+          if ((opts.underline || opts.strike) && l.trim()) {
+            const lw = c.measureText(l).width;
+            const ux = align === 'center' ? (drawX - lw / 2) : (align === 'right' ? (drawX - lw) : drawX);
+            c.save();
+            c.strokeStyle = color;
+            c.lineWidth = Math.max(1.2, fontSize * 0.068);
+            if (opts.underline) {
+              c.beginPath();
+              c.moveTo(ux, ly + fontSize * 1.06);
+              c.lineTo(ux + lw, ly + fontSize * 1.06);
+              c.stroke();
+            }
+            if (opts.strike) {
+              c.beginPath();
+              c.moveTo(ux, ly + fontSize * 0.56);
+              c.lineTo(ux + lw, ly + fontSize * 0.56);
+              c.stroke();
+            }
+            c.restore();
+          }
         });
         c.restore();
       }
@@ -4416,6 +4559,8 @@
             exactFont: temFonteCustom,
             weight: custom.bold !== undefined ? (custom.bold ? '800' : '400') : (optsBase.weight || '700'),
             italic: custom.italic !== undefined ? !!custom.italic : !!optsBase.italic,
+            underline: custom.underline !== undefined ? !!custom.underline : !!optsBase.underline,
+            strike: custom.strike !== undefined ? !!custom.strike : !!optsBase.strike,
             color: custom.color || corTextoAutoBg || optsBase.color || '#1e293b',
             fontFamily: custom.fontFamily || optsBase.fontFamily || "'Inter', 'Segoe UI', sans-serif",
             align: custom.align || optsBase.align || 'center',
@@ -4527,6 +4672,50 @@
             c.restore();
           } else if (!estaEditando) {
             desenharTextoAjustado(c, textoFinal, sx, sy, sw, sh, opts);
+          }
+
+          // 📝 Selo clicável de Nota Oculta no canto superior direito do nó/célula
+          const notaTxt = item.nodeNotes && item.nodeNotes[key] ? String(item.nodeNotes[key]).trim() : '';
+          if (notaTxt) {
+            const ehElipseCentro = nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center'));
+            const nbx = ehElipseCentro ? (nd.cx + nd.w * 0.34) : (nd ? (nd.x + nd.w - 3) : (sx + sw - 2));
+            const nby = ehElipseCentro ? (nd.cy - nd.h * 0.34) : (nd ? (nd.y + 3) : (sy + 2));
+            hitZones.push({ type: 'node_note', slotKey: key, x: nbx - 11, y: nby - 11, w: 22, h: 22 });
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.22)'; c.shadowBlur = 5;
+            c.fillStyle = '#f59e0b';
+            c.beginPath(); c.arc(nbx, nby, 7.8, 0, Math.PI * 2); c.fill();
+            c.shadowBlur = 0;
+            c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.stroke();
+            c.strokeStyle = '#ffffff'; c.lineWidth = 1.3; c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(nbx - 3.2, nby - 1.8); c.lineTo(nbx + 3.2, nby - 1.8);
+            c.moveTo(nbx - 3.2, nby + 0.6); c.lineTo(nbx + 3.2, nby + 0.6);
+            c.moveTo(nbx - 3.2, nby + 3.0); c.lineTo(nbx + 1.2, nby + 3.0);
+            c.stroke();
+            c.restore();
+          }
+        };
+
+        const desenharRotuloAresta = (pxM, pyM, texto, corBorda, edgeId, isNet) => {
+          const limpo = String(texto || '').trim();
+          if (!limpo) return;
+          c.save();
+          c.font = '700 10.5px "Inter", sans-serif';
+          const tw = Math.max(26, c.measureText(limpo).width + 14);
+          const th = 20;
+          const rx = pxM - tw / 2, ry = pyM - th / 2;
+          c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 6; c.shadowOffsetY = 1;
+          c.fillStyle = ehFundoEscuro ? '#0f172a' : '#ffffff';
+          roundRect(c, rx, ry, tw, th, 99); c.fill();
+          c.shadowBlur = 0;
+          c.strokeStyle = corBorda || '#2563eb'; c.lineWidth = 1.5; c.stroke();
+          c.fillStyle = ehFundoEscuro ? '#f8fafc' : '#1e293b';
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(limpo, pxM, pyM + 0.5);
+          c.restore();
+          if (!somenteLeitura) {
+            hitZones.push({ type: 'edge_label', isNet, edgeId, x: rx - 4, y: ry - 4, w: tw + 8, h: th + 8 });
           }
         };
 
@@ -5215,8 +5404,11 @@
             c.beginPath(); c.moveTo(a.cx, a.cy); c.quadraticCurveTo(cpx, cpy, b.cx, b.cy); c.stroke();
             const pxM = 0.25 * a.cx + 0.5 * cpx + 0.25 * b.cx;
             const pyM = 0.25 * a.cy + 0.5 * cpy + 0.25 * b.cy;
-            c.fillStyle = a.corN; c.beginPath(); c.arc(pxM, pyM, 3.2, 0, Math.PI * 2); c.fill();
+            if (!ed.label || !String(ed.label).trim()) {
+              c.fillStyle = a.corN; c.beginPath(); c.arc(pxM, pyM, 3.2, 0, Math.PI * 2); c.fill();
+            }
             c.restore();
+            desenharRotuloAresta(pxM, pyM, ed.label, a.corN, ed.id, true);
           });
 
           listaRede.forEach((p) => {
@@ -6680,6 +6872,9 @@
             const angFim = Math.atan2(b.cy - cpy, b.cx - cpx);
             desenharPontaSeta(c, b.cx - Math.cos(angFim) * Math.min(b.w, b.h) * 0.45, b.cy - Math.sin(angFim) * Math.min(b.w, b.h) * 0.45, angFim, 9.5);
             c.restore();
+            const pxM = 0.25 * a.cx + 0.5 * cpx + 0.25 * b.cx;
+            const pyM = 0.25 * a.cy + 0.5 * cpy + 0.25 * b.cy;
+            desenharRotuloAresta(pxM, pyM, ed.label, ed.color || '#2563eb', ed.id, false);
           });
         }
 
@@ -8179,7 +8374,7 @@
       function podeInteragirComHit(hit) {
         if (!hit || !hit.shape || currentTool === 'pen') return false;
         const a = hit.action;
-        if (['sprout', 'info_bar', 'info_reveal', 'curtain_toggle', 'locked_select'].includes(a)) return true;
+        if (['sprout', 'info_bar', 'info_reveal', 'curtain_toggle', 'locked_select', 'node_note', 'edge_label'].includes(a)) return true;
         if (['resize', 'resize_e', 'resize_s', 'resize_se', 'resize_p1', 'resize_p2'].includes(a)) {
           return (currentTool === 'select' || currentTool === 'pan' || hit.shape === selectedShape);
         }
@@ -8274,8 +8469,10 @@
               return;
             }
             if (hit.action === 'sprout' && hit.zone) { brotarNoMapaMental(hit.shape, hit.zone.payload); return; }
-            if (hit.action === 'info_bar' && hit.zone) { ajustarBarraEstatisticaNoPonto(hit.shape, hit.zone, hit.localX); return; }
-            if (hit.action === 'info_reveal' && hit.zone) { revelarCardFlashcard(hit.shape, hit.zone.idx); return; }
+                               if (hit.action === 'info_bar' && hit.zone) { ajustarBarraEstatisticaNoPonto(hit.shape, hit.zone, hit.localX); return; }
+                               if (hit.action === 'info_reveal' && hit.zone) { revelarCardFlashcard(hit.shape, hit.zone.idx); return; }
+                              if (hit.action === 'node_note' && hit.zone) { abrirPopoverNotaNo(hit.shape, hit.zone.slotKey, e.clientX, e.clientY); return; }
+                             if (hit.action === 'edge_label' && hit.zone) { abrirPopoverRotuloAresta(hit.shape, hit.zone.edgeId, hit.zone.isNet, e.clientX, e.clientY); return; }
 
             if (['resize', 'resize_e', 'resize_s', 'resize_se', 'resize_p1', 'resize_p2'].includes(hit.action)) {
               selectedShape = hit.shape;
@@ -8927,8 +9124,11 @@
         } else if (hit.shape.tool === 'infographic') {
           esconderBarraFlutuanteForma();
           if (typeof esconderBarraFlutuanteObjeto === 'function') esconderBarraFlutuanteObjeto();
-          const slotAlvo = encontrarSlotNoMapa(hit.shape, pt) || (hit.shape._editSlots && hit.shape._editSlots[0]);
-          if (slotAlvo) abrirEditorInlineMapa(hit.shape, slotAlvo);
+          const slotAlvo = encontrarSlotNoMapa(hit.shape, pt);
+          if (slotAlvo) { abrirEditorInlineMapa(hit.shape, slotAlvo); return; }
+          const arestaAlvo = encontrarArestaNoMapa(hit.shape, pt);
+          if (arestaAlvo) { abrirPopoverRotuloAresta(hit.shape, arestaAlvo.id, arestaAlvo.isNet, e.clientX, e.clientY); return; }
+          if (hit.shape._editSlots && hit.shape._editSlots[0]) abrirEditorInlineMapa(hit.shape, hit.shape._editSlots[0]);
         } else if (TODAS_FORMAS_GEO.includes(hit.shape.tool)) {
           abrirEditorTextoForma(hit.shape);
         } else if (hit.shape.tool === 'curtain') {
@@ -10732,6 +10932,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
         inlineMapInput.style.fontWeight = st.bold ? '800' : '400';
         inlineMapInput.style.fontStyle = st.italic ? 'italic' : 'normal';
+        inlineMapInput.style.textDecoration = [st.underline ? 'underline' : '', st.strike ? 'line-through' : ''].filter(Boolean).join(' ') || 'none';
         inlineMapInput.style.color = st.color || '#0f172a';
         inlineMapInput.style.fontFamily = st.fontFamily || "'Inter', 'Segoe UI', sans-serif";
         inlineMapInput.style.textAlign = st.align || 'center';
@@ -10812,6 +11013,10 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
         document.getElementById('imap-bold')?.classList.toggle('active', !!st.bold);
         document.getElementById('imap-italic')?.classList.toggle('active', !!st.italic);
+        document.getElementById('imap-underline')?.classList.toggle('active', !!st.underline);
+        document.getElementById('imap-strike')?.classList.toggle('active', !!st.strike);
+        const temNotaAtiva = Boolean(shape.nodeNotes && shape.nodeNotes[slotKey] && String(shape.nodeNotes[slotKey]).trim());
+        document.getElementById('imap-note-btn')?.classList.toggle('has-note', temNotaAtiva);
         if (imapColorInput && /^#[0-9a-f]{6}$/i.test(st.color || '')) imapColorInput.value = st.color;
         if (imapFontSelect) imapFontSelect.value = st.fontFamily || "'Segoe UI', sans-serif";
 
@@ -11184,6 +11389,8 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             fontFamily: st.fontFamily,
             bold: st.bold,
             italic: st.italic,
+            underline: !!st.underline,
+            strike: !!st.strike,
             fontSize: st.fontSize
           };
         });
@@ -12531,20 +12738,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           return;
         }
 
-        // Clique em uma linha existente -> remove a conexão
+        // Clique em uma linha existente -> abre popover para editar rótulo ou remover a conexão
         const aresta = encontrarArestaNoMapa(shape, pt);
         if (aresta) {
-          registrarHistoricoUndo();
-          if (aresta.isNet && Array.isArray(shape.infoData?.netEdges)) {
-            shape.infoData.netEdges = shape.infoData.netEdges.filter(e => e.id !== aresta.id);
-          } else if (Array.isArray(shape.customEdges)) {
-            shape.customEdges = shape.customEdges.filter(e => e.id !== aresta.id);
-          }
-          mmConnectState.fromKey = null;
-          guardarEstadoNaTelaAtual();
-          atualizarBannerConexao();
-          desenharQuadro();
-          agendarSalvamentoNuvem(30);
+          const telaPt = quadroParaTela(shape.x + ((aresta.x1 + aresta.x2) / 2) * (shape.scale || 1), shape.y + ((aresta.y1 + aresta.y2) / 2) * (shape.scale || 1));
+          abrirPopoverRotuloAresta(shape, aresta.id, aresta.isNet, telaPt.x, telaPt.y);
           return;
         }
 
@@ -14546,10 +14744,19 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
                   run: () => btnCollap.click()
                 });
               }
+              const extras = typeof obterAcoesExtrasRamoAtivo === 'function' ? obterAcoesExtrasRamoAtivo() : [];
+              if (extras.length > 0 && opcoes.length > 0) opcoes.push('sep');
+              extras.forEach(ex => opcoes.push(ex));
               if (opcoes.length === 0) return;
 
               branchPop.innerHTML = `<div class="pro-mp-title"><span>Ações do Ramo / Nível</span></div>`;
               opcoes.forEach(op => {
+                if (op === 'sep') {
+                  const sp = document.createElement('div');
+                  sp.className = 'pro-branch-sep';
+                  branchPop.appendChild(sp);
+                  return;
+                }
                 const it = document.createElement('button');
                 it.type = 'button';
                 it.className = 'pro-branch-item';
@@ -14568,9 +14775,11 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           btnPaintB.insertAdjacentElement('beforebegin', btnBranch);
 
           const sincronizarBtnRamo = () => {
+            const extrasQtd = typeof obterAcoesExtrasRamoAtivo === 'function' ? obterAcoesExtrasRamoAtivo().length : 0;
             const temAlguma = (btnPaintB.style.display !== 'none')
               || (btnMatchL.style.display !== 'none')
-              || (btnCollap.style.display !== 'none');
+              || (btnCollap.style.display !== 'none')
+              || extrasQtd > 0;
             btnBranch.style.display = temAlguma ? 'inline-flex' : 'none';
             if (!temAlguma) fecharBranchPop();
             if (activeInlineMapEdit) requestAnimationFrame(posicionarBarraMapaInteligente);
@@ -15030,6 +15239,521 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (e.key === '?' && !emCampo && !editorOuModalAberto()) {
           e.preventDefault();
           alternarModalAtalhos();
+        }
+      });
+
+      // =========================================================================
+      // 🧠 MINDMEISTER ETAPA 1: U/S, NOTAS OCULTAS, RÓTULOS NAS CONEXÕES, DUPLICAR E REORDENAR
+      // =========================================================================
+      const mmNotePop = document.getElementById('mm-note-popover');
+      const mmNoteTitleEl = document.getElementById('mm-note-title');
+      const mmNoteTa = document.getElementById('mm-note-textarea');
+      const mmEdgePop = document.getElementById('mm-edge-popover');
+      const mmEdgeInput = document.getElementById('mm-edge-label-input');
+      let mmActiveNoteCtx = null; // { shape, slotKey }
+      let mmActiveEdgeCtx = null; // { shape, edgeId, isNet }
+
+      // 1. Botões Sublinhado (U) e Riscado (S) na barra dos Mapas Mentais
+      ['imap-underline', 'imap-strike', 'imap-note-btn'].forEach(id => {
+        document.getElementById(id)?.addEventListener('mousedown', (e) => e.preventDefault());
+      });
+      document.getElementById('imap-underline')?.addEventListener('click', () => {
+        aplicarMudancaEstiloMapa(st => { st.underline = !st.underline; });
+      });
+      document.getElementById('imap-strike')?.addEventListener('click', () => {
+        aplicarMudancaEstiloMapa(st => { st.strike = !st.strike; });
+      });
+
+      // 2. Motor de Notas Ocultas nos Nós
+      function fecharPopoverNotaNo() {
+        if (mmNotePop) mmNotePop.style.display = 'none';
+        mmActiveNoteCtx = null;
+      }
+
+      function abrirPopoverNotaNo(shape, slotKey, clientX = null, clientY = null) {
+        if (!mmNotePop || !mmNoteTa || !shape || !slotKey) return;
+        fecharPopoverRotuloAresta();
+        fecharMiniPopoversPro();
+        mmActiveNoteCtx = { shape, slotKey };
+
+        const slotObj = Array.isArray(shape._editSlots) ? shape._editSlots.find(s => s.key === slotKey) : null;
+        const tituloNo = (slotObj?.get ? String(slotObj.get()).trim() : '') || 'Nó do Mapa';
+        const spanTit = mmNoteTitleEl?.querySelector('span');
+        if (spanTit) spanTit.textContent = `Nota: ${tituloNo.slice(0, 32)}`;
+
+        const notaAtual = (shape.nodeNotes && shape.nodeNotes[slotKey]) ? String(shape.nodeNotes[slotKey]) : '';
+        mmNoteTa.value = notaAtual;
+        const somenteLeit = (role === 'aluno' && isReadonly);
+        mmNoteTa.readOnly = somenteLeit;
+        const actsEl = document.getElementById('mm-note-actions');
+        if (actsEl) actsEl.style.display = somenteLeit ? 'none' : 'flex';
+        const btnDel = document.getElementById('mm-note-delete');
+        if (btnDel) btnDel.style.display = notaAtual.trim() ? 'inline-flex' : 'none';
+
+        mmNotePop.style.display = 'flex';
+        const r = mmNotePop.getBoundingClientRect();
+        const px = clientX !== null ? clientX : (window.innerWidth / 2 - r.width / 2);
+        const py = clientY !== null ? (clientY + 10) : (window.innerHeight / 2 - r.height / 2);
+        mmNotePop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - r.width - 8, px))) + 'px';
+        mmNotePop.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - r.height - 8, py))) + 'px';
+
+        if (!somenteLeit) setTimeout(() => mmNoteTa.focus(), 20);
+      }
+
+      function salvarNotaNoAtivo(remover = false) {
+        if (!mmActiveNoteCtx) return;
+        const { shape, slotKey } = mmActiveNoteCtx;
+        const novoTxt = remover ? '' : (mmNoteTa?.value || '').trim();
+        registrarHistoricoUndo();
+        shape.nodeNotes = shape.nodeNotes || {};
+        if (novoTxt) shape.nodeNotes[slotKey] = novoTxt;
+        else delete shape.nodeNotes[slotKey];
+
+        fecharPopoverNotaNo();
+        if (activeInlineMapEdit && activeInlineMapEdit.shape === shape && activeInlineMapEdit.slotKey === slotKey) {
+          sincronizarEstiloVisualEditorMapa();
+        }
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        mostrarToastLousa(novoTxt ? 'Nota salva no nó' : 'Nota removida', 'success');
+      }
+
+      document.getElementById('imap-note-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!activeInlineMapEdit) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        abrirPopoverNotaNo(activeInlineMapEdit.shape, activeInlineMapEdit.slotKey, r.left - 80, r.bottom + 6);
+      });
+      document.getElementById('mm-note-save')?.addEventListener('click', () => salvarNotaNoAtivo(false));
+      document.getElementById('mm-note-delete')?.addEventListener('click', () => salvarNotaNoAtivo(true));
+      document.getElementById('mm-note-close')?.addEventListener('click', fecharPopoverNotaNo);
+      mmNotePop?.addEventListener('click', (e) => e.stopPropagation());
+      mmNotePop?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      mmNoteTa?.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); salvarNotaNoAtivo(false); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharPopoverNotaNo(); }
+      });
+
+      // 3. Motor de Rótulos Editáveis nas Conexões
+      function fecharPopoverRotuloAresta() {
+        if (mmEdgePop) mmEdgePop.style.display = 'none';
+        mmActiveEdgeCtx = null;
+      }
+
+      function obterObjetoAresta(shape, edgeId, isNet) {
+        if (!shape) return null;
+        const lista = isNet ? shape.infoData?.netEdges : shape.customEdges;
+        return Array.isArray(lista) ? (lista.find(e => e.id === edgeId) || null) : null;
+      }
+
+      function abrirPopoverRotuloAresta(shape, edgeId, isNet, clientX, clientY) {
+        if (!mmEdgePop || !mmEdgeInput || !shape || (role === 'aluno' && isReadonly)) return;
+        const ed = obterObjetoAresta(shape, edgeId, isNet);
+        if (!ed) return;
+
+        fecharPopoverNotaNo();
+        fecharMiniPopoversPro();
+        mmActiveEdgeCtx = { shape, edgeId, isNet };
+        mmEdgeInput.value = ed.label || '';
+        mmEdgePop.style.display = 'flex';
+
+        const r = mmEdgePop.getBoundingClientRect();
+        mmEdgePop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - r.width - 8, (clientX || 200) - r.width / 2))) + 'px';
+        mmEdgePop.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - r.height - 8, (clientY || 200) + 12))) + 'px';
+        setTimeout(() => { mmEdgeInput.focus(); mmEdgeInput.select(); }, 20);
+      }
+
+      function salvarRotuloArestaAtiva() {
+        if (!mmActiveEdgeCtx) return;
+        const { shape, edgeId, isNet } = mmActiveEdgeCtx;
+        const ed = obterObjetoAresta(shape, edgeId, isNet);
+        if (ed) {
+          registrarHistoricoUndo();
+          ed.label = (mmEdgeInput?.value || '').trim();
+          guardarEstadoNaTelaAtual();
+          desenharQuadro();
+          agendarSalvamentoNuvem(30);
+          mostrarToastLousa(ed.label ? 'Rótulo aplicado à conexão' : 'Rótulo removido', 'success');
+        }
+        fecharPopoverRotuloAresta();
+      }
+
+      function removerArestaAtiva() {
+        if (!mmActiveEdgeCtx) return;
+        const { shape, edgeId, isNet } = mmActiveEdgeCtx;
+        registrarHistoricoUndo();
+        if (isNet && Array.isArray(shape.infoData?.netEdges)) {
+          shape.infoData.netEdges = shape.infoData.netEdges.filter(e => e.id !== edgeId);
+        } else if (Array.isArray(shape.customEdges)) {
+          shape.customEdges = shape.customEdges.filter(e => e.id !== edgeId);
+        }
+        fecharPopoverRotuloAresta();
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        mostrarToastLousa('Conexão removida', 'info');
+      }
+
+      document.getElementById('mm-edge-save')?.addEventListener('click', salvarRotuloArestaAtiva);
+      document.getElementById('mm-edge-delete')?.addEventListener('click', removerArestaAtiva);
+      mmEdgePop?.addEventListener('click', (e) => e.stopPropagation());
+      mmEdgePop?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      mmEdgeInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); salvarRotuloArestaAtiva(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharPopoverRotuloAresta(); }
+      });
+
+      // 4. Motor de Duplicar Ramo Inteiro e Reordenar Ramos / Tópicos / Colunas / Linhas
+      function clonarSubarvoreComNovosIds(no) {
+        const c = JSON.parse(JSON.stringify(no));
+        const renovar = (item) => {
+          if (!item || typeof item !== 'object') return;
+          if (item.id) item.id = `${String(item.id).split('_')[0]}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+          if (Array.isArray(item.children)) item.children.forEach(renovar);
+          if (Array.isArray(item.satellites)) item.satellites.forEach(renovar);
+        };
+        renovar(c);
+        return c;
+      }
+
+      function trocarPrefixosEmObjeto(obj, prefA, prefB) {
+        if (!obj || typeof obj !== 'object' || prefA === prefB) return;
+        const novo = {};
+        Object.keys(obj).forEach(k => {
+          let nk = k;
+          if (k === prefA) nk = prefB;
+          else if (k.startsWith(prefA + '_')) nk = prefB + k.slice(prefA.length);
+          else if (k === prefB) nk = prefA;
+          else if (k.startsWith(prefB + '_')) nk = prefA + k.slice(prefB.length);
+          novo[nk] = obj[k];
+        });
+        Object.keys(obj).forEach(k => delete obj[k]);
+        Object.assign(obj, novo);
+      }
+
+      function copiarPrefixoEmObjeto(obj, prefOrig, prefNovo) {
+        if (!obj || typeof obj !== 'object') return;
+        const entradas = Object.entries(obj);
+        entradas.forEach(([k, v]) => {
+          if (k === prefOrig) obj[prefNovo] = JSON.parse(JSON.stringify(v));
+          else if (k.startsWith(prefOrig + '_')) obj[prefNovo + k.slice(prefOrig.length)] = JSON.parse(JSON.stringify(v));
+        });
+      }
+
+      function trocarChavesSimplesNoMapa(shape, pares) {
+        ['slotStyles', 'nodeIcons', 'nodeNotes', 'nodeOffsets'].forEach(prop => {
+          const obj = shape[prop];
+          if (!obj) return;
+          pares.forEach(([a, b]) => {
+            const tmp = obj[a];
+            if (obj[b] !== undefined) obj[a] = obj[b]; else delete obj[a];
+            if (tmp !== undefined) obj[b] = tmp; else delete obj[b];
+          });
+        });
+        if (Array.isArray(shape.customEdges)) {
+          const mapSwap = {};
+          pares.forEach(([a, b]) => { mapSwap[a] = b; mapSwap[b] = a; });
+          shape.customEdges.forEach(ed => {
+            if (mapSwap[ed.from]) ed.from = mapSwap[ed.from];
+            if (mapSwap[ed.to]) ed.to = mapSwap[ed.to];
+          });
+        }
+      }
+
+      function resolverContextoItemMapa(shape, slotKey) {
+        if (!shape || !slotKey) return null;
+        const d = shape.infoData || {};
+        const k = String(slotKey);
+
+        if (k.startsWith('rn_')) {
+          garantirEstruturaRadial(shape);
+          const path = k.slice(3).split('_').map(Number).filter(n => !isNaN(n));
+          const list = path.length === 1 ? d.radialNodes : obterNoPorCaminho(d.radialNodes, path.slice(0, -1))?.children;
+          if (!Array.isArray(list)) return null;
+          const idx = path[path.length - 1];
+          const basePref = path.length === 1 ? 'rn' : ('rn_' + path.slice(0, -1).join('_'));
+          return { kind: 'tree', list, idx, keyOf: (i) => `${basePref}_${i}`, label: 'ramo', sync: () => { d.nodes = d.radialNodes.map(n => n.text); } };
+        }
+        if (/^tr_[RL]_/.test(k)) {
+          garantirEstruturaArvore(shape);
+          const side = k[3];
+          const rootList = side === 'L' ? d.branchesLeft : d.branchesRight;
+          const path = k.slice(5).split('_').map(Number).filter(n => !isNaN(n));
+          const list = path.length === 1 ? rootList : obterNoPorCaminho(rootList, path.slice(0, -1))?.children;
+          if (!Array.isArray(list)) return null;
+          const idx = path[path.length - 1];
+          const basePref = path.length === 1 ? `tr_${side}` : (`tr_${side}_` + path.slice(0, -1).join('_'));
+          return { kind: 'tree', list, idx, keyOf: (i) => `${basePref}_${i}`, label: 'ramo' };
+        }
+        if (k.startsWith('hz_')) {
+          garantirEstruturaHorizontal(shape);
+          const path = k.slice(3).split('_').map(Number).filter(n => !isNaN(n));
+          const list = path.length === 1 ? d.branches : obterNoPorCaminho(d.branches, path.slice(0, -1))?.children;
+          if (!Array.isArray(list)) return null;
+          const idx = path[path.length - 1];
+          const basePref = path.length === 1 ? 'hz' : ('hz_' + path.slice(0, -1).join('_'));
+          return { kind: 'tree', list, idx, keyOf: (i) => `${basePref}_${i}`, label: 'ramo' };
+        }
+        if (k.startsWith('orb_')) {
+          garantirEstruturaOrbital(shape);
+          const idx = parseInt(k.slice(4), 10);
+          return !isNaN(idx) ? { kind: 'orbit', list: d.orbits, idx, keyOf: (i) => `orb_${i}`, label: 'órbita' } : null;
+        }
+        if (k.startsWith('sat_')) {
+          garantirEstruturaOrbital(shape);
+          const pts = k.split('_');
+          const oi = parseInt(pts[1], 10), si = parseInt(pts[2], 10);
+          const list = d.orbits?.[oi]?.satellites;
+          return (Array.isArray(list) && !isNaN(si)) ? { kind: 'simple', list, idx: si, keysAt: (i) => [`sat_${oi}_${i}`], mainKey: (i) => `sat_${oi}_${i}`, label: 'satélite' } : null;
+        }
+        if (k.startsWith('card_t_') || k.startsWith('card_d_')) {
+          garantirEstruturaCards(shape);
+          const idx = parseInt(k.split('_')[2], 10);
+          return !isNaN(idx) ? { kind: 'simple', list: d.cardsList, idx, keysAt: (i) => [`card_t_${i}`, `card_d_${i}`, `card_box_${i}`], mainKey: (i) => `card_t_${i}`, label: 'card' } : null;
+        }
+        if (k.startsWith('flow_') && !k.startsWith('flow_no_')) {
+          garantirEstruturaFluxograma(shape);
+          const idx = parseInt(k.slice(5), 10);
+          return !isNaN(idx) ? { kind: 'simple', list: d.flowNodes, idx, keysAt: (i) => [`flow_${i}`, `flow_no_${i}`], mainKey: (i) => `flow_${i}`, label: 'etapa', sync: () => { d.steps = d.flowNodes.map(n => n.text); } } : null;
+        }
+        if (k.startsWith('node_')) {
+          const idx = parseInt(k.slice(5), 10);
+          return (Array.isArray(d.nodes) && !isNaN(idx)) ? { kind: 'simple', list: d.nodes, idx, keysAt: (i) => [`node_${i}`], mainKey: (i) => `node_${i}`, label: 'fase' } : null;
+        }
+        if (k.startsWith('ev_time_') || k.startsWith('ev_label_')) {
+          const idx = parseInt(k.split('_')[2], 10);
+          return (Array.isArray(d.events) && !isNaN(idx)) ? { kind: 'simple', list: d.events, idx, keysAt: (i) => [`ev_time_${i}`, `ev_label_${i}`, `ev_box_${i}`], mainKey: (i) => `ev_time_${i}`, label: 'marco' } : null;
+        }
+        if (k.startsWith('topic_')) {
+          const idx = parseInt(k.slice(6), 10);
+          return (Array.isArray(d.topics) && !isNaN(idx)) ? { kind: 'simple', list: d.topics, idx, keysAt: (i) => [`topic_${i}`], mainKey: (i) => `topic_${i}`, label: 'tópico' } : null;
+        }
+        if (k.startsWith('itemA_') || k.startsWith('itemB_') || k.startsWith('both_')) {
+          const pref = k.split('_')[0];
+          const idx = parseInt(k.split('_')[1], 10);
+          const prop = pref === 'itemA' ? 'itemsA' : (pref === 'itemB' ? 'itemsB' : 'both');
+          return (Array.isArray(d[prop]) && !isNaN(idx)) ? { kind: 'simple', list: d[prop], idx, keysAt: (i) => [`${pref}_${i}`], mainKey: (i) => `${pref}_${i}`, label: 'item' } : null;
+        }
+        if (k.startsWith('stat_label_') || k.startsWith('stat_val_')) {
+          const idx = parseInt(k.split('_')[2], 10);
+          return (Array.isArray(d.items) && !isNaN(idx)) ? { kind: 'simple', list: d.items, idx, keysAt: (i) => [`stat_label_${i}`, `stat_val_${i}`], mainKey: (i) => `stat_label_${i}`, label: 'métrica' } : null;
+        }
+        if (k.startsWith('st_place_') || k.startsWith('st_desc_')) {
+          const idx = parseInt(k.split('_')[2], 10);
+          return (Array.isArray(d.stages) && !isNaN(idx)) ? { kind: 'simple', list: d.stages, idx, keysAt: (i) => [`st_place_${i}`, `st_desc_${i}`, `st_box_${i}`], mainKey: (i) => `st_place_${i}`, label: 'cenário' } : null;
+        }
+        if (k.startsWith('card_front_') || k.startsWith('card_back_')) {
+          const idx = parseInt(k.split('_')[2], 10);
+          return (Array.isArray(d.cards) && !isNaN(idx)) ? { kind: 'simple', list: d.cards, idx, keysAt: (i) => [`card_front_${i}`, `card_back_${i}`, `fc_box_${i}`], mainKey: (i) => `card_front_${i}`, label: 'flashcard' } : null;
+        }
+        if (k.startsWith('tbl_h_')) {
+          const cIdx = parseInt(k.slice(6), 10);
+          return (Array.isArray(d.headers) && !isNaN(cIdx)) ? { kind: 'tbl_col', idx: cIdx, total: d.headers.length, label: 'coluna' } : null;
+        }
+        if (k.startsWith('tbl_c_')) {
+          const pts = k.split('_');
+          const rIdx = parseInt(pts[2], 10), cIdx = parseInt(pts[3], 10);
+          return (Array.isArray(d.rows) && !isNaN(rIdx)) ? { kind: 'tbl_row', idx: rIdx, colIdx: cIdx || 0, total: d.rows.length, label: 'linha' } : null;
+        }
+        if (k.startsWith('net_')) {
+          garantirEstruturaRede(shape);
+          const nid = k.slice(4);
+          const idx = d.netNodes.findIndex(n => n.id === nid);
+          return idx >= 0 ? { kind: 'net', list: d.netNodes, idx, node: d.netNodes[idx], label: 'nó' } : null;
+        }
+        return null;
+      }
+
+      function duplicarItemAtivoDoMapa() {
+        if (!activeInlineMapEdit) return;
+        const shape = activeInlineMapEdit.shape;
+        const slotKey = activeInlineMapEdit.slotKey;
+        const ctxItem = resolverContextoItemMapa(shape, slotKey);
+        if (!ctxItem) return;
+
+        fecharEditorInlineMapa(true);
+        registrarHistoricoUndo();
+        const d = shape.infoData;
+        let novaChave = null;
+
+        if (ctxItem.kind === 'tree') {
+          const novoIdx = ctxItem.list.length;
+          ctxItem.list.push(clonarSubarvoreComNovosIds(ctxItem.list[ctxItem.idx]));
+          const pOrig = ctxItem.keyOf(ctxItem.idx), pNovo = ctxItem.keyOf(novoIdx);
+          ['slotStyles', 'nodeIcons', 'nodeNotes'].forEach(pr => copiarPrefixoEmObjeto(shape[pr], pOrig, pNovo));
+          if (ctxItem.sync) ctxItem.sync();
+          novaChave = pNovo;
+        } else if (ctxItem.kind === 'orbit') {
+          const novoIdx = ctxItem.list.length;
+          ctxItem.list.push(clonarSubarvoreComNovosIds(ctxItem.list[ctxItem.idx]));
+          ['slotStyles', 'nodeIcons', 'nodeNotes'].forEach(pr => {
+            copiarPrefixoEmObjeto(shape[pr], `orb_${ctxItem.idx}`, `orb_${novoIdx}`);
+            copiarPrefixoEmObjeto(shape[pr], `sat_${ctxItem.idx}`, `sat_${novoIdx}`);
+          });
+          novaChave = `orb_${novoIdx}`;
+        } else if (ctxItem.kind === 'simple') {
+          const novoIdx = ctxItem.list.length;
+          ctxItem.list.push(clonarSubarvoreComNovosIds(ctxItem.list[ctxItem.idx]));
+          const ksA = ctxItem.keysAt(ctxItem.idx), ksB = ctxItem.keysAt(novoIdx);
+          ['slotStyles', 'nodeIcons', 'nodeNotes'].forEach(pr => {
+            if (!shape[pr]) return;
+            ksA.forEach((ka, i) => { if (shape[pr][ka] !== undefined) shape[pr][ksB[i]] = JSON.parse(JSON.stringify(shape[pr][ka])); });
+          });
+          if (ctxItem.sync) ctxItem.sync();
+          novaChave = ctxItem.mainKey(novoIdx);
+        } else if (ctxItem.kind === 'net') {
+          const orig = ctxItem.node;
+          const novoId = 'n_' + Date.now().toString(36).slice(-4);
+          d.netNodes.push({
+            ...JSON.parse(JSON.stringify(orig)),
+            id: novoId, main: false,
+            fx: Math.min(0.88, (orig.fx ?? 0.5) + 0.14),
+            fy: Math.min(0.86, (orig.fy ?? 0.5) + 0.10)
+          });
+          d.netEdges.push({ id: 'e_' + Date.now(), from: orig.id, to: novoId, label: '' });
+          ['slotStyles', 'nodeIcons', 'nodeNotes'].forEach(pr => copiarPrefixoEmObjeto(shape[pr], `net_${orig.id}`, `net_${novoId}`));
+          novaChave = `net_${novoId}`;
+        } else if (ctxItem.kind === 'tbl_col') {
+          if (d.headers.length >= 10) { mostrarToastLousa('Limite de 10 colunas atingido', 'warning'); return; }
+          const cOrig = ctxItem.idx, cNovo = d.headers.length;
+          d.headers.push(d.headers[cOrig]);
+          d.rows.forEach(r => r.push(r[cOrig] || ''));
+          ['slotStyles', 'nodeIcons', 'nodeNotes'].forEach(pr => {
+            if (!shape[pr]) return;
+            if (shape[pr][`tbl_h_${cOrig}`] !== undefined) shape[pr][`tbl_h_${cNovo}`] = JSON.parse(JSON.stringify(shape[pr][`tbl_h_${cOrig}`]));
+            d.rows.forEach((_, rIdx) => {
+              if (shape[pr][`tbl_c_${rIdx}_${cOrig}`] !== undefined) shape[pr][`tbl_c_${rIdx}_${cNovo}`] = JSON.parse(JSON.stringify(shape[pr][`tbl_c_${rIdx}_${cOrig}`]));
+            });
+          });
+          novaChave = `tbl_h_${cNovo}`;
+        } else if (ctxItem.kind === 'tbl_row') {
+          const rOrig = ctxItem.idx, rNovo = d.rows.length;
+          d.rows.push([...(d.rows[rOrig] || [])]);
+          ['slotStyles', 'nodeIcons', 'nodeNotes'].forEach(pr => {
+            if (!shape[pr]) return;
+            d.headers.forEach((_, cIdx) => {
+              if (shape[pr][`tbl_c_${rOrig}_${cIdx}`] !== undefined) shape[pr][`tbl_c_${rNovo}_${cIdx}`] = JSON.parse(JSON.stringify(shape[pr][`tbl_c_${rOrig}_${cIdx}`]));
+            });
+          });
+          novaChave = `tbl_c_${rNovo}_${ctxItem.colIdx}`;
+        }
+
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        mostrarToastLousa(`${ctxItem.label[0].toUpperCase() + ctxItem.label.slice(1)} duplicado`, 'success');
+        if (novaChave) abrirEditorInlineMapaPorChave(shape, novaChave);
+      }
+
+      function reordenarItemAtivoDoMapa(delta) {
+        if (!activeInlineMapEdit) return;
+        const shape = activeInlineMapEdit.shape;
+        const slotKey = activeInlineMapEdit.slotKey;
+        const ctxItem = resolverContextoItemMapa(shape, slotKey);
+        if (!ctxItem || ctxItem.kind === 'net') return;
+
+        const total = ctxItem.list ? ctxItem.list.length : ctxItem.total;
+        const dest = ctxItem.idx + delta;
+        if (dest < 0 || dest >= total) return;
+
+        fecharEditorInlineMapa(true);
+        registrarHistoricoUndo();
+        const d = shape.infoData;
+        let novaChave = null;
+
+        if (ctxItem.kind === 'tree') {
+          const tmp = ctxItem.list[ctxItem.idx];
+          ctxItem.list[ctxItem.idx] = ctxItem.list[dest];
+          ctxItem.list[dest] = tmp;
+          const pA = ctxItem.keyOf(ctxItem.idx), pB = ctxItem.keyOf(dest);
+          ['slotStyles', 'nodeIcons', 'nodeNotes', 'nodeOffsets'].forEach(pr => trocarPrefixosEmObjeto(shape[pr], pA, pB));
+          if (ctxItem.sync) ctxItem.sync();
+          novaChave = pB;
+        } else if (ctxItem.kind === 'orbit') {
+          const tmp = ctxItem.list[ctxItem.idx];
+          ctxItem.list[ctxItem.idx] = ctxItem.list[dest];
+          ctxItem.list[dest] = tmp;
+          ['slotStyles', 'nodeIcons', 'nodeNotes', 'nodeOffsets'].forEach(pr => {
+            trocarPrefixosEmObjeto(shape[pr], `orb_${ctxItem.idx}`, `orb_${dest}`);
+            trocarPrefixosEmObjeto(shape[pr], `sat_${ctxItem.idx}`, `sat_${dest}`);
+          });
+          novaChave = `orb_${dest}`;
+        } else if (ctxItem.kind === 'simple') {
+          const tmp = ctxItem.list[ctxItem.idx];
+          ctxItem.list[ctxItem.idx] = ctxItem.list[dest];
+          ctxItem.list[dest] = tmp;
+          const ksA = ctxItem.keysAt(ctxItem.idx), ksB = ctxItem.keysAt(dest);
+          trocarChavesSimplesNoMapa(shape, ksA.map((ka, i) => [ka, ksB[i]]));
+          if (ctxItem.sync) ctxItem.sync();
+          novaChave = ctxItem.mainKey(dest);
+        } else if (ctxItem.kind === 'tbl_col') {
+          const a = ctxItem.idx, b = dest;
+          const th = d.headers[a]; d.headers[a] = d.headers[b]; d.headers[b] = th;
+          const pares = [[`tbl_h_${a}`, `tbl_h_${b}`]];
+          d.rows.forEach((r, rIdx) => {
+            const tc = r[a]; r[a] = r[b]; r[b] = tc;
+            pares.push([`tbl_c_${rIdx}_${a}`, `tbl_c_${rIdx}_${b}`]);
+          });
+          trocarChavesSimplesNoMapa(shape, pares);
+          novaChave = `tbl_h_${b}`;
+        } else if (ctxItem.kind === 'tbl_row') {
+          const a = ctxItem.idx, b = dest;
+          const tr = d.rows[a]; d.rows[a] = d.rows[b]; d.rows[b] = tr;
+          const pares = d.headers.map((_, cIdx) => [`tbl_c_${a}_${cIdx}`, `tbl_c_${b}_${cIdx}`]);
+          trocarChavesSimplesNoMapa(shape, pares);
+          novaChave = `tbl_c_${b}_${ctxItem.colIdx}`;
+        }
+
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        mostrarToastLousa('Ordem atualizada', 'info');
+        if (novaChave) abrirEditorInlineMapaPorChave(shape, novaChave);
+      }
+
+      function obterAcoesExtrasRamoAtivo() {
+        if (!activeInlineMapEdit) return [];
+        const ctxItem = resolverContextoItemMapa(activeInlineMapEdit.shape, activeInlineMapEdit.slotKey);
+        if (!ctxItem) return [];
+        const acoes = [{
+          ico: '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+          lbl: `Duplicar ${ctxItem.label}`,
+          run: duplicarItemAtivoDoMapa
+        }];
+        const total = ctxItem.list ? ctxItem.list.length : (ctxItem.total || 0);
+        if (ctxItem.kind !== 'net' && total > 1) {
+          if (ctxItem.idx > 0) {
+            acoes.push({
+              ico: '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>',
+              lbl: `Mover ${ctxItem.label} antes`,
+              run: () => reordenarItemAtivoDoMapa(-1)
+            });
+          }
+          if (ctxItem.idx < total - 1) {
+            acoes.push({
+              ico: '<svg class="ico-svg" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>',
+              lbl: `Mover ${ctxItem.label} depois`,
+              run: () => reordenarItemAtivoDoMapa(1)
+            });
+          }
+        }
+        return acoes;
+      }
+
+      // Fechamento seguro dos popovers da Etapa 1 ao clicar fora ou apertar Esc
+      document.addEventListener('pointerdown', (e) => {
+        if (mmNotePop && mmNotePop.style.display === 'flex' && !mmNotePop.contains(e.target) && !e.target.closest('#imap-note-btn')) {
+          fecharPopoverNotaNo();
+        }
+        if (mmEdgePop && mmEdgePop.style.display === 'flex' && !mmEdgePop.contains(e.target)) {
+          fecharPopoverRotuloAresta();
+        }
+      }, true);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          fecharPopoverNotaNo();
+          fecharPopoverRotuloAresta();
         }
       });
 
