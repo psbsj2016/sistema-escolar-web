@@ -1928,6 +1928,214 @@
     }
     body.lousa-mm-presenting #floating-zoom-pill,
     body.lousa-mm-presenting #tool-subbar { display: none !important; }
+
+    /* ✨ ETAPA 3: HOLOFOTE (SPOTLIGHT), CRONÔMETRO NO TOPO E MINIMAPA DE NAVEGAÇÃO */
+    #qd-btn-timer.timer-running {
+      background: #eff6ff;
+      border-color: #60a5fa;
+      color: #1d4ed8;
+    }
+    #qd-btn-timer.timer-paused {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #b45309;
+    }
+    #qd-btn-timer.timer-done {
+      background: #fef2f2;
+      border-color: #f87171;
+      color: #dc2626;
+      animation: timerPulseDone 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes timerPulseDone {
+      from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      to { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.08); }
+    }
+    #qd-timer-readout {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: none;
+    }
+
+    #lousa-timer-popover {
+      display: none;
+      position: fixed;
+      z-index: 91;
+      width: 268px;
+      max-width: calc(100vw - 16px);
+      background: rgba(255, 255, 255, 0.99);
+      backdrop-filter: blur(18px);
+      border: 1px solid #cbd5e1;
+      border-radius: 15px;
+      padding: 12px;
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.24);
+      flex-direction: column;
+      gap: 9px;
+      animation: popIn 0.14s ease;
+    }
+    .tm-big-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      padding: 8px 6px;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .tm-big-display.done { color: #dc2626; background: #fff1f2; border-color: #fecdd3; }
+    .tm-presets-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .tm-preset-btn {
+      height: 27px;
+      border-radius: 7px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .tm-preset-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .tm-custom-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tm-num-input {
+      width: 58px;
+      height: 29px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      outline: none;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+    .tm-num-input:focus { border-color: #2563eb; }
+    .tm-sound-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      padding-top: 4px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* Pílula de controle do Holofote (Spotlight) */
+    #spotlight-controls-pill {
+      display: none;
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      align-items: center;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      border-radius: 999px;
+      padding: 5px 8px;
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.42);
+      max-width: calc(100% - 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #spotlight-controls-pill::-webkit-scrollbar { display: none; }
+    #spotlight-controls-pill.ativo { display: inline-flex; }
+    .sp-pill-btn {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.13s ease;
+    }
+    .sp-pill-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .sp-pill-btn.active { background: #2563eb; border-color: #60a5fa; color: #ffffff; }
+    .sp-pill-btn.exit { background: #dc2626; border-color: #ef4444; color: #ffffff; }
+    .sp-pill-sep { width: 1px; height: 15px; background: rgba(148, 163, 184, 0.32); margin: 0 1px; flex-shrink: 0; }
+
+    /* Minimapa automático de navegação (Zoom > 120%) */
+    #lousa-minimap {
+      display: none;
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 38;
+      width: 190px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+      flex-direction: column;
+      gap: 4px;
+    }
+    #lousa-minimap.ativo { display: flex; }
+    .minimap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .minimap-reset-btn {
+      border: none;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .minimap-reset-btn:hover { background: #dbeafe; }
+    #lousa-minimap-canvas {
+      width: 180px;
+      height: 102px;
+      display: block;
+      border-radius: 7px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    body.lousa-modo-foco #lousa-minimap,
+    body.lousa-mm-presenting #lousa-minimap { display: none !important; }
+    @media (max-width: 640px) {
+      #lousa-minimap { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2168,6 +2376,13 @@
         <button type="button" class="qd-btn qd-danger" id="qd-clear" title="Limpar Tela">
           <svg class="ico-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
         </button>
+        <button type="button" class="qd-btn" id="qd-btn-spotlight" title="Holofote / Spotlight para destacar áreas do quadro (S)">
+          <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" class="qd-btn" id="qd-btn-timer" title="Cronômetro rápido para atividades em aula">
+          <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+          <span id="qd-timer-readout">00:00</span>
+        </button>
         <button type="button" class="qd-btn" id="qd-btn-focus" title="Modo Foco / Apresentação (F)">
           <svg class="ico-svg" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
         </button>
@@ -2183,6 +2398,28 @@
 
       <canvas id="lousa-canvas" width="1280" height="720"></canvas>
       <div id="badge-somente-leitura"><span class="live-dot-pulse"></span>Ao Vivo • Tela 1 de 1</div>
+
+      <!-- MINIMAPA DE NAVEGAÇÃO (APARECE AUTOMATICAMENTE QUANDO O ZOOM > 120%) -->
+      <div id="lousa-minimap" aria-label="Minimapa de navegação">
+        <div class="minimap-head">
+          <span id="minimap-zoom-lbl">Mapa • 150%</span>
+          <button type="button" class="minimap-reset-btn" id="minimap-fit-btn" title="Enquadrar tudo">Ver tudo</button>
+        </div>
+        <canvas id="lousa-minimap-canvas" width="180" height="102"></canvas>
+      </div>
+
+      <!-- PÍLULA DE CONTROLE DO HOLOFOTE (SPOTLIGHT) -->
+      <div id="spotlight-controls-pill" aria-label="Controles do Holofote">
+        <button type="button" class="sp-pill-btn active" data-sp-shape="circle" title="Foco circular">Círculo</button>
+        <button type="button" class="sp-pill-btn" data-sp-shape="rect" title="Faixa de leitura retangular">Faixa</button>
+        <div class="sp-pill-sep"></div>
+        <button type="button" class="sp-pill-btn" data-sp-size="sm" title="Tamanho pequeno">P</button>
+        <button type="button" class="sp-pill-btn active" data-sp-size="md" title="Tamanho médio">M</button>
+        <button type="button" class="sp-pill-btn" data-sp-size="lg" title="Tamanho grande">G</button>
+        <div class="sp-pill-sep"></div>
+        <button type="button" class="sp-pill-btn" id="sp-toggle-lock" title="Fixar holofote nesta posição para escrever dentro dele">Fixar</button>
+        <button type="button" class="sp-pill-btn exit" id="sp-exit-btn" title="Desativar Holofote (S ou Esc)">Sair</button>
+      </div>
 
       <!-- PÍLULA FLUTUANTE DE ZOOM E ENQUADRAMENTO -->
       <div id="floating-zoom-pill" aria-label="Controles de zoom">
@@ -3001,6 +3238,37 @@
       <button type="button" class="mmp-btn note-lit" id="mmp-open-note" title="Abrir nota oculta deste nó" style="display:none;">Nota</button>
       <div class="mmp-sep"></div>
       <button type="button" class="mmp-btn exit" id="mmp-exit" title="Encerrar apresentação (Esc)">Sair</button>
+    </div>
+
+    <!-- POPOVER: CRONÔMETRO RÁPIDO DE AULA -->
+    <div id="lousa-timer-popover" role="dialog" aria-label="Cronômetro da lousa">
+      <div class="pro-mp-title">
+        <span>Cronômetro de Atividade</span>
+        <span id="tm-status-badge" style="color:#2563eb;">Pronto</span>
+      </div>
+      <div class="tm-big-display" id="tm-big-display">02:00</div>
+      <div class="tm-presets-row">
+        <button type="button" class="tm-preset-btn" data-tm-sec="60">1m</button>
+        <button type="button" class="tm-preset-btn" data-tm-sec="120">2m</button>
+        <button type="button" class="tm-preset-btn" data-tm-sec="180">3m</button>
+        <button type="button" class="tm-preset-btn" data-tm-sec="300">5m</button>
+        <button type="button" class="tm-preset-btn" data-tm-sec="600">10m</button>
+      </div>
+      <div class="tm-custom-row">
+        <input type="number" id="tm-custom-min" class="tm-num-input" min="0" max="99" value="2" title="Minutos">
+        <span style="font-weight:800; color:#64748b;">:</span>
+        <input type="number" id="tm-custom-sec" class="tm-num-input" min="0" max="59" value="0" title="Segundos">
+        <button type="button" class="mm-pop-btn" id="tm-apply-custom" style="flex:1;">Definir</button>
+      </div>
+      <div class="mm-pop-actions">
+        <button type="button" class="mm-pop-btn primary" id="tm-start-pause" style="flex:1;">Iniciar</button>
+        <button type="button" class="mm-pop-btn" id="tm-add-30" title="Adicionar 30 segundos">+30s</button>
+        <button type="button" class="mm-pop-btn danger" id="tm-reset" title="Zerar cronômetro">Zerar</button>
+      </div>
+      <label class="tm-sound-row" style="cursor:pointer;">
+        <span>Aviso sonoro ao zerar</span>
+        <input type="checkbox" id="tm-sound-toggle" checked style="cursor:pointer;">
+      </label>
     </div>
 
     <div id="tela-espera-aluno">
@@ -8128,6 +8396,9 @@
           ctx.restore();
         }
         ctx.restore();
+
+        if (typeof desenharHolofoteCanvas === 'function') desenharHolofoteCanvas(ctx);
+        if (typeof agendarAtualizacaoMinimapa === 'function') agendarAtualizacaoMinimapa();
       }
 
       function distPontoCurvaSeta(px, py, s) {
@@ -15221,8 +15492,9 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         align:   '<svg class="ico-svg" viewBox="0 0 24 24"><line x1="4" y1="3" x2="4" y2="21"/><rect x="8" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></svg>',
         fit:     '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
         selAll:  '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg>',
-        plus:    '<svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-        help:    '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+        plus:     '<svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        download: '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+        help:     '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
       };
 
       function encontrarElementoParaBotaoDireito(pt) {
@@ -15298,6 +15570,7 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
               'sep',
               { icon: 'copy', label: `Copiar (${selectedShapes.length})`, kbd: 'Ctrl+C', action: () => copiarListaParaClipboard(selectedShapes) },
               { icon: 'dup', label: 'Duplicar grupo', kbd: 'Ctrl+D', action: () => { duplicarGrupoSelecionado(selectedShapes); mostrarToastLousa('Grupo duplicado', 'success'); } },
+              { icon: 'download', label: 'Baixar seleção (PNG transp.)', action: () => exportarObjetosSelecionadosPngTransparente(selectedShapes) },
               'sep',
               { icon: 'front', label: 'Trazer para frente', action: () => moverCamadaElemento(null, 'front') },
               { icon: 'back', label: 'Enviar para trás', action: () => moverCamadaElemento(null, 'back') },
@@ -15366,6 +15639,13 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             { icon: 'copy', label: 'Copiar', kbd: 'Ctrl+C', action: () => copiarListaParaClipboard([alvo]) },
             ...(temClipboard ? [{ icon: 'paste', label: 'Colar', kbd: 'Ctrl+V', action: () => { colarObjetoCopiadoNaTela(); mostrarToastLousa('Colado na tela', 'success'); } }] : []),
             { icon: 'dup', label: 'Duplicar', kbd: 'Ctrl+D', action: () => { duplicarElementoSelecionado(alvo); mostrarToastLousa('Objeto duplicado', 'success'); } },
+            {
+              icon: 'download',
+              label: alvo.tool === 'infographic'
+                ? (normalizarTipoMapa(alvo.infoType) === 'mm_tabela' ? 'Baixar só esta tabela (PNG)' : 'Baixar só este mapa (PNG)')
+                : 'Baixar objeto (PNG transp.)',
+              action: () => exportarObjetosSelecionadosPngTransparente([alvo])
+            },
             'sep',
             { icon: 'front', label: 'Trazer para frente', action: () => moverCamadaElemento(alvo, 'front') },
             { icon: 'back', label: 'Enviar para trás', action: () => moverCamadaElemento(alvo, 'back') },
@@ -16592,6 +16872,527 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           if (mmPresentState) encerrarApresentacaoMapa();
           setTimeout(atualizarBannerFocoRamo, 30);
         });
+      });
+
+      // =========================================================================
+      // 🔦 ETAPA 3: HOLOFOTE (SPOTLIGHT), CRONÔMETRO, PNG TRANSPARENTE E MINIMAPA
+      // =========================================================================
+
+      // 1. HOLOFOTE (SPOTLIGHT)
+      const spotlightState = {
+        active: false,
+        shape: 'circle', // 'circle' | 'rect'
+        size: 'md',      // 'sm' | 'md' | 'lg'
+        locked: false,
+        x: 640,
+        y: 360
+      };
+      const spotlightPillEl = document.getElementById('spotlight-controls-pill');
+      const btnQdSpotlight = document.getElementById('qd-btn-spotlight');
+
+      function atualizarUIBarraHolofote() {
+        btnQdSpotlight?.classList.toggle('active', spotlightState.active);
+        spotlightPillEl?.classList.toggle('ativo', spotlightState.active && !(role === 'aluno' && isReadonly));
+        spotlightPillEl?.querySelectorAll('[data-sp-shape]').forEach(b => {
+          b.classList.toggle('active', b.dataset.spShape === spotlightState.shape);
+        });
+        spotlightPillEl?.querySelectorAll('[data-sp-size]').forEach(b => {
+          b.classList.toggle('active', b.dataset.spSize === spotlightState.size);
+        });
+        const btnLock = document.getElementById('sp-toggle-lock');
+        if (btnLock) {
+          btnLock.classList.toggle('active', spotlightState.locked);
+          btnLock.textContent = spotlightState.locked ? 'Soltar' : 'Fixar';
+        }
+      }
+
+      function alternarHolofoteLousa(forcar = null) {
+        if (role === 'aluno' && isReadonly) return;
+        const ligar = forcar !== null ? !!forcar : !spotlightState.active;
+        spotlightState.active = ligar;
+        if (ligar) {
+          spotlightState.locked = false;
+          spotlightState.x = viewW / 2;
+          spotlightState.y = viewH / 2;
+          fecharPopoversFlutuantes();
+          mostrarToastLousa('Holofote ativo — mova o mouse para destacar (S ou Esc sai)', 'info', 2600);
+        }
+        atualizarUIBarraHolofote();
+        desenharQuadro();
+      }
+
+      function desenharHolofoteCanvas(c) {
+        if (!spotlightState.active) return;
+        const cx = Math.max(0, Math.min(viewW, spotlightState.x));
+        const cy = Math.max(0, Math.min(viewH, spotlightState.y));
+        const dimRef = Math.min(viewW, viewH);
+
+        c.save();
+        c.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        c.beginPath();
+        c.rect(0, 0, viewW, viewH);
+
+        if (spotlightState.shape === 'rect') {
+          const rw = spotlightState.size === 'sm' ? Math.round(viewW * 0.42) : (spotlightState.size === 'lg' ? Math.round(viewW * 0.84) : Math.round(viewW * 0.64));
+          const rh = spotlightState.size === 'sm' ? 76 : (spotlightState.size === 'lg' ? 190 : 122);
+          const rx = cx - rw / 2, ry = cy - rh / 2;
+          adicionarSubcaminhoArredondado(c, rx, ry, rw, rh, 14);
+          c.fill('evenodd');
+
+          c.strokeStyle = spotlightState.locked ? 'rgba(96, 165, 250, 0.90)' : 'rgba(255, 255, 255, 0.50)';
+          c.lineWidth = 2.2;
+          roundRect(c, rx, ry, rw, rh, 14);
+          c.stroke();
+        } else {
+          const r = spotlightState.size === 'sm' ? Math.round(dimRef * 0.14) : (spotlightState.size === 'lg' ? Math.round(dimRef * 0.30) : Math.round(dimRef * 0.21));
+          c.moveTo(cx + r, cy);
+          c.arc(cx, cy, r, 0, Math.PI * 2, true);
+          c.fill('evenodd');
+
+          c.strokeStyle = spotlightState.locked ? 'rgba(96, 165, 250, 0.90)' : 'rgba(255, 255, 255, 0.50)';
+          c.lineWidth = 2.2;
+          c.beginPath();
+          c.arc(cx, cy, r, 0, Math.PI * 2);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      btnQdSpotlight?.addEventListener('click', () => alternarHolofoteLousa());
+      spotlightPillEl?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      spotlightPillEl?.addEventListener('click', (e) => e.stopPropagation());
+      spotlightPillEl?.querySelectorAll('[data-sp-shape]').forEach(btn => {
+        btn.onclick = () => { spotlightState.shape = btn.dataset.spShape; atualizarUIBarraHolofote(); desenharQuadro(); };
+      });
+      spotlightPillEl?.querySelectorAll('[data-sp-size]').forEach(btn => {
+        btn.onclick = () => { spotlightState.size = btn.dataset.spSize; atualizarUIBarraHolofote(); desenharQuadro(); };
+      });
+      document.getElementById('sp-toggle-lock')?.addEventListener('click', () => {
+        spotlightState.locked = !spotlightState.locked;
+        atualizarUIBarraHolofote();
+        desenharQuadro();
+      });
+      document.getElementById('sp-exit-btn')?.addEventListener('click', () => alternarHolofoteLousa(false));
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!spotlightState.active || spotlightState.locked) return;
+        const rect = canvas.getBoundingClientRect();
+        spotlightState.x = (e.clientX - rect.left) * (viewW / Math.max(1, rect.width));
+        spotlightState.y = (e.clientY - rect.top) * (viewH / Math.max(1, rect.height));
+        desenharQuadro();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && spotlightState.active) {
+          alternarHolofoteLousa(false);
+          return;
+        }
+        const ativoTag = document.activeElement?.tagName;
+        const emCampo = ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativoTag) || document.activeElement?.isContentEditable;
+        if (!emCampo && !editorOuModalAberto() && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 's') {
+          if (!(role === 'aluno' && isReadonly)) {
+            e.preventDefault();
+            alternarHolofoteLousa();
+          }
+        }
+      });
+
+      // 2. CRONÔMETRO RÁPIDO DE ATIVIDADE NO TOPO (COM SOM SUAVE VIA WEB AUDIO)
+      const timerPopEl = document.getElementById('lousa-timer-popover');
+      const btnQdTimer = document.getElementById('qd-btn-timer');
+      const qdTimerReadout = document.getElementById('qd-timer-readout');
+      const tmBigDisplay = document.getElementById('tm-big-display');
+      const tmStatusBadge = document.getElementById('tm-status-badge');
+      const tmStartPauseBtn = document.getElementById('tm-start-pause');
+      const tmCustomMin = document.getElementById('tm-custom-min');
+      const tmCustomSec = document.getElementById('tm-custom-sec');
+      const tmSoundToggle = document.getElementById('tm-sound-toggle');
+
+      const timerState = {
+        totalSec: 120,
+        remainingSec: 120,
+        running: false,
+        done: false,
+        endTs: 0,
+        intervalId: null
+      };
+
+      function formatarMMSS(seg) {
+        const s = Math.max(0, Math.ceil(seg));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function tocarSomCronometro() {
+        if (tmSoundToggle && !tmSoundToggle.checked) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ac = new AudioCtx();
+          const notas = [587.33, 783.99, 1046.5];
+          notas.forEach((freq, i) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            const tIni = ac.currentTime + i * 0.16;
+            gain.gain.setValueAtTime(0.001, tIni);
+            gain.gain.exponentialRampToValueAtTime(0.18, tIni + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, tIni + 0.36);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(tIni);
+            osc.stop(tIni + 0.38);
+          });
+        } catch (e) {}
+      }
+
+      function atualizarUITimer() {
+        const txt = formatarMMSS(timerState.remainingSec);
+        if (tmBigDisplay) {
+          tmBigDisplay.textContent = txt;
+          tmBigDisplay.classList.toggle('done', timerState.done);
+        }
+        if (qdTimerReadout) {
+          const mostrarNoTopo = timerState.running || timerState.done || (timerState.remainingSec > 0 && timerState.remainingSec < timerState.totalSec);
+          qdTimerReadout.style.display = mostrarNoTopo ? 'inline' : 'none';
+          qdTimerReadout.textContent = txt;
+        }
+        if (btnQdTimer) {
+          btnQdTimer.classList.toggle('timer-running', timerState.running);
+          btnQdTimer.classList.toggle('timer-paused', !timerState.running && !timerState.done && timerState.remainingSec > 0 && timerState.remainingSec < timerState.totalSec);
+          btnQdTimer.classList.toggle('timer-done', timerState.done);
+        }
+        if (tmStartPauseBtn) {
+          tmStartPauseBtn.textContent = timerState.running ? 'Pausar' : (timerState.done ? 'Reiniciar' : 'Iniciar');
+        }
+        if (tmStatusBadge) {
+          tmStatusBadge.textContent = timerState.done ? 'Tempo esgotado!' : (timerState.running ? 'Em andamento' : 'Pronto');
+          tmStatusBadge.style.color = timerState.done ? '#dc2626' : (timerState.running ? '#059669' : '#2563eb');
+        }
+      }
+
+      function pararIntervaloTimer() {
+        if (timerState.intervalId) { clearInterval(timerState.intervalId); timerState.intervalId = null; }
+        timerState.running = false;
+      }
+
+      function definirTempoCronometro(segundos, iniciarAuto = false) {
+        pararIntervaloTimer();
+        const limpo = Math.max(5, Math.min(5999, Math.round(segundos)));
+        timerState.totalSec = limpo;
+        timerState.remainingSec = limpo;
+        timerState.done = false;
+        if (tmCustomMin) tmCustomMin.value = String(Math.floor(limpo / 60));
+        if (tmCustomSec) tmCustomSec.value = String(limpo % 60);
+        atualizarUITimer();
+        if (iniciarAuto) alternarStartPauseTimer();
+      }
+
+      function alternarStartPauseTimer() {
+        if (timerState.running) {
+          timerState.remainingSec = Math.max(0, (timerState.endTs - Date.now()) / 1000);
+          pararIntervaloTimer();
+          atualizarUITimer();
+          return;
+        }
+        if (timerState.done || timerState.remainingSec <= 0) {
+          timerState.remainingSec = Math.max(5, timerState.totalSec);
+          timerState.done = false;
+        }
+        timerState.running = true;
+        timerState.endTs = Date.now() + timerState.remainingSec * 1000;
+        atualizarUITimer();
+
+        timerState.intervalId = setInterval(() => {
+          const rest = (timerState.endTs - Date.now()) / 1000;
+          if (rest <= 0) {
+            timerState.remainingSec = 0;
+            timerState.done = true;
+            pararIntervaloTimer();
+            atualizarUITimer();
+            tocarSomCronometro();
+            mostrarToastLousa('Tempo esgotado!', 'warning', 4000);
+          } else {
+            timerState.remainingSec = rest;
+            atualizarUITimer();
+          }
+        }, 200);
+      }
+
+      function fecharPopoverTimer() {
+        if (timerPopEl) timerPopEl.style.display = 'none';
+      }
+
+      btnQdTimer?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!timerPopEl) return;
+        const abrir = timerPopEl.style.display !== 'flex';
+        fecharPopoversFlutuantes();
+        fecharPopoverTimer();
+        if (abrir) {
+          const r = e.currentTarget.getBoundingClientRect();
+          timerPopEl.style.display = 'flex';
+          const pr = timerPopEl.getBoundingClientRect();
+          timerPopEl.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - pr.width - 8, r.left + r.width / 2 - pr.width / 2))) + 'px';
+          timerPopEl.style.top = Math.round(Math.min(window.innerHeight - pr.height - 8, r.bottom + 8)) + 'px';
+          atualizarUITimer();
+        }
+      });
+
+      timerPopEl?.addEventListener('click', (e) => e.stopPropagation());
+      timerPopEl?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      timerPopEl?.querySelectorAll('[data-tm-sec]').forEach(btn => {
+        btn.onclick = () => definirTempoCronometro(parseInt(btn.dataset.tmSec, 10) || 120, false);
+      });
+      document.getElementById('tm-apply-custom')?.addEventListener('click', () => {
+        const m = Math.max(0, Math.min(99, parseInt(tmCustomMin?.value, 10) || 0));
+        const s = Math.max(0, Math.min(59, parseInt(tmCustomSec?.value, 10) || 0));
+        definirTempoCronometro(Math.max(5, m * 60 + s), false);
+      });
+      tmStartPauseBtn?.addEventListener('click', alternarStartPauseTimer);
+      document.getElementById('tm-add-30')?.addEventListener('click', () => {
+        timerState.done = false;
+        timerState.remainingSec += 30;
+        timerState.totalSec = Math.max(timerState.totalSec, Math.ceil(timerState.remainingSec));
+        if (timerState.running) timerState.endTs += 30000;
+        atualizarUITimer();
+      });
+      document.getElementById('tm-reset')?.addEventListener('click', () => {
+        pararIntervaloTimer();
+        timerState.done = false;
+        timerState.remainingSec = timerState.totalSec;
+        atualizarUITimer();
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (timerPopEl && timerPopEl.style.display === 'flex' && !timerPopEl.contains(e.target) && !e.target.closest('#qd-btn-timer')) {
+          fecharPopoverTimer();
+        }
+      }, true);
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharPopoverTimer(); });
+
+      // 3. EXPORTAR SOMENTE O MAPA OU OBJETOS SELECIONADOS EM PNG TRANSPARENTE (ALTA DEFINIÇÃO 2x)
+      function exportarObjetosSelecionadosPngTransparente(listaBruta) {
+        const baseLista = (listaBruta || []).filter(s => s && s.tool !== 'meta_bg' && s.tool !== 'eraser');
+        if (baseLista.length === 0) return;
+        confirmarEditoresAbertosAntesDeSalvar();
+
+        // Inclui automaticamente marca-textos vinculados aos textos selecionados
+        const setIds = new Set(baseLista.filter(s => s.id).map(s => s.id));
+        const listaFinal = [...baseLista];
+        shapes.forEach(s => {
+          if (s && s.tool === 'highlighter' && s.linkedTextId && setIds.has(s.linkedTextId) && !listaFinal.includes(s)) {
+            listaFinal.push(s);
+          }
+        });
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        listaFinal.forEach(s => {
+          if (s.tool === 'infographic') calcularDimensoesInfografico(s);
+          const b = obterCaixaQualquerObjeto(s);
+          if (!b) return;
+          if (b.x < minX) minX = b.x;
+          if (b.y < minY) minY = b.y;
+          if (b.x + b.w > maxX) maxX = b.x + b.w;
+          if (b.y + b.h > maxY) maxY = b.y + b.h;
+        });
+        if (!Number.isFinite(minX) || !Number.isFinite(minY)) return;
+
+        const pad = 26;
+        const wMundo = Math.max(40, (maxX - minX) + pad * 2);
+        const hMundo = Math.max(40, (maxY - minY) + pad * 2);
+        const expScale = Math.min(2, 3400 / wMundo, 3400 / hMundo);
+
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.ceil(wMundo * expScale));
+        off.height = Math.max(1, Math.ceil(hMundo * expScale));
+        const offCtx = off.getContext('2d');
+
+        const camOrig = { ...camera }, selOrig = selectedShape, hovOrig = hoveredShape;
+        const slotHovOrig = hoveredMapSlot, roOrig = isReadonly, roleOrig = role, editOrig = editingShapeId;
+        try {
+          role = 'aluno'; isReadonly = true; selectedShape = null; hoveredShape = null; hoveredMapSlot = null; editingShapeId = null;
+          camera = { x: (-minX + pad) * expScale, y: (-minY + pad) * expScale, zoom: expScale };
+
+          offCtx.save();
+          offCtx.scale(expScale, expScale);
+          offCtx.translate(-minX + pad, -minY + pad);
+          listaFinal.forEach(s => desenharForma(offCtx, s));
+          offCtx.restore();
+
+          if (listaFinal.some(s => s.tool === 'highlighter')) {
+            desenharMarcadoresSobreFundo(offCtx, listaFinal);
+          }
+        } finally {
+          role = roleOrig; isReadonly = roOrig; selectedShape = selOrig; hoveredShape = hovOrig;
+          hoveredMapSlot = slotHovOrig; editingShapeId = editOrig; camera = camOrig;
+        }
+
+        const primeiro = baseLista[0];
+        const slugNome = (baseLista.length === 1 && primeiro.tool === 'infographic' && primeiro.title)
+          ? String(primeiro.title).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 28)
+          : (baseLista.length > 1 ? `Selecao_${baseLista.length}_itens` : 'Objeto_Lousa');
+
+        const link = document.createElement('a');
+        link.download = `${slugNome || 'Mapa_Lousa'}_transparente.png`;
+        link.href = off.toDataURL('image/png');
+        link.click();
+        mostrarToastLousa('PNG transparente baixado em alta definição', 'success');
+      }
+
+      // 4. MINIMAPA AUTOMÁTICO DE NAVEGAÇÃO (APARECE QUANDO ZOOM > 120%)
+      const minimapBoxEl = document.getElementById('lousa-minimap');
+      const minimapCanvas = document.getElementById('lousa-minimap-canvas');
+      const minimapCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
+      const minimapZoomLbl = document.getElementById('minimap-zoom-lbl');
+      let minimapRafId = null;
+      let minimapWorldTransform = null; // { minX, minY, scale, offX, offY }
+      let minimapDragging = false;
+
+      function renderizarMinimapaAgora() {
+        minimapRafId = null;
+        if (!minimapBoxEl || !minimapCtx) return;
+
+        const bloqueado = (role === 'aluno' && isReadonly) || !isAllowed || Boolean(mmPresentState) || document.body.classList.contains('lousa-modo-foco');
+        const deveMostrar = !bloqueado && (camera.zoom || 1) > 1.201;
+        minimapBoxEl.classList.toggle('ativo', deveMostrar);
+        if (!deveMostrar) return;
+
+        if (minimapZoomLbl) minimapZoomLbl.textContent = `Mapa • ${Math.round(camera.zoom * 100)}%`;
+
+        const mw = minimapCanvas.width, mh = minimapCanvas.height;
+        const vpX = -camera.x / camera.zoom;
+        const vpY = -camera.y / camera.zoom;
+        const vpW = viewW / camera.zoom;
+        const vpH = viewH / camera.zoom;
+
+        let minX = Math.min(0, vpX), minY = Math.min(0, vpY);
+        let maxX = Math.max(viewW, vpX + vpW), maxY = Math.max(viewH, vpY + vpH);
+
+        shapes.forEach(s => {
+          const b = obterCaixaQualquerObjeto(s);
+          if (!b) return;
+          if (b.x < minX) minX = b.x;
+          if (b.y < minY) minY = b.y;
+          if (b.x + b.w > maxX) maxX = b.x + b.w;
+          if (b.y + b.h > maxY) maxY = b.y + b.h;
+        });
+
+        const padW = 48;
+        minX -= padW; minY -= padW; maxX += padW; maxY += padW;
+        const spanW = Math.max(200, maxX - minX);
+        const spanH = Math.max(120, maxY - minY);
+        const sc = Math.min((mw - 8) / spanW, (mh - 8) / spanH);
+        const offX = (mw - spanW * sc) / 2;
+        const offY = (mh - spanH * sc) / 2;
+        minimapWorldTransform = { minX, minY, scale: sc, offX, offY };
+
+        const toMx = (wx) => offX + (wx - minX) * sc;
+        const toMy = (wy) => offY + (wy - minY) * sc;
+
+        // Fundo do minimapa coerente com o quadro ativo
+        minimapCtx.clearRect(0, 0, mw, mh);
+        minimapCtx.fillStyle = currentBg === 'bg-escuro' ? '#0f172a' : (currentBg === 'bg-verde' ? '#14532d' : '#f8fafc');
+        minimapCtx.fillRect(0, 0, mw, mh);
+
+        // Moldura da área base (1280x720)
+        minimapCtx.strokeStyle = (currentBg === 'bg-escuro' || currentBg === 'bg-verde') ? 'rgba(255,255,255,0.16)' : '#e2e8f0';
+        minimapCtx.lineWidth = 1;
+        minimapCtx.strokeRect(toMx(0), toMy(0), viewW * sc, viewH * sc);
+
+        // Representação esquemática leve de todos os elementos
+        shapes.forEach(s => {
+          if (!s || s.tool === 'meta_bg' || s.tool === 'eraser') return;
+          if ((s.tool === 'pen' || (s.tool === 'highlighter' && !s.rectMode)) && Array.isArray(s.points) && s.points.length > 1) {
+            minimapCtx.save();
+            minimapCtx.strokeStyle = s.color || '#2563eb';
+            minimapCtx.globalAlpha = s.tool === 'highlighter' ? 0.45 : 0.85;
+            minimapCtx.lineWidth = s.tool === 'highlighter' ? 2.5 : 1.2;
+            minimapCtx.beginPath();
+            const passo = Math.max(1, Math.floor(s.points.length / 24));
+            s.points.forEach((p, idx) => {
+              if (idx % passo !== 0 && idx !== s.points.length - 1) return;
+              if (idx === 0) minimapCtx.moveTo(toMx(p.x), toMy(p.y));
+              else minimapCtx.lineTo(toMx(p.x), toMy(p.y));
+            });
+            minimapCtx.stroke();
+            minimapCtx.restore();
+            return;
+          }
+          const b = obterCaixaQualquerObjeto(s);
+          if (!b) return;
+          const rx = toMx(b.x), ry = toMy(b.y), rw = Math.max(3, b.w * sc), rh = Math.max(2.5, b.h * sc);
+          minimapCtx.save();
+          if (s.tool === 'infographic') {
+            minimapCtx.fillStyle = hexParaRgba(s.color || '#2563eb', 0.25);
+            minimapCtx.strokeStyle = s.color || '#2563eb';
+            minimapCtx.lineWidth = 1.2;
+            minimapCtx.fillRect(rx, ry, rw, rh);
+            minimapCtx.strokeRect(rx, ry, rw, rh);
+          } else if (s.tool === 'image') {
+            minimapCtx.fillStyle = 'rgba(99, 102, 241, 0.32)';
+            minimapCtx.fillRect(rx, ry, rw, rh);
+          } else if (s.tool === 'text') {
+            minimapCtx.fillStyle = (currentBg === 'bg-escuro' || currentBg === 'bg-verde') ? 'rgba(248, 250, 252, 0.65)' : 'rgba(15, 23, 42, 0.55)';
+            minimapCtx.fillRect(rx, ry, rw, Math.max(2, rh * 0.7));
+          } else {
+            minimapCtx.fillStyle = hexParaRgba(s.fillColor && s.fillColor !== 'transparent' ? s.fillColor : (s.color || '#64748b'), 0.45);
+            minimapCtx.fillRect(rx, ry, rw, rh);
+          }
+          minimapCtx.restore();
+        });
+
+        // Retângulo azul da área atualmente visível (viewport)
+        const vx = toMx(vpX), vy = toMy(vpY), vwRect = vpW * sc, vhRect = vpH * sc;
+        minimapCtx.save();
+        minimapCtx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+        minimapCtx.strokeStyle = '#2563eb';
+        minimapCtx.lineWidth = 1.8;
+        minimapCtx.fillRect(vx, vy, vwRect, vhRect);
+        minimapCtx.strokeRect(vx, vy, vwRect, vhRect);
+        minimapCtx.restore();
+      }
+
+      function agendarAtualizacaoMinimapa() {
+        if (minimapRafId) return;
+        minimapRafId = requestAnimationFrame(renderizarMinimapaAgora);
+      }
+
+      function navegarMinimapaParaCliente(clientX, clientY) {
+        if (!minimapWorldTransform || !minimapCanvas) return;
+        const r = minimapCanvas.getBoundingClientRect();
+        const mx = (clientX - r.left) * (minimapCanvas.width / Math.max(1, r.width));
+        const my = (clientY - r.top) * (minimapCanvas.height / Math.max(1, r.height));
+        const wx = minimapWorldTransform.minX + (mx - minimapWorldTransform.offX) / minimapWorldTransform.scale;
+        const wy = minimapWorldTransform.minY + (my - minimapWorldTransform.offY) / minimapWorldTransform.scale;
+        camera.x = Math.round((viewW / 2 - wx * camera.zoom) * 10) / 10;
+        camera.y = Math.round((viewH / 2 - wy * camera.zoom) * 10) / 10;
+        desenharQuadro();
+        if (shapeFloatingBar && shapeFloatingBar.style.display === 'flex') posicionarBarraFlutuanteForma();
+        if (typeof posicionarBarraFlutuanteObjeto === 'function') posicionarBarraFlutuanteObjeto();
+      }
+
+      minimapBoxEl?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      minimapBoxEl?.addEventListener('click', (e) => e.stopPropagation());
+      minimapCanvas?.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        minimapDragging = true;
+        navegarMinimapaParaCliente(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!minimapDragging) return;
+        navegarMinimapaParaCliente(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', () => {
+        if (!minimapDragging) return;
+        minimapDragging = false;
+        agendarSalvamentoNuvem(100);
+      });
+      document.getElementById('minimap-fit-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        enquadrarConteudoTela();
       });
 
       ajustarTamanhoCanvas();
