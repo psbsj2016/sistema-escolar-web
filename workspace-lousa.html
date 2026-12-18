@@ -1788,6 +1788,146 @@
     }
     #mm-edge-label-input:focus { border-color: #2563eb; }
     .pro-branch-sep { height: 1px; background: #e2e8f0; margin: 2px 0; }
+
+    /* ✨ MINDMEISTER ETAPA 2: 5 TEMAS VISUAIS, FOCO EM 1 RAMO E APRESENTAÇÃO POR RAMO */
+    #mm-theme-popover {
+      display: none;
+      position: fixed;
+      z-index: 91;
+      width: 266px;
+      max-width: calc(100vw - 16px);
+      background: rgba(255, 255, 255, 0.99);
+      backdrop-filter: blur(18px);
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 11px;
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.24);
+      flex-direction: column;
+      gap: 6px;
+      animation: popIn 0.14s ease;
+    }
+    .mm-theme-opt {
+      width: 100%;
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      text-align: left;
+      transition: all 0.13s ease;
+    }
+    .mm-theme-opt:hover { border-color: #60a5fa; background: #eff6ff; transform: translateY(-1px); }
+    .mm-theme-opt.active { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18); }
+    .mm-theme-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .mm-theme-info b { font-size: 11.5px; color: #0f172a; line-height: 1.2; }
+    .mm-theme-info span { font-size: 10px; color: #64748b; line-height: 1.2; }
+    .mm-theme-swatches { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .mm-theme-dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
+    }
+
+    /* Pílula discreta quando o Modo Foco em 1 Ramo estiver ativo */
+    #mm-focus-banner {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 81;
+      background: rgba(15, 23, 42, 0.93);
+      backdrop-filter: blur(12px);
+      color: #f8fafc;
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      border-radius: 999px;
+      padding: 6px 12px;
+      gap: 9px;
+      align-items: center;
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35);
+      font-size: 12px;
+      font-weight: 700;
+      max-width: calc(100vw - 24px);
+    }
+    #mm-focus-banner.ativo { display: inline-flex; }
+
+    /* Barra flutuante do Modo Apresentação por Ramo (MindMeister) */
+    #mm-present-bar {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 84;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(16px);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.30);
+      border-radius: 14px;
+      padding: 6px 9px;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 18px 46px rgba(2, 6, 23, 0.44);
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #mm-present-bar::-webkit-scrollbar { display: none; }
+    #mm-present-bar.ativo { display: inline-flex; }
+    .mmp-btn {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      height: 30px;
+      min-width: 30px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+    .mmp-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .mmp-btn.active { background: #2563eb; border-color: #60a5fa; color: #ffffff; }
+    .mmp-btn.note-lit { background: #f59e0b; border-color: #fcd34d; color: #0f172a; }
+    .mmp-btn.exit { background: #dc2626; border-color: #ef4444; color: #ffffff; }
+    .mmp-btn.exit:hover { background: #b91c1c; }
+    .mmp-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .mmp-sep { width: 1px; height: 18px; background: rgba(148, 163, 184, 0.28); margin: 0 2px; flex-shrink: 0; }
+    .mmp-title-box {
+      display: flex; align-items: center; gap: 7px; padding: 0 6px;
+      max-width: 240px; min-width: 110px;
+    }
+    .mmp-step-badge {
+      background: rgba(59, 130, 246, 0.28);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .mmp-slide-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    body.lousa-mm-presenting #floating-zoom-pill,
+    body.lousa-mm-presenting #tool-subbar { display: none !important; }
   </style>
 </head>
 <body>
@@ -2326,8 +2466,16 @@
       <button type="button" class="imap-btn" id="ofb-map-center" title="Centralizar e ajustar este mapa na tela" style="display:none;">
         <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
       </button>
-      <button type="button" class="imap-btn" id="ofb-multi-color" title="Alternar paleta de cores do mapa/tabela" style="display:none;">
+      <button type="button" class="imap-btn" id="ofb-multi-color" title="Alternar paleta rápida do mapa/tabela" style="display:none;">
         <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="imap-btn" id="ofb-map-theme" title="Temas visuais prontos em 1 clique" style="display:none; padding:0 7px; border-color:#e2e8f0; background:#f8fafc;">
+        <svg class="ico-svg" viewBox="0 0 24 24"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"/></svg>
+        <span>Temas ▾</span>
+      </button>
+      <button type="button" class="imap-btn" id="ofb-map-present" title="Apresentar mapa ramo por ramo com zoom suave" style="display:none; padding:0 8px; background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8;">
+        <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+        <span>Apresentar</span>
       </button>
       <button type="button" class="imap-btn" id="ofb-eye" title="Ocultar / Mostrar respostas dos Flashcards" style="display:none;">
         <svg class="ico-svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -2823,6 +2971,36 @@
         <button type="button" class="mm-pop-btn danger" id="mm-edge-delete">Remover linha</button>
         <button type="button" class="mm-pop-btn primary" id="mm-edge-save">Aplicar</button>
       </div>
+    </div>
+
+    <!-- POPOVER: 5 TEMAS VISUAIS PRONTOS PARA MAPAS MENTAIS E TABELAS -->
+    <div id="mm-theme-popover" role="dialog" aria-label="Temas visuais do mapa"></div>
+
+    <!-- BANNER DISCRETO DO MODO FOCO EM 1 RAMO -->
+    <div id="mm-focus-banner">
+      <svg class="ico-svg" viewBox="0 0 24 24" style="color:#60a5fa;"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+      <span id="mm-focus-banner-txt">Modo Foco ativo neste ramo</span>
+      <button type="button" class="mm-connect-exit-btn" id="mm-focus-exit-btn">Mostrar tudo</button>
+    </div>
+
+    <!-- BARRA DE APRESENTAÇÃO POR RAMO (ESTILO MINDMEISTER) -->
+    <div id="mm-present-bar" role="toolbar" aria-label="Apresentação do mapa mental">
+      <button type="button" class="mmp-btn" id="mmp-prev" title="Ramo anterior (←)">
+        <svg class="ico-svg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="mmp-title-box">
+        <span class="mmp-step-badge" id="mmp-step-badge">1/5</span>
+        <span class="mmp-slide-lbl" id="mmp-slide-lbl">Tema Central</span>
+      </div>
+      <button type="button" class="mmp-btn" id="mmp-next" title="Próximo ramo (→ ou Espaço)">
+        <svg class="ico-svg" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <div class="mmp-sep"></div>
+      <button type="button" class="mmp-btn active" id="mmp-toggle-focus" title="Escurecer outros ramos enquanto apresenta">Foco</button>
+      <button type="button" class="mmp-btn" id="mmp-overview" title="Ver mapa inteiro">Geral</button>
+      <button type="button" class="mmp-btn note-lit" id="mmp-open-note" title="Abrir nota oculta deste nó" style="display:none;">Nota</button>
+      <div class="mmp-sep"></div>
+      <button type="button" class="mmp-btn exit" id="mmp-exit" title="Encerrar apresentação (Esc)">Sair</button>
     </div>
 
     <div id="tela-espera-aluno">
@@ -7499,7 +7677,14 @@
       // 🎨 RENDERIZADOR DE CADA ELEMENTO SOBRE A CAMADA DE TINTA (inkCtx)
       function desenharForma(c, s) {
         if (!s || s.tool === 'meta_bg' || s.tool === 'highlighter') return;
-        if (s.tool === 'infographic') { desenharInfografico(c, s); return; }
+        if (s.tool === 'infographic') {
+          if (typeof desenharInfograficoComFoco === 'function' && s.focusBranchKey) {
+            desenharInfograficoComFoco(c, s);
+          } else {
+            desenharInfografico(c, s);
+          }
+          return;
+        }
         if (s.tool === 'curtain') { desenharCortina(c, s); return; }
         if (s.tool === 'stamp') { desenharCarimbo(c, s); return; }
 
@@ -12422,8 +12607,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           btnCon.classList.toggle('active', Boolean(mmConnectState && mmConnectState.shape === alvo));
         }
         if (btnLay) btnLay.style.display = ehMapaMental ? 'inline-flex' : 'none';
-        if (btnCtr) btnCtr.style.display = ehMapa ? 'inline-flex' : 'none';
-        if (btnMc) btnMc.style.display = ehMapa ? 'inline-flex' : 'none';
+                    if (btnCtr) btnCtr.style.display = ehMapa ? 'inline-flex' : 'none';
+                   if (btnMc) btnMc.style.display = ehMapa ? 'inline-flex' : 'none';
+                   const btnTheme = document.getElementById('ofb-map-theme');
+                   const btnPres = document.getElementById('ofb-map-present');
+                   if (btnTheme) btnTheme.style.display = ehMapa ? 'inline-flex' : 'none';
+                   if (btnPres) btnPres.style.display = ehMapaMental ? 'inline-flex' : 'none';
         if (btnEye) {
           btnEye.style.display = (ehMapa && tipoMapaNorm === 'interativo') ? 'inline-flex' : 'none';
           if (ehMapa && tipoMapaNorm === 'interativo') {
@@ -15142,9 +15331,18 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           } else if (!trav && TODAS_FORMAS_GEO.includes(alvo.tool)) {
             itens.push({ icon: 'edit', label: 'Editar texto da figura', kbd: 'Enter', action: () => abrirEditorTextoForma(alvo) });
           } else if (!trav && alvo.tool === 'infographic') {
+            const ehTbl = normalizarTipoMapa(alvo.infoType) === 'mm_tabela';
             const slotAlvo = encontrarSlotNoMapa(alvo, pt) || (alvo._editSlots && alvo._editSlots[0]);
             if (slotAlvo) {
-              itens.push({ icon: 'edit', label: alvo.infoType === 'mm_tabela' ? 'Editar célula' : 'Editar nó', action: () => abrirEditorInlineMapa(alvo, slotAlvo) });
+              itens.push({ icon: 'edit', label: ehTbl ? 'Editar célula' : 'Editar nó', action: () => abrirEditorInlineMapa(alvo, slotAlvo) });
+            }
+            if (!ehTbl && typeof iniciarApresentacaoMapa === 'function') {
+              itens.push({ icon: 'eye', label: 'Apresentar por ramo', action: () => iniciarApresentacaoMapa(alvo) });
+              if (alvo.focusBranchKey) {
+                itens.push({ icon: 'fit', label: 'Sair do foco do ramo', action: () => alternarFocoRamoMapa(alvo, null) });
+              } else if (slotAlvo) {
+                itens.push({ icon: 'fit', label: 'Focar neste ramo', action: () => alternarFocoRamoMapa(alvo, slotAlvo.key) });
+              }
             }
           } else if (alvo.tool === 'curtain') {
             itens.push({
@@ -15714,13 +15912,26 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
 
       function obterAcoesExtrasRamoAtivo() {
         if (!activeInlineMapEdit) return [];
-        const ctxItem = resolverContextoItemMapa(activeInlineMapEdit.shape, activeInlineMapEdit.slotKey);
-        if (!ctxItem) return [];
-        const acoes = [{
+        const shapeAt = activeInlineMapEdit.shape;
+        const keyAt = activeInlineMapEdit.slotKey;
+        const acoes = [];
+
+        if (normalizarTipoMapa(shapeAt?.infoType) !== 'mm_tabela' && typeof alternarFocoRamoMapa === 'function') {
+          const jaFocado = shapeAt.focusBranchKey === keyAt;
+          acoes.push({
+            ico: '<svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>',
+            lbl: jaFocado ? 'Sair do foco deste ramo' : 'Focar neste ramo',
+            run: () => alternarFocoRamoMapa(shapeAt, jaFocado ? null : keyAt)
+          });
+        }
+
+        const ctxItem = resolverContextoItemMapa(shapeAt, keyAt);
+        if (!ctxItem) return acoes;
+        acoes.push({
           ico: '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
           lbl: `Duplicar ${ctxItem.label}`,
           run: duplicarItemAtivoDoMapa
-        }];
+        });
         const total = ctxItem.list ? ctxItem.list.length : (ctxItem.total || 0);
         if (ctxItem.kind !== 'net' && total > 1) {
           if (ctxItem.idx > 0) {
@@ -15755,6 +15966,632 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           fecharPopoverNotaNo();
           fecharPopoverRotuloAresta();
         }
+      });
+
+      // =========================================================================
+      // 🎨 MINDMEISTER ETAPA 2: 5 TEMAS VISUAIS + MODO FOCO EM 1 RAMO + APRESENTAÇÃO POR RAMO
+      // =========================================================================
+      const mmThemePop = document.getElementById('mm-theme-popover');
+      const mmFocusBanner = document.getElementById('mm-focus-banner');
+      const mmFocusBannerTxt = document.getElementById('mm-focus-banner-txt');
+      const mmPresentBar = document.getElementById('mm-present-bar');
+
+      const MM_TEMAS_CATALOGO = [
+        {
+          id: 'clean',
+          name: 'Clean Moderno',
+          desc: 'Cores vibrantes e cartões leves (padrão)',
+          swatches: ['#0f172a', '#2563eb', '#059669', '#d97706'],
+          multicolor: true,
+          mainColor: '#2563eb',
+          font: "'Inter', 'Segoe UI', sans-serif",
+          palette: ['#2563eb', '#7c3aed', '#059669', '#d97706', '#e11d48', '#0891b2'],
+          resetBg: true
+        },
+        {
+          id: 'pastel',
+          name: 'Pastel Didático',
+          desc: 'Tons suaves e alta legibilidade em aula',
+          swatches: ['#1e3a8a', '#dbeafe', '#dcfce7', '#fef3c7'],
+          multicolor: true,
+          mainColor: '#3b82f6',
+          font: "'Poppins', sans-serif",
+          palette: ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'],
+          centerBg: '#1e3a8a', centerTxt: '#ffffff',
+          lvl1Bgs: ['#dbeafe', '#dcfce7', '#fef3c7', '#fce7f3', '#ede9fe', '#cffafe'],
+          lvl1Txt: '#0f172a',
+          subBg: '#ffffff', subTxt: '#334155',
+          tblHeadBg: '#dbeafe', tblHeadTxt: '#1e3a8a', tblCellBg: '#ffffff', tblCellTxt: '#1e293b'
+        },
+        {
+          id: 'neon',
+          name: 'Neon Escuro',
+          desc: 'Alto contraste ideal para Quadro Negro',
+          swatches: ['#020617', '#67e8f9', '#86efac', '#fef08a'],
+          multicolor: true,
+          mainColor: '#38bdf8',
+          font: "'Inter', 'Segoe UI', sans-serif",
+          palette: ['#38bdf8', '#4ade80', '#facc15', '#fb7185', '#c084fc', '#2dd4bf'],
+          centerBg: '#020617', centerTxt: '#67e8f9',
+          lvl1Bgs: ['#0f172a', '#0f172a', '#0f172a', '#0f172a', '#0f172a', '#0f172a'],
+          lvl1Txts: ['#67e8f9', '#86efac', '#fef08a', '#fda4af', '#d8b4fe', '#5eead4'],
+          subBg: '#1e293b', subTxt: '#f8fafc',
+          tblHeadBg: '#020617', tblHeadTxt: '#67e8f9', tblCellBg: '#0f172a', tblCellTxt: '#f8fafc'
+        },
+        {
+          id: 'executivo',
+          name: 'Executivo',
+          desc: 'Azul marinho sóbrio com tipografia editorial',
+          swatches: ['#0f172a', '#1e3a8a', '#334155', '#e2e8f0'],
+          multicolor: false,
+          mainColor: '#1e3a8a',
+          font: "'Merriweather', Georgia, serif",
+          palette: ['#1e3a8a', '#1d4ed8', '#334155', '#0f766e', '#475569', '#1e40af'],
+          centerBg: '#0f172a', centerTxt: '#ffffff',
+          lvl1Bgs: ['#1e3a8a', '#1e40af', '#334155', '#1e3a8a', '#334155', '#1e40af'],
+          lvl1Txt: '#ffffff',
+          subBg: '#f8fafc', subTxt: '#1e293b',
+          tblHeadBg: '#0f172a', tblHeadTxt: '#ffffff', tblCellBg: '#f8fafc', tblCellTxt: '#1e293b'
+        },
+        {
+          id: 'minimalista',
+          name: 'Minimalista',
+          desc: 'Preto, branco e cinza sem ruído visual',
+          swatches: ['#0f172a', '#ffffff', '#64748b', '#e2e8f0'],
+          multicolor: false,
+          mainColor: '#334155',
+          font: "'Inter', 'Segoe UI', sans-serif",
+          palette: ['#334155', '#475569', '#1e293b', '#64748b', '#334155', '#475569'],
+          centerBg: '#0f172a', centerTxt: '#ffffff',
+          lvl1Bgs: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+          lvl1Txt: '#0f172a',
+          subBg: '#ffffff', subTxt: '#334155',
+          tblHeadBg: '#0f172a', tblHeadTxt: '#ffffff', tblCellBg: '#ffffff', tblCellTxt: '#0f172a'
+        }
+      ];
+
+      function fecharPopoverTemaMapa() {
+        if (mmThemePop) mmThemePop.style.display = 'none';
+        document.getElementById('ofb-map-theme')?.classList.remove('active');
+      }
+
+      function aplicarTemaVisualMapa(shape, temaId) {
+        if (!shape || shape.tool !== 'infographic') return;
+        const tema = MM_TEMAS_CATALOGO.find(x => x.id === temaId);
+        if (!tema) return;
+
+        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+        registrarHistoricoUndo();
+
+        shape.mapTheme = tema.id;
+        shape.multicolor = tema.multicolor;
+        shape.color = tema.mainColor;
+        shape.slotStyles = shape.slotStyles || {};
+
+        // Atualiza cores das estruturas de ramo/cards/órbitas para combinar linhas e bordas
+        const d = shape.infoData || {};
+        const aplicarPal = (lista) => {
+          if (!Array.isArray(lista)) return;
+          lista.forEach((n, i) => { if (n && typeof n === 'object') n.color = tema.palette[i % tema.palette.length]; });
+        };
+        aplicarPal(d.radialNodes);
+        aplicarPal(d.branchesRight);
+        aplicarPal(d.branchesLeft);
+        aplicarPal(d.branches);
+        aplicarPal(d.orbits);
+        aplicarPal(d.cardsList);
+        if (Array.isArray(d.netNodes)) {
+          d.netNodes.forEach((n, i) => { n.color = i === 0 ? (tema.centerBg || '#0f172a') : tema.palette[(i - 1) % tema.palette.length]; });
+        }
+
+        // Garante que _editSlots está atualizado
+        desenharQuadro();
+        const slotsAtuais = Array.isArray(shape._editSlots) ? shape._editSlots : [];
+        let idxL1 = 0;
+
+        slotsAtuais.forEach(sl => {
+          const k = String(sl.key || '');
+          const prev = shape.slotStyles[k] || {};
+
+          if (tema.resetBg) {
+            const limpo = { ...prev, fontFamily: tema.font };
+            delete limpo.bgColor;
+            delete limpo.color;
+            shape.slotStyles[k] = limpo;
+            return;
+          }
+
+          if (k === 'center' || k === 'net_n0' || k === 'colA' || k === 'colB') {
+            shape.slotStyles[k] = { ...prev, fontFamily: tema.font, bgColor: tema.centerBg, color: tema.centerTxt };
+          } else if (k.startsWith('tbl_h_')) {
+            shape.slotStyles[k] = { ...prev, fontFamily: tema.font, bgColor: tema.tblHeadBg, color: tema.tblHeadTxt };
+          } else if (k.startsWith('tbl_c_')) {
+            shape.slotStyles[k] = { ...prev, fontFamily: tema.font, bgColor: tema.tblCellBg, color: tema.tblCellTxt };
+          } else {
+            const ehNivel1 = /^rn_\d+$/.test(k) || /^tr_[RL]_\d+$/.test(k) || /^hz_\d+$/.test(k) ||
+              /^orb_\d+$/.test(k) || /^flow_\d+$/.test(k) || /^node_\d+$/.test(k) ||
+              /^topic_\d+$/.test(k) || /^ev_time_\d+$/.test(k) || /^card_t_\d+$/.test(k) ||
+              /^st_place_\d+$/.test(k) || /^card_front_\d+$/.test(k) || k.startsWith('net_');
+            if (ehNivel1) {
+              const bgL1 = tema.lvl1Bgs[idxL1 % tema.lvl1Bgs.length];
+              const txtL1 = tema.lvl1Txts ? tema.lvl1Txts[idxL1 % tema.lvl1Txts.length] : tema.lvl1Txt;
+              idxL1++;
+              shape.slotStyles[k] = { ...prev, fontFamily: tema.font, bgColor: bgL1, color: txtL1 };
+            } else {
+              shape.slotStyles[k] = { ...prev, fontFamily: tema.font, bgColor: tema.subBg, color: tema.subTxt };
+            }
+          }
+        });
+
+        fecharPopoverTemaMapa();
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        agendarSalvamentoNuvem(30);
+        mostrarToastLousa(`Tema "${tema.name}" aplicado`, 'success');
+      }
+
+      function abrirPopoverTemaMapa(anchorBtn) {
+        if (!mmThemePop || !anchorBtn || !selectedShape || selectedShape.tool !== 'infographic') return;
+        const jaAberto = mmThemePop.style.display === 'flex';
+        fecharMiniPopoversPro();
+        fecharPopoverTemaMapa();
+        if (jaAberto) return;
+
+        cancelarAutoOcultarBarras();
+        anchorBtn.classList.add('active');
+        const atualId = selectedShape.mapTheme || 'clean';
+
+        mmThemePop.innerHTML = `<div class="pro-mp-title"><span>Temas Visuais (1 Clique)</span></div>` +
+          MM_TEMAS_CATALOGO.map(tm => `
+            <button type="button" class="mm-theme-opt ${tm.id === atualId ? 'active' : ''}" data-mm-theme="${tm.id}">
+              <span class="mm-theme-info"><b>${tm.name}</b><span>${tm.desc}</span></span>
+              <span class="mm-theme-swatches">${tm.swatches.map(sw => `<span class="mm-theme-dot" style="background:${sw};"></span>`).join('')}</span>
+            </button>
+          `).join('');
+
+        mmThemePop.style.display = 'flex';
+        posicionarMiniPopoverPro(mmThemePop, anchorBtn);
+
+        mmThemePop.querySelectorAll('[data-mm-theme]').forEach(btn => {
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.onclick = () => aplicarTemaVisualMapa(selectedShape, btn.dataset.mmTheme);
+        });
+      }
+
+      mmThemePop?.addEventListener('click', (e) => e.stopPropagation());
+      mmThemePop?.addEventListener('pointerdown', (e) => { e.stopPropagation(); cancelarAutoOcultarBarras(); });
+      document.getElementById('ofb-map-theme')?.addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('ofb-map-theme')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        abrirPopoverTemaMapa(e.currentTarget);
+      });
+
+      // =========================================================================
+      // 🎯 MOTOR DO MODO FOCO EM 1 RAMO (OPACIDADE 22% NOS OUTROS RAMOS + HALO)
+      // =========================================================================
+      const mmFocusOffCanvas = document.createElement('canvas');
+      const mmFocusOffCtx = mmFocusOffCanvas.getContext('2d');
+
+      function adicionarSubcaminhoArredondado(c, x, y, w, h, r) {
+        const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function obterChavesFocoDoRamo(shape, focusKey) {
+        const set = new Set();
+        if (!shape || !focusKey) return set;
+        const k = String(focusKey);
+        set.add(k);
+
+        // Descendentes diretos (Radial, Árvore, Horizontal, Orgânico, Orbital)
+        obterChavesDescendentesSlot(shape, k).forEach(dk => set.add(dk));
+
+        // Cartões compostos e blocos de decisão
+        const mCard = k.match(/^card_(?:t|d|box)_(\d+)$/);
+        if (mCard) { set.add(`card_box_${mCard[1]}`); set.add(`card_t_${mCard[1]}`); set.add(`card_d_${mCard[1]}`); }
+        const mEv = k.match(/^ev_(?:time|label|box)_(\d+)$/);
+        if (mEv) { set.add(`ev_box_${mEv[1]}`); set.add(`ev_time_${mEv[1]}`); set.add(`ev_label_${mEv[1]}`); }
+        const mSt = k.match(/^st_(?:place|desc|box)_(\d+)$/);
+        if (mSt) { set.add(`st_box_${mSt[1]}`); set.add(`st_place_${mSt[1]}`); set.add(`st_desc_${mSt[1]}`); }
+        const mFc = k.match(/^(?:card_front|card_back|fc_box)_(\d+)$/);
+        if (mFc) { set.add(`fc_box_${mFc[1]}`); set.add(`card_front_${mFc[1]}`); set.add(`card_back_${mFc[1]}`); }
+        const mFl = k.match(/^flow_(\d+)$/);
+        if (mFl) { set.add(`flow_no_${mFl[1]}`); }
+        if (k === 'colA') {
+          (shape.infoData?.itemsA || []).forEach((_, i) => set.add(`itemA_${i}`));
+        } else if (k === 'colB') {
+          (shape.infoData?.itemsB || []).forEach((_, i) => set.add(`itemB_${i}`));
+        }
+        return set;
+      }
+
+      function obterCaixasFocoLocais(shape, focusKey) {
+        const keys = obterChavesFocoDoRamo(shape, focusKey);
+        const anchors = shape._nodeAnchors || {};
+        const slots = Array.isArray(shape._editSlots) ? shape._editSlots : [];
+        const caixas = [];
+        const vistos = new Set();
+
+        const tentarAdicionar = (k) => {
+          if (vistos.has(k)) return null;
+          const nd = anchors[k];
+          if (nd) { vistos.add(k); const b = { x: nd.x, y: nd.y, w: nd.w, h: nd.h, key: k }; caixas.push(b); return b; }
+          const sl = slots.find(s => s.key === k);
+          if (sl) { vistos.add(k); const b = { x: sl.x - 6, y: sl.y - 4, w: sl.w + 12, h: sl.h + 8, key: k }; caixas.push(b); return b; }
+          return null;
+        };
+
+        const principal = tentarAdicionar(focusKey);
+        keys.forEach(k => tentarAdicionar(k));
+        return { caixas, principal: principal || caixas[0] || null };
+      }
+
+      function desenharInfograficoComFoco(c, item) {
+        if (!item || !item.focusBranchKey || normalizarTipoMapa(item.infoType) === 'mm_tabela') {
+          desenharInfografico(c, item);
+          return;
+        }
+        const dim = calcularDimensoesInfografico(item);
+        const s = dim.scale || 1;
+        const pad = 54;
+        const mapW = Math.max(dim.w, item._contentW || 0, 260);
+        const mapH = Math.max(dim.h, item._contentH || 0, 180);
+        const logW = (mapW + pad * 2) * s;
+        const logH = (mapH + pad * 2) * s;
+        let effDpr = Math.max(1, Math.min(2, (window.devicePixelRatio || 1) * Math.max(1, camera.zoom || 1)));
+        effDpr = Math.min(effDpr, 3000 / Math.max(1, logW), 2200 / Math.max(1, logH));
+
+        const physW = Math.max(1, Math.ceil(logW * effDpr));
+        const physH = Math.max(1, Math.ceil(logH * effDpr));
+        if (mmFocusOffCanvas.width !== physW || mmFocusOffCanvas.height !== physH) {
+          mmFocusOffCanvas.width = physW;
+          mmFocusOffCanvas.height = physH;
+        }
+
+        const ix = item.x || 80, iy = item.y || 80;
+        mmFocusOffCtx.setTransform(effDpr, 0, 0, effDpr, 0, 0);
+        mmFocusOffCtx.clearRect(0, 0, logW, logH);
+        mmFocusOffCtx.save();
+        mmFocusOffCtx.translate(pad * s - ix, pad * s - iy);
+        desenharInfografico(mmFocusOffCtx, item);
+        mmFocusOffCtx.restore();
+
+        const { caixas, principal } = obterCaixasFocoLocais(item, item.focusBranchKey);
+        const drawWWorld = physW / effDpr;
+        const drawHWorld = physH / effDpr;
+
+        if (caixas.length === 0) {
+          c.drawImage(mmFocusOffCanvas, 0, 0, physW, physH, ix - pad * s, iy - pad * s, drawWWorld, drawHWorld);
+          return;
+        }
+
+        // 1) Fundo completo do mapa em 22% de opacidade
+        c.save();
+        c.globalAlpha *= 0.22;
+        c.drawImage(mmFocusOffCanvas, 0, 0, physW, physH, ix - pad * s, iy - pad * s, drawWWorld, drawHWorld);
+        c.restore();
+
+        // 2) Somente o ramo focado (e subnós) em 100% de nitidez
+        c.save();
+        c.translate(ix, iy);
+        c.scale(s, s);
+        c.beginPath();
+        caixas.forEach(b => adicionarSubcaminhoArredondado(c, b.x - 14, b.y - 14, b.w + 28, b.h + 28, 16));
+        c.clip();
+        c.drawImage(mmFocusOffCanvas, 0, 0, physW, physH, -pad, -pad, drawWWorld / s, drawHWorld / s);
+        c.restore();
+
+        // 3) Contorno luminoso discreto no nó principal em foco
+        if (principal) {
+          c.save();
+          c.translate(ix, iy);
+          c.scale(s, s);
+          c.strokeStyle = 'rgba(37, 99, 235, 0.62)';
+          c.lineWidth = 2.6;
+          c.shadowColor = 'rgba(37, 99, 235, 0.34)';
+          c.shadowBlur = 12;
+          roundRect(c, principal.x - 6, principal.y - 6, principal.w + 12, principal.h + 12, 15);
+          c.stroke();
+          c.restore();
+        }
+      }
+
+      function atualizarBannerFocoRamo() {
+        if (!mmFocusBanner) return;
+        const apresentando = Boolean(mmPresentState);
+        const mapaFocado = !apresentando ? shapes.find(s => s && s.tool === 'infographic' && s.focusBranchKey) : null;
+        mmFocusBanner.classList.toggle('ativo', Boolean(mapaFocado && !(role === 'aluno' && isReadonly)));
+        if (mapaFocado && mmFocusBannerTxt) {
+          const sl = Array.isArray(mapaFocado._editSlots) ? mapaFocado._editSlots.find(x => x.key === mapaFocado.focusBranchKey) : null;
+          const nome = (sl?.get ? String(sl.get()).trim() : '') || 'ramo selecionado';
+          mmFocusBannerTxt.textContent = `Modo Foco: ${nome.slice(0, 34)}`;
+        }
+      }
+
+      function alternarFocoRamoMapa(shape, slotKey) {
+        if (!shape || shape.tool !== 'infographic') return;
+        if (activeInlineMapEdit) fecharEditorInlineMapa(true);
+        registrarHistoricoUndo();
+        if (slotKey) shape.focusBranchKey = slotKey;
+        else delete shape.focusBranchKey;
+        guardarEstadoNaTelaAtual();
+        desenharQuadro();
+        atualizarBannerFocoRamo();
+        agendarSalvamentoNuvem(30);
+        mostrarToastLousa(slotKey ? 'Modo Foco ativado neste ramo' : 'Todos os ramos visíveis novamente', 'info');
+      }
+
+      document.getElementById('mm-focus-exit-btn')?.addEventListener('click', () => {
+        const alvo = shapes.find(s => s && s.tool === 'infographic' && s.focusBranchKey);
+        if (alvo) alternarFocoRamoMapa(alvo, null);
+      });
+
+      // =========================================================================
+      // 🎬 MODO APRESENTAÇÃO POR RAMO (ZOOM SUAVE ESTILO MINDMEISTER)
+      // =========================================================================
+      let mmPresentState = null; // { shape, slides, idx, origCam, origFocus, autoFocus }
+      let mmCamAnimFrame = null;
+
+      function animarCameraSuave(destX, destY, destZoom, duracaoMs = 340, aoConcluir = null) {
+        if (mmCamAnimFrame) { cancelAnimationFrame(mmCamAnimFrame); mmCamAnimFrame = null; }
+        const startX = camera.x, startY = camera.y, startZ = camera.zoom;
+        const t0 = performance.now();
+        const passo = (agora) => {
+          const p = Math.min(1, (agora - t0) / Math.max(80, duracaoMs));
+          const ease = 1 - Math.pow(1 - p, 3);
+          camera.x = startX + (destX - startX) * ease;
+          camera.y = startY + (destY - startY) * ease;
+          camera.zoom = startZ + (destZoom - startZ) * ease;
+          atualizarVisorZoom();
+          desenharQuadro();
+          if (p < 1) {
+            mmCamAnimFrame = requestAnimationFrame(passo);
+          } else {
+            camera.x = Math.round(destX * 10) / 10;
+            camera.y = Math.round(destY * 10) / 10;
+            camera.zoom = Math.round(destZoom * 100) / 100;
+            mmCamAnimFrame = null;
+            atualizarVisorZoom();
+            desenharQuadro();
+            if (typeof aoConcluir === 'function') aoConcluir();
+          }
+        };
+        mmCamAnimFrame = requestAnimationFrame(passo);
+      }
+
+      function montarSlidesApresentacaoMapa(shape) {
+        const d = shape.infoData || {};
+        const t = normalizarTipoMapa(shape.infoType);
+        const slides = [];
+        const add = (key, label, noteKey = null) => slides.push({ key, label: String(label || 'Tópico').trim() || 'Tópico', noteKey: noteKey || key });
+
+        if (t === 'mm_aranha') {
+          garantirEstruturaRadial(shape);
+          add('center', d.center || shape.title || 'Tema Central');
+          (d.radialNodes || []).forEach((n, i) => add(`rn_${i}`, n.text));
+        } else if (t === 'mm_arvore' || t === 'mm_organico') {
+          garantirEstruturaArvore(shape);
+          add('center', d.center || shape.title || 'Tema Central');
+          (d.branchesRight || []).forEach((b, i) => add(`tr_R_${i}`, b.text));
+          (d.branchesLeft || []).forEach((b, i) => add(`tr_L_${i}`, b.text));
+        } else if (t === 'mm_horizontal') {
+          garantirEstruturaHorizontal(shape);
+          add('center', d.center || shape.title || 'Tema Principal');
+          (d.branches || []).forEach((b, i) => add(`hz_${i}`, b.text));
+        } else if (t === 'mm_orbital') {
+          garantirEstruturaOrbital(shape);
+          add('center', d.center || shape.title || 'Núcleo');
+          (d.orbits || []).forEach((o, i) => add(`orb_${i}`, o.title));
+        } else if (t === 'mm_rede') {
+          garantirEstruturaRede(shape);
+          (d.netNodes || []).forEach(n => add(`net_${n.id}`, n.text));
+        } else if (t === 'mm_cards') {
+          garantirEstruturaCards(shape);
+          add('center', d.center || shape.title || 'Resumo');
+          (d.cardsList || []).forEach((cd, i) => add(`card_box_${i}`, cd.title, `card_t_${i}`));
+        } else if (t === 'mm_fluxo') {
+          garantirEstruturaFluxograma(shape);
+          (d.flowNodes || []).forEach((fn, i) => add(`flow_${i}`, fn.text));
+        } else if (t === 'mm_ciclo') {
+          add('center', d.center || shape.title || 'Ciclo');
+          (d.nodes || []).forEach((nd, i) => add(`node_${i}`, nd));
+        } else if (t === 'linha_tempo') {
+          (d.events || []).forEach((ev, i) => add(`ev_box_${i}`, `${ev.time || ''} — ${ev.label || ''}`, `ev_label_${i}`));
+        } else if (t === 'comparativo') {
+          add('colA', d.colA || 'Conceito A');
+          (d.both || []).forEach((b, i) => add(`both_${i}`, `Em comum: ${b}`));
+          add('colB', d.colB || 'Conceito B');
+        } else if (t === 'informativo') {
+          add('center', d.center || shape.title || 'Tópicos');
+          (d.topics || []).forEach((tp, i) => add(`topic_${i}`, tp));
+        } else if (t === 'estatistico') {
+          add('center', d.center || shape.title || 'Métricas');
+          (d.items || []).forEach((it, i) => add(`stat_label_${i}`, `${it.label} (${it.val}%)`));
+        } else if (t === 'espaco_tempo') {
+          (d.stages || []).forEach((st, i) => add(`st_box_${i}`, st.place, `st_place_${i}`));
+        } else if (t === 'interativo') {
+          (d.cards || []).forEach((cd, i) => add(`fc_box_${i}`, cd.front, `card_front_${i}`));
+        }
+        slides.push({ key: '__overview__', label: 'Visão Geral do Mapa', noteKey: null });
+        return slides;
+      }
+
+      function irParaSlideApresentacao(novoIdx) {
+        if (!mmPresentState) return;
+        const { shape, slides } = mmPresentState;
+        const idx = Math.max(0, Math.min(slides.length - 1, novoIdx));
+        mmPresentState.idx = idx;
+        const slide = slides[idx];
+        const ehGeral = slide.key === '__overview__';
+
+        if (ehGeral || !mmPresentState.autoFocus) delete shape.focusBranchKey;
+        else shape.focusBranchKey = slide.key;
+
+        desenharQuadro();
+
+        // Calcula enquadramento ideal do ramo/mapa
+        const s = shape.scale || 1;
+        let minX, minY, maxX, maxY;
+        if (ehGeral) {
+          const b = obterCaixaElemento(shape);
+          minX = b.x; minY = b.y; maxX = b.x + b.w; maxY = b.y + b.h;
+        } else {
+          const { caixas } = obterCaixasFocoLocais(shape, slide.key);
+          if (caixas.length > 0) {
+            minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity;
+            caixas.forEach(cBox => {
+              const wx1 = shape.x + cBox.x * s, wy1 = shape.y + cBox.y * s;
+              const wx2 = shape.x + (cBox.x + cBox.w) * s, wy2 = shape.y + (cBox.y + cBox.h) * s;
+              if (wx1 < minX) minX = wx1; if (wy1 < minY) minY = wy1;
+              if (wx2 > maxX) maxX = wx2; if (wy2 > maxY) maxY = wy2;
+            });
+          } else {
+            const b = obterCaixaElemento(shape);
+            minX = b.x; minY = b.y; maxX = b.x + b.w; maxY = b.y + b.h;
+          }
+        }
+
+        const bw = Math.max(150, maxX - minX), bh = Math.max(90, maxY - minY);
+        const padX = ehGeral ? 70 : 120;
+        const padY = ehGeral ? 90 : 130;
+        const zDest = Math.max(0.55, Math.min(ehGeral ? 1.45 : 2.05, Math.min((viewW - padX * 2) / bw, (viewH - padY * 2) / bh)));
+        const cxW = (minX + maxX) / 2, cyW = (minY + maxY) / 2;
+        const xDest = viewW / 2 - cxW * zDest;
+        const yDest = (viewH - 42) / 2 - cyW * zDest;
+
+        // Atualiza UI da barra de apresentação
+        const badgeEl = document.getElementById('mmp-step-badge');
+        const lblEl = document.getElementById('mmp-slide-lbl');
+        const btnPrev = document.getElementById('mmp-prev');
+        const btnNext = document.getElementById('mmp-next');
+        const btnFoc = document.getElementById('mmp-toggle-focus');
+        const btnNote = document.getElementById('mmp-open-note');
+
+        if (badgeEl) badgeEl.textContent = `${idx + 1}/${slides.length}`;
+        if (lblEl) lblEl.textContent = slide.label;
+        if (btnPrev) btnPrev.disabled = (idx === 0);
+        if (btnNext) btnNext.disabled = (idx === slides.length - 1);
+        if (btnFoc) btnFoc.classList.toggle('active', Boolean(mmPresentState.autoFocus && !ehGeral));
+        if (btnNote) {
+          const temNota = Boolean(slide.noteKey && shape.nodeNotes && shape.nodeNotes[slide.noteKey] && String(shape.nodeNotes[slide.noteKey]).trim());
+          btnNote.style.display = temNota ? 'inline-flex' : 'none';
+        }
+
+        animarCameraSuave(xDest, yDest, zDest, 340, () => {
+          guardarEstadoNaTelaAtual();
+          agendarSalvamentoNuvem(100);
+        });
+      }
+
+      function iniciarApresentacaoMapa(shape) {
+        if (!shape || shape.tool !== 'infographic' || normalizarTipoMapa(shape.infoType) === 'mm_tabela') return;
+        confirmarEditoresAbertosAntesDeSalvar();
+        fecharPopoversFlutuantes();
+        fecharPopoverTemaMapa();
+        fecharPopoverNotaNo();
+        limparSelecaoTotal();
+
+        desenharQuadro();
+        const slides = montarSlidesApresentacaoMapa(shape);
+        if (slides.length === 0) return;
+
+        mmPresentState = {
+          shape,
+          slides,
+          idx: 0,
+          origCam: { x: camera.x, y: camera.y, zoom: camera.zoom },
+          origFocus: shape.focusBranchKey || null,
+          autoFocus: true
+        };
+
+        document.body.classList.add('lousa-mm-presenting');
+        if (mmPresentBar) mmPresentBar.classList.add('ativo');
+        atualizarBannerFocoRamo();
+        irParaSlideApresentacao(0);
+        mostrarToastLousa('Apresentação iniciada — use ← e → para navegar pelos ramos', 'info', 2800);
+      }
+
+      function encerrarApresentacaoMapa() {
+        if (!mmPresentState) return;
+        const { shape, origCam, origFocus } = mmPresentState;
+        mmPresentState = null;
+        fecharPopoverNotaNo();
+        document.body.classList.remove('lousa-mm-presenting');
+        if (mmPresentBar) mmPresentBar.classList.remove('ativo');
+
+        if (shape) {
+          if (origFocus) shape.focusBranchKey = origFocus;
+          else delete shape.focusBranchKey;
+        }
+        atualizarBannerFocoRamo();
+        animarCameraSuave(origCam.x, origCam.y, origCam.zoom, 280, () => {
+          guardarEstadoNaTelaAtual();
+          agendarSalvamentoNuvem(60);
+        });
+      }
+
+      document.getElementById('ofb-map-present')?.addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('ofb-map-present')?.addEventListener('click', () => {
+        if (selectedShape?.tool === 'infographic') iniciarApresentacaoMapa(selectedShape);
+      });
+      document.getElementById('mmp-prev')?.addEventListener('click', () => {
+        if (mmPresentState) irParaSlideApresentacao(mmPresentState.idx - 1);
+      });
+      document.getElementById('mmp-next')?.addEventListener('click', () => {
+        if (mmPresentState) irParaSlideApresentacao(mmPresentState.idx + 1);
+      });
+      document.getElementById('mmp-overview')?.addEventListener('click', () => {
+        if (mmPresentState) irParaSlideApresentacao(mmPresentState.slides.length - 1);
+      });
+      document.getElementById('mmp-toggle-focus')?.addEventListener('click', () => {
+        if (!mmPresentState) return;
+        mmPresentState.autoFocus = !mmPresentState.autoFocus;
+        irParaSlideApresentacao(mmPresentState.idx);
+      });
+      document.getElementById('mmp-open-note')?.addEventListener('click', (e) => {
+        if (!mmPresentState) return;
+        const slide = mmPresentState.slides[mmPresentState.idx];
+        if (slide?.noteKey) {
+          const r = e.currentTarget.getBoundingClientRect();
+          abrirPopoverNotaNo(mmPresentState.shape, slide.noteKey, r.left - 120, r.top - 170);
+        }
+      });
+      document.getElementById('mmp-exit')?.addEventListener('click', encerrarApresentacaoMapa);
+
+      // Atalhos de teclado dedicados durante a Apresentação por Ramo
+      window.addEventListener('keydown', (e) => {
+        if (!mmPresentState) return;
+        const ativoTag = document.activeElement?.tagName;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ativoTag)) return;
+
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.code === 'Space') {
+          e.preventDefault(); e.stopImmediatePropagation();
+          irParaSlideApresentacao(mmPresentState.idx + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault(); e.stopImmediatePropagation();
+          irParaSlideApresentacao(mmPresentState.idx - 1);
+        } else if (e.key === 'Escape') {
+          e.preventDefault(); e.stopImmediatePropagation();
+          encerrarApresentacaoMapa();
+        }
+      }, true);
+
+      document.addEventListener('pointerdown', (e) => {
+        if (mmThemePop && mmThemePop.style.display === 'flex' && !mmThemePop.contains(e.target) && !e.target.closest('#ofb-map-theme')) {
+          fecharPopoverTemaMapa();
+        }
+      }, true);
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharPopoverTemaMapa(); });
+      ['btn-prev-screen', 'btn-next-screen', 'btn-new-screen', 'btn-paste-screen', 'qd-prev-screen', 'qd-next-screen'].forEach(id => {
+        document.getElementById(id)?.addEventListener('click', () => {
+          if (mmPresentState) encerrarApresentacaoMapa();
+          setTimeout(atualizarBannerFocoRamo, 30);
+        });
       });
 
       ajustarTamanhoCanvas();
