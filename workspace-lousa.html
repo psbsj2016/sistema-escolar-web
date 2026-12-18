@@ -1059,7 +1059,7 @@
     :is(#text-floating-toolbar, #inline-map-actions, #shape-floating-bar, #obj-floating-bar) > .imap-group:not(.pro-host-clean) {
       height: 28px !important;
       padding: 2px !important;
-      display: inline-flex !important;
+      display: inline-flex;
       align-items: center !important;
       gap: 2px !important;
       flex-shrink: 0 !important;
@@ -2081,60 +2081,17 @@
     .sp-pill-btn.exit { background: #dc2626; border-color: #ef4444; color: #ffffff; }
     .sp-pill-sep { width: 1px; height: 15px; background: rgba(148, 163, 184, 0.32); margin: 0 1px; flex-shrink: 0; }
 
-    /* Minimapa automático de navegação (Zoom > 120%) */
-    #lousa-minimap {
+    /* Camada exclusiva do Holofote (Spotlight) em 60fps sem redesenhar a lousa */
+    #spotlight-canvas {
       display: none;
       position: absolute;
-      bottom: 14px;
-      left: 14px;
-      z-index: 38;
-      width: 190px;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(12px);
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 5px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
-      flex-direction: column;
-      gap: 4px;
+      pointer-events: none;
+      z-index: 25;
+      border-radius: 14px;
     }
-    #lousa-minimap.ativo { display: flex; }
-    .minimap-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 3px;
-      font-size: 9.5px;
-      font-weight: 800;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .minimap-reset-btn {
-      border: none;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border-radius: 5px;
-      padding: 1px 6px;
-      font-size: 9.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .minimap-reset-btn:hover { background: #dbeafe; }
-    #lousa-minimap-canvas {
-      width: 180px;
-      height: 102px;
-      display: block;
-      border-radius: 7px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-      cursor: crosshair;
-      touch-action: none;
-    }
-    body.lousa-modo-foco #lousa-minimap,
-    body.lousa-mm-presenting #lousa-minimap { display: none !important; }
-    @media (max-width: 640px) {
-      #lousa-minimap { display: none !important; }
+    body.lousa-modo-fullscreen #spotlight-canvas,
+    body.lousa-modo-foco #spotlight-canvas {
+      border-radius: 0 !important;
     }
   </style>
 </head>
@@ -2399,14 +2356,8 @@
       <canvas id="lousa-canvas" width="1280" height="720"></canvas>
       <div id="badge-somente-leitura"><span class="live-dot-pulse"></span>Ao Vivo • Tela 1 de 1</div>
 
-      <!-- MINIMAPA DE NAVEGAÇÃO (APARECE AUTOMATICAMENTE QUANDO O ZOOM > 120%) -->
-      <div id="lousa-minimap" aria-label="Minimapa de navegação">
-        <div class="minimap-head">
-          <span id="minimap-zoom-lbl">Mapa • 150%</span>
-          <button type="button" class="minimap-reset-btn" id="minimap-fit-btn" title="Enquadrar tudo">Ver tudo</button>
-        </div>
-        <canvas id="lousa-minimap-canvas" width="180" height="102"></canvas>
-      </div>
+      <!-- CAMADA EXCLUSIVA DO HOLOFOTE (ZERO DELAY) -->
+      <canvas id="spotlight-canvas" width="1280" height="720"></canvas>
 
       <!-- PÍLULA DE CONTROLE DO HOLOFOTE (SPOTLIGHT) -->
       <div id="spotlight-controls-pill" aria-label="Controles do Holofote">
@@ -2840,10 +2791,16 @@
           <svg class="ico-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
         </button>
 
-        <div class="imap-group" id="imap-flow-kind-group" style="display:none;" title="Tipo de bloco no Fluxograma">
-          <button type="button" class="imap-btn" data-imap-flow-kind="terminal" title="Início / Fim (Pílula)">⬭</button>
-          <button type="button" class="imap-btn" data-imap-flow-kind="process" title="Processo / Ação (Cartão)">▭</button>
-          <button type="button" class="imap-btn" data-imap-flow-kind="decision" title="Decisão Sim/Não (Losango)">◇</button>
+        <div class="imap-group" id="imap-flow-kind-group" style="display:none;" title="Formato da célula / nó">
+          <button type="button" class="imap-btn" data-imap-flow-kind="terminal" title="Formato Pílula (Início / Fim)">
+            <svg class="ico-svg" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-imap-flow-kind="process" title="Formato Cartão / Retângulo">
+            <svg class="ico-svg" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/></svg>
+          </button>
+          <button type="button" class="imap-btn" data-imap-flow-kind="decision" title="Formato Losango (Decisão)">
+            <svg class="ico-svg" viewBox="0 0 24 24"><polygon points="12 3.5 21 12 12 20.5 3 12"/></svg>
+          </button>
         </div>
 
         <div class="imap-group" style="padding:2px 5px; gap:4px;" title="Cor do texto">
@@ -3847,9 +3804,10 @@
         inkCanvas.height = physH;
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        desenharQuadro();
-      }
+                     inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    if (typeof sincronizarCanvasHolofote === 'function') sincronizarCanvasHolofote(dpr, physW, physH);
+                    desenharQuadro();
+                    }
 
       window.addEventListener('resize', ajustarTamanhoCanvas);
       if (window.ResizeObserver) {
@@ -4061,10 +4019,61 @@
         return noAutoIcon ? baseTxt : textoComIconeNo(item, key, baseTxt);
       }
 
+  // 🔷 Helpers universais de formato de nó (Pílula / Cartão / Losango) para todos os Mapas Mentais
+      function chaveFormaNoMapa(slotKey) {
+        const k = String(slotKey || '');
+        const mCard = k.match(/^card_(?:t|d|box)_(\d+)$/);
+        if (mCard) return `card_box_${mCard[1]}`;
+        const mEv = k.match(/^ev_(?:time|label|box)_(\d+)$/);
+        if (mEv) return `ev_box_${mEv[1]}`;
+        const mSt = k.match(/^st_(?:place|desc|box)_(\d+)$/);
+        if (mSt) return `st_box_${mSt[1]}`;
+        const mFc = k.match(/^(?:card_front|card_back|fc_box)_(\d+)$/);
+        if (mFc) return `fc_box_${mFc[1]}`;
+        if (k === 'cards_sub') return 'center';
+        return k;
+      }
+
+      function obterFormaCustomNo(item, key) {
+        if (!item || !item.slotStyles || !key) return '';
+        const kNorm = chaveFormaNoMapa(key);
+        return item.slotStyles[kNorm]?.nodeShape || item.slotStyles[key]?.nodeShape || '';
+      }
+
+      function tracarFormaNoMapa(c, item, key, x, y, w, h, raioPadrao = 10, ehElipse = false) {
+        const forma = obterFormaCustomNo(item, key);
+        if (forma === 'terminal') {
+          roundRect(c, x, y, w, h, Math.min(w, h) / 2);
+          return 'terminal';
+        }
+        if (forma === 'process') {
+          roundRect(c, x, y, w, h, 8);
+          return 'process';
+        }
+        if (forma === 'decision') {
+          const cx = x + w / 2, cy = y + h / 2;
+          c.beginPath();
+          c.moveTo(cx, y - 6);
+          c.lineTo(x + w + 8, cy);
+          c.lineTo(cx, y + h + 6);
+          c.lineTo(x - 8, cy);
+          c.closePath();
+          return 'decision';
+        }
+        if (ehElipse) {
+          c.beginPath();
+          c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+          return 'ellipse';
+        }
+        roundRect(c, x, y, w, h, raioPadrao);
+        return 'default';
+      }
+
       // 📐 Mede largura e altura reais de um nó/célula ANTES de posicionar os vizinhos
       function medirCaixaNoMapa(c, item, key, textoExibir, minW, minH, optsBase = {}, cfg = {}) {
-        const padX = cfg.padX ?? 18;
-        const padY = cfg.padY ?? 10;
+        const formaCustomMed = obterFormaCustomNo(item, key);
+        const padX = (cfg.padX ?? 18) + (formaCustomMed === 'decision' ? 30 : (formaCustomMed === 'terminal' ? 12 : 0));
+        const padY = (cfg.padY ?? 10) + (formaCustomMed === 'decision' ? 16 : 0);
         const maxAutoW = cfg.maxAutoW ?? 260;
         const custom = item.slotStyles?.[key] || {};
         const temFonteCustom = Number.isFinite(Number(custom.fontSize)) && Number(custom.fontSize) > 0;
@@ -5044,107 +5053,82 @@
           };
 
           const nd = nodeAnchors[key];
+          const formaCustom = obterFormaCustomNo(item, key);
+          const precisaCaixaSlot = Boolean(customBg || (formaCustom && t === 'mm_organico' && key !== 'center'));
 
-          // 🎨 Fundo personalizado pintado exatamente dentro da geometria já espaçada do nó/célula
-          if (customBg) {
-            const corBordaAuto = ehCorEscuraHex(customBg) ? 'rgba(255,255,255,0.32)' : (nd?.color || 'rgba(15,23,42,0.18)');
+          // 🎨 Fundo personalizado ou forma escolhida pintados exatamente no contorno real do nó/célula
+          if (precisaCaixaSlot) {
+            const corFill = customBg || '#ffffff';
+            const corBordaAuto = ehCorEscuraHex(corFill) ? 'rgba(255,255,255,0.32)' : (nd?.color || 'rgba(15,23,42,0.18)');
             c.save();
-            c.fillStyle = customBg;
-            if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center'))) {
-              c.beginPath(); c.ellipse(nd.cx, nd.cy, nd.w / 2, nd.h / 2, 0, 0, Math.PI * 2); c.fill();
-              c.strokeStyle = t === 'mm_organico' ? '#0f172a' : corBordaAuto; c.lineWidth = 2; c.stroke();
-            } else if (nd && t === 'mm_fluxo' && handlers?.flowNode) {
-              const kindF = handlers.flowNode.kind;
-              if (kindF === 'decision') {
-                c.beginPath();
-                c.moveTo(nd.cx, nd.y - 8); c.lineTo(nd.x + nd.w + 4, nd.cy);
-                c.lineTo(nd.cx, nd.y + nd.h + 8); c.lineTo(nd.x - 4, nd.cy);
-                c.closePath(); c.fill();
-                c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
+            c.fillStyle = corFill;
+            if (nd && t !== 'mm_tabela') {
+              const ehElipsePad = (t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center') || (t === 'mm_ciclo' && key === 'center');
+              const rPad = (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))) || (t === 'mm_fluxo' && handlers?.flowNode?.kind === 'terminal')) ? (nd.h / 2) : 11;
+              if (t === 'mm_fluxo' && handlers?.flowNode && !formaCustom) {
+                tracarFormaNoMapa(c, { slotStyles: { [key]: { nodeShape: handlers.flowNode.kind } } }, key, nd.x, nd.y, nd.w, nd.h, 10, false);
               } else {
-                roundRect(c, nd.x, nd.y, nd.w, nd.h, kindF === 'terminal' ? nd.h / 2 : 10); c.fill();
-                c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
+                tracarFormaNoMapa(c, item, key, nd.x, nd.y, nd.w, nd.h, rPad, ehElipsePad);
               }
-            } else if (nd && (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))))) {
-              roundRect(c, nd.x, nd.y, nd.w, nd.h, nd.h / 2); c.fill();
-              c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
-            } else if (nd && t === 'mm_ciclo' && key.startsWith('node_')) {
-              const idxN = parseInt(key.split('_')[1], 10);
-              roundRect(c, nd.x, nd.y, nd.w, nd.h, 12); c.fill();
-              c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
-              if (!isNaN(idxN)) {
-                c.fillStyle = nd.color || cor;
-                c.beginPath(); c.arc(nd.x + 18, nd.cy, 11, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#ffffff'; c.font = '800 11px "Inter", sans-serif';
-                c.textAlign = 'center'; c.textBaseline = 'middle';
-                c.fillText(String(idxN + 1), nd.x + 18, nd.cy + 0.5);
+              c.fill();
+              c.strokeStyle = (t === 'mm_organico' && key === 'center') ? '#0f172a' : (nd.color || corBordaAuto);
+              c.lineWidth = 2;
+              c.stroke();
+
+              if (t === 'mm_ciclo' && key.startsWith('node_')) {
+                const idxN = parseInt(key.split('_')[1], 10);
+                if (!isNaN(idxN)) {
+                  c.fillStyle = nd.color || cor;
+                  c.beginPath(); c.arc(nd.x + 18, nd.cy, 11, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = '#ffffff'; c.font = '800 11px "Inter", sans-serif';
+                  c.textAlign = 'center'; c.textBaseline = 'middle';
+                  c.fillText(String(idxN + 1), nd.x + 18, nd.cy + 0.5);
+                }
+              } else if (t === 'informativo' && key.startsWith('topic_')) {
+                const idxT = parseInt(key.split('_')[1], 10);
+                if (!formaCustom) {
+                  c.fillStyle = nd.color || cor;
+                  roundRect(c, nd.x, nd.y, 6, nd.h, 4); c.fill();
+                }
+                if (!isNaN(idxT)) {
+                  c.fillStyle = nd.color || cor;
+                  c.beginPath(); c.arc(31, nd.cy, 12, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = '#ffffff'; c.font = '800 11.5px "Inter", sans-serif';
+                  c.textAlign = 'center'; c.textBaseline = 'middle';
+                  c.fillText(String(idxT + 1), 31, nd.cy + 0.5);
+                }
               }
-            } else if (nd && t === 'informativo' && key.startsWith('topic_')) {
-              const idxT = parseInt(key.split('_')[1], 10);
-              roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
-              c.strokeStyle = corBordaAuto; c.lineWidth = 1.4; c.stroke();
-              c.fillStyle = nd.color || cor;
-              roundRect(c, nd.x, nd.y, 6, nd.h, 4); c.fill();
-              if (!isNaN(idxT)) {
-                c.beginPath(); c.arc(31, nd.cy, 12, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#ffffff'; c.font = '800 11.5px "Inter", sans-serif';
-                c.textAlign = 'center'; c.textBaseline = 'middle';
-                c.fillText(String(idxT + 1), 31, nd.cy + 0.5);
-              }
-            } else if (nd && t !== 'mm_organico') {
-              roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
-              c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 1.9; c.stroke();
             } else if (t === 'mm_tabela') {
               roundRect(c, sx - 7, sy - 3, sw + 14, sh + 6, 4); c.fill();
             } else {
-              roundRect(c, sx - 5, sy - 3, sw + 10, sh + 6, 8); c.fill();
-              c.strokeStyle = corBordaAuto; c.lineWidth = 1.3; c.stroke();
+              tracarFormaNoMapa(c, item, key, sx - 6, sy - 3, sw + 12, sh + 6, 8, false);
+              c.fill();
+              c.strokeStyle = corBordaAuto; c.lineWidth = 1.4; c.stroke();
             }
             c.restore();
           }
 
           slots.push({ key, x: sx, y: sy, w: sw, h: sh, opts, ...handlers });
-          const estaEmHover = !estaEditando && !somenteLeitura && hoveredMapSlot && hoveredMapSlot.shape === item && hoveredMapSlot.slotKey === key;
 
-          if (estaEmHover) {
-            c.save();
-            const bgEscuroHover = customBg ? ehCorEscuraHex(customBg) : !!opts.darkBg;
-            c.fillStyle = bgEscuroHover ? 'rgba(255, 255, 255, 0.16)' : 'rgba(37, 99, 235, 0.08)';
-            c.strokeStyle = bgEscuroHover ? 'rgba(255, 255, 255, 0.78)' : '#2563eb';
-            c.lineWidth = 1.25;
-            c.setLineDash([4, 3]);
-            roundRect(c, sx - 2, sy - 1, sw + 4, sh + 2, 6);
-            c.fill();
-            c.stroke();
-            c.restore();
-          }
-
+          // Edição limpa diretamente dentro da célula (ZERO caixinha tracejada no hover ou na digitação!)
           if (estaEditando && !somenteLeitura) {
-            c.save();
-            const corFoco = (customBg ? ehCorEscuraHex(customBg) : !!opts.darkBg)
-              ? 'rgba(147, 197, 253, 0.92)'
-              : '#2563eb';
-            c.strokeStyle = corFoco;
-            c.lineWidth = 2.2;
-            if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center'))) {
-              c.beginPath(); c.ellipse(nd.cx, nd.cy, nd.w / 2 + 2, nd.h / 2 + 2, 0, 0, Math.PI * 2); c.stroke();
-            } else if (nd && t === 'mm_fluxo' && handlers?.flowNode?.kind === 'decision') {
-              c.beginPath();
-              c.moveTo(nd.cx, nd.y - 10); c.lineTo(nd.x + nd.w + 6, nd.cy);
-              c.lineTo(nd.cx, nd.y + nd.h + 10); c.lineTo(nd.x - 6, nd.cy);
-              c.closePath(); c.stroke();
-            } else if (nd && (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))) || (t === 'mm_fluxo' && handlers?.flowNode?.kind === 'terminal'))) {
-              roundRect(c, nd.x - 2, nd.y - 2, nd.w + 4, nd.h + 4, (nd.h + 4) / 2); c.stroke();
-            } else if (nd && t !== 'mm_organico') {
-              roundRect(c, nd.x - 2, nd.y - 2, nd.w + 4, nd.h + 4, 12); c.stroke();
-            } else if (t === 'mm_tabela') {
-              roundRect(c, sx - 7, sy - 3, sw + 14, sh + 6, 4); c.stroke();
-            } else {
-              c.setLineDash([4, 3]);
-              c.lineWidth = 1.4;
-              roundRect(c, sx - 4, sy - 2, sw + 8, sh + 4, 6); c.stroke();
+            if (nd && (t !== 'mm_organico' || key === 'center' || formaCustom)) {
+              c.save();
+              const corFoco = (customBg ? ehCorEscuraHex(customBg) : !!opts.darkBg)
+                ? 'rgba(147, 197, 253, 0.90)'
+                : 'rgba(37, 99, 235, 0.80)';
+              c.strokeStyle = corFoco;
+              c.lineWidth = 2.1;
+              const ehElipsePad = (t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center') || (t === 'mm_ciclo' && key === 'center');
+              const rPad = (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))) || (t === 'mm_fluxo' && handlers?.flowNode?.kind === 'terminal')) ? ((nd.h + 4) / 2) : 12;
+              if (t === 'mm_fluxo' && handlers?.flowNode && !formaCustom) {
+                tracarFormaNoMapa(c, { slotStyles: { [key]: { nodeShape: handlers.flowNode.kind } } }, key, nd.x - 2, nd.y - 2, nd.w + 4, nd.h + 4, 12, false);
+              } else {
+                tracarFormaNoMapa(c, item, key, nd.x - 2, nd.y - 2, nd.w + 4, nd.h + 4, rPad, ehElipsePad);
+              }
+              c.stroke();
+              c.restore();
             }
-            c.restore();
           } else if (!estaEditando) {
             desenharTextoAjustado(c, textoFinal, sx, sy, sw, sh, opts);
           }
@@ -5353,7 +5337,7 @@
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
             c.fillStyle = '#ffffff';
-            roundRect(c, sx, sy, s.w, s.h, 9); c.fill();
+            tracarFormaNoMapa(c, item, s.key, sx, sy, s.w, s.h, 9); c.fill();
             c.shadowBlur = 0; c.strokeStyle = hexParaRgba(s.corPai, 0.65); c.lineWidth = 1.5; c.stroke();
             c.restore();
 
@@ -5377,8 +5361,8 @@
             const px = p.cx - p.w / 2, py = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.11)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff'; roundRect(c, px, py, p.w, p.h, 12); c.fill();
-            c.shadowBlur = 0; c.fillStyle = hexParaRgba(p.corN, 0.13); roundRect(c, px, py, p.w, p.h, 12); c.fill();
+            c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, p.key, px, py, p.w, p.h, 12); c.fill();
+            c.shadowBlur = 0; c.fillStyle = hexParaRgba(p.corN, 0.13); tracarFormaNoMapa(c, item, p.key, px, py, p.w, p.h, 12); c.fill();
             c.strokeStyle = p.corN; c.lineWidth = 2; c.stroke();
             c.restore();
 
@@ -5399,13 +5383,15 @@
 
           // 4) Núcleo central
           c.save();
+          const cx0R = centerNode.cx - centerNode.rx, cy0R = centerNode.cy - centerNode.ry;
+          const cwR = centerNode.rx * 2, chR = centerNode.ry * 2;
           c.fillStyle = hexParaRgba(cor, 0.14);
-          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx + 7, centerNode.ry + 7, 0, 0, Math.PI * 2); c.fill();
+          tracarFormaNoMapa(c, item, 'center', cx0R - 7, cy0R - 7, cwR + 14, chR + 14, 18, true); c.fill();
           c.shadowColor = 'rgba(15, 23, 42, 0.22)'; c.shadowBlur = 16; c.shadowOffsetY = 4;
           c.fillStyle = ehMulti ? '#0f172a' : cor;
-          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx, centerNode.ry, 0, 0, Math.PI * 2); c.fill();
+          tracarFormaNoMapa(c, item, 'center', cx0R, cy0R, cwR, chR, 14, true); c.fill();
           c.shadowBlur = 0; c.strokeStyle = 'rgba(255, 255, 255, 0.35)'; c.lineWidth = 2;
-          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, Math.max(10, centerNode.rx - 4), Math.max(10, centerNode.ry - 4), 0, 0, Math.PI * 2); c.stroke();
+          tracarFormaNoMapa(c, item, 'center', cx0R + 4, cy0R + 4, Math.max(16, cwR - 8), Math.max(16, chR - 8), 11, true); c.stroke();
           c.restore();
 
           registrarNo('center', centerNode.cx - centerNode.rx, centerNode.cy - centerNode.ry, centerNode.rx * 2, centerNode.ry * 2, { color: cor });
@@ -5499,12 +5485,13 @@
 
               c.save();
               c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 9; c.shadowOffsetY = 2;
+              const fNoV = obterFormaCustomNo(item, key);
               if (nivel === 1) {
-                c.fillStyle = corRamoNo; roundRect(c, nx, ny, bw, bh, 10); c.fill();
+                c.fillStyle = corRamoNo; tracarFormaNoMapa(c, item, key, nx, ny, bw, bh, 10); c.fill();
               } else {
-                c.fillStyle = '#ffffff'; roundRect(c, nx, ny, bw, bh, 9); c.fill();
+                c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, key, nx, ny, bw, bh, 9); c.fill();
                 c.shadowBlur = 0; c.strokeStyle = hexParaRgba(corRamoNo, 0.72); c.lineWidth = 1.6; c.stroke();
-                c.fillStyle = corRamoNo; roundRect(c, nx, ny, 4.5, bh, 4); c.fill();
+                if (!fNoV) { c.fillStyle = corRamoNo; roundRect(c, nx, ny, 4.5, bh, 4); c.fill(); }
               }
               c.restore();
 
@@ -5538,7 +5525,7 @@
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
             c.fillStyle = ehMulti ? '#0f172a' : cor;
-            roundRect(c, rootCx - medRoot.w / 2, rootY, medRoot.w, medRoot.h, 12); c.fill();
+            tracarFormaNoMapa(c, item, 'center', rootCx - medRoot.w / 2, rootY, medRoot.w, medRoot.h, 12); c.fill();
             c.restore();
 
             registrarNo('center', rootCx - medRoot.w / 2, rootY, medRoot.w, medRoot.h, { color: cor });
@@ -5639,12 +5626,11 @@
                   });
                 }
 
-                c.save();
-                if (nivel === 1) {
+               if (nivel === 1) {
                   c.shadowColor = 'rgba(15, 23, 42, 0.12)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
-                  c.fillStyle = corNo; roundRect(c, noX, noY, colW, noH, 10); c.fill();
+                  c.fillStyle = corNo; tracarFormaNoMapa(c, item, key, noX, noY, colW, noH, 10); c.fill();
                 } else {
-                  c.fillStyle = '#ffffff'; roundRect(c, noX, noY, colW, noH, 8); c.fill();
+                  c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, key, noX, noY, colW, noH, 8); c.fill();
                   c.strokeStyle = hexParaRgba(corNo, 0.65); c.lineWidth = 1.5; c.stroke();
                 }
                 c.restore();
@@ -5681,7 +5667,7 @@
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.16)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
             c.fillStyle = ehMulti ? '#0f172a' : cor;
-            roundRect(c, rootX, rootY, medRoot.w, medRoot.h, 13); c.fill();
+            tracarFormaNoMapa(c, item, 'center', rootX, rootY, medRoot.w, medRoot.h, 13); c.fill();
             c.restore();
 
             registrarNo('center', rootX, rootY, medRoot.w, medRoot.h, { color: cor });
@@ -5776,15 +5762,16 @@
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 9; c.shadowOffsetY = 2;
+            const fNoHz = obterFormaCustomNo(item, key);
             if (nivel === 1) {
-              c.fillStyle = corNo; roundRect(c, noX, noY, colW, noH, 10); c.fill();
+              c.fillStyle = corNo; tracarFormaNoMapa(c, item, key, noX, noY, colW, noH, 10); c.fill();
             } else if (nivel === 2) {
-              c.fillStyle = '#ffffff'; roundRect(c, noX, noY, colW, noH, 9); c.fill();
-              c.shadowBlur = 0; c.fillStyle = hexParaRgba(corNo, 0.10); roundRect(c, noX, noY, colW, noH, 9); c.fill();
+              c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, key, noX, noY, colW, noH, 9); c.fill();
+              c.shadowBlur = 0; c.fillStyle = hexParaRgba(corNo, 0.10); tracarFormaNoMapa(c, item, key, noX, noY, colW, noH, 9); c.fill();
               c.strokeStyle = hexParaRgba(corNo, 0.55); c.lineWidth = 1.5; c.stroke();
-              c.fillStyle = corNo; roundRect(c, noX, noY, 4.5, noH, 4); c.fill();
+              if (!fNoHz) { c.fillStyle = corNo; roundRect(c, noX, noY, 4.5, noH, 4); c.fill(); }
             } else {
-              c.fillStyle = '#ffffff'; roundRect(c, noX, noY, colW, noH, 8); c.fill();
+              c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, key, noX, noY, colW, noH, 8); c.fill();
               c.shadowBlur = 0; c.strokeStyle = '#cbd5e1'; c.lineWidth = 1.3; c.stroke();
             }
             c.restore();
@@ -5816,8 +5803,9 @@
 
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
-          c.fillStyle = '#0f172a'; roundRect(c, rootX, rootY, medRoot.w, medRoot.h, 13); c.fill();
-          c.shadowBlur = 0; c.fillStyle = cor; roundRect(c, rootX, rootY, 6, medRoot.h, 6); c.fill();
+          c.fillStyle = '#0f172a'; tracarFormaNoMapa(c, item, 'center', rootX, rootY, medRoot.w, medRoot.h, 13); c.fill();
+          c.shadowBlur = 0;
+          if (!obterFormaCustomNo(item, 'center')) { c.fillStyle = cor; roundRect(c, rootX, rootY, 6, medRoot.h, 6); c.fill(); }
           c.restore();
 
           registrarNo('center', rootX, rootY, medRoot.w, medRoot.h, { color: cor });
@@ -5883,13 +5871,14 @@
             const nx = p.cx - p.w / 2, ny = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
+            const fNet = obterFormaCustomNo(item, p.key);
             if (p.n.main) {
-              c.fillStyle = '#0f172a'; roundRect(c, nx, ny, p.w, p.h, p.h / 2); c.fill();
+              c.fillStyle = '#0f172a'; tracarFormaNoMapa(c, item, p.key, nx, ny, p.w, p.h, p.h / 2); c.fill();
               c.shadowBlur = 0; c.strokeStyle = '#60a5fa'; c.lineWidth = 2; c.stroke();
             } else {
-              c.fillStyle = '#ffffff'; roundRect(c, nx, ny, p.w, p.h, p.h / 2); c.fill();
+              c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, p.key, nx, ny, p.w, p.h, p.h / 2); c.fill();
               c.shadowBlur = 0; c.strokeStyle = p.corN; c.lineWidth = 2.2; c.stroke();
-              c.fillStyle = p.corN; c.beginPath(); c.arc(nx + 14, p.cy, 4.5, 0, Math.PI * 2); c.fill();
+              if (fNet !== 'decision') { c.fillStyle = p.corN; c.beginPath(); c.arc(nx + 14, p.cy, 4.5, 0, Math.PI * 2); c.fill(); }
             }
             c.restore();
 
@@ -5986,8 +5975,9 @@
 
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.16)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
-          c.fillStyle = '#0f172a'; roundRect(c, heroX, heroY, heroW, heroH, 14); c.fill();
-          c.shadowBlur = 0; c.fillStyle = cor; roundRect(c, heroX, heroY, heroW, 5, 4); c.fill();
+          c.fillStyle = '#0f172a'; tracarFormaNoMapa(c, item, 'center', heroX, heroY, heroW, heroH, 14); c.fill();
+          c.shadowBlur = 0;
+          if (!obterFormaCustomNo(item, 'center')) { c.fillStyle = cor; roundRect(c, heroX, heroY, heroW, 5, 4); c.fill(); }
           c.restore();
 
           registrarNo('center', heroX, heroY, heroW, heroH, { color: cor });
@@ -6016,10 +6006,10 @@
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 12; c.shadowOffsetY = 4;
-            c.fillStyle = '#ffffff'; roundRect(c, cxCard, cyCard, cw, ch, 13); c.fill();
+            c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, keyBox, cxCard, cyCard, cw, ch, 13); c.fill();
             c.shadowBlur = 0; c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.4; c.stroke();
-            c.save(); roundRect(c, cxCard, cyCard, cw, ch, 13); c.clip();
-            c.fillStyle = cCard; c.fillRect(cxCard, cyCard, cw, 6);
+            c.save(); tracarFormaNoMapa(c, item, keyBox, cxCard, cyCard, cw, ch, 13); c.clip();
+            c.fillStyle = cCard; c.fillRect(cxCard - 10, cyCard - 8, cw + 20, 14);
             c.restore();
 
             const iconeCard = obterIconeNo(item, `card_t_${idx}`) || cd.icon || '📌';
@@ -6163,7 +6153,7 @@
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 7;
             c.fillStyle = '#ffffff';
-            roundRect(c, sx, sy, s.w, s.h, s.h / 2); c.fill();
+            tracarFormaNoMapa(c, item, s.sKey, sx, sy, s.w, s.h, s.h / 2); c.fill();
             c.shadowBlur = 0;
             c.strokeStyle = s.oObj.corO; c.lineWidth = 1.6; c.stroke();
             c.restore();
@@ -6184,7 +6174,7 @@
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.15)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
             c.fillStyle = o.corO;
-            roundRect(c, ox, oy, o.w, o.h, o.h / 2); c.fill();
+            tracarFormaNoMapa(c, item, o.oKey, ox, oy, o.w, o.h, o.h / 2); c.fill();
             c.restore();
 
             registrarNo(o.oKey, ox, oy, o.w, o.h, { color: o.corO });
@@ -6205,11 +6195,13 @@
 
           // Núcleo central
           c.save();
+          const ox0C = centerNode.cx - centerNode.rx, oy0C = centerNode.cy - centerNode.ry;
+          const owC = centerNode.rx * 2, ohC = centerNode.ry * 2;
           c.fillStyle = hexParaRgba(cor, 0.16);
-          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx + 8, centerNode.ry + 8, 0, 0, Math.PI * 2); c.fill();
+          tracarFormaNoMapa(c, item, 'center', ox0C - 8, oy0C - 8, owC + 16, ohC + 16, 18, true); c.fill();
           c.shadowColor = 'rgba(15, 23, 42, 0.22)'; c.shadowBlur = 15;
           c.fillStyle = '#0f172a';
-          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx, centerNode.ry, 0, 0, Math.PI * 2); c.fill();
+          tracarFormaNoMapa(c, item, 'center', ox0C, oy0C, owC, ohC, 14, true); c.fill();
           c.shadowBlur = 0; c.strokeStyle = '#60a5fa'; c.lineWidth = 2; c.stroke();
           c.restore();
 
@@ -6349,10 +6341,10 @@
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 14; c.shadowOffsetY = 3;
           c.fillStyle = '#ffffff';
-          c.beginPath(); c.ellipse(rootCx, rootCy, rootRx, rootRy, 0, 0, Math.PI * 2); c.fill();
+          tracarFormaNoMapa(c, item, 'center', rootCx - rootRx, rootCy - rootRy, rootRx * 2, rootRy * 2, 16, true); c.fill();
           c.shadowBlur = 0; c.strokeStyle = '#0f172a'; c.lineWidth = 2.6; c.stroke();
           c.strokeStyle = hexParaRgba(cor, 0.35); c.lineWidth = 1.4;
-          c.beginPath(); c.ellipse(rootCx, rootCy, Math.max(10, rootRx - 5), Math.max(10, rootRy - 5), 0, 0, Math.PI * 2); c.stroke();
+          tracarFormaNoMapa(c, item, 'center', rootCx - rootRx + 5, rootCy - rootRy + 5, Math.max(16, rootRx * 2 - 10), Math.max(16, rootRy * 2 - 10), 12, true); c.stroke();
           c.restore();
 
           registrarNo('center', rootCx - rootRx, rootCy - rootRy, rootRx * 2, rootRy * 2, { color: cor });
@@ -6449,8 +6441,8 @@
             const x0 = p.cx - p.w / 2, y0 = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
-            c.fillStyle = '#ffffff'; roundRect(c, x0, y0, p.w, p.h, 10); c.fill();
-            c.shadowBlur = 0; c.fillStyle = fillSoft; roundRect(c, x0, y0, p.w, p.h, 10); c.fill();
+            c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, p.key, x0, y0, p.w, p.h, 10); c.fill();
+            c.shadowBlur = 0; c.fillStyle = fillSoft; tracarFormaNoMapa(c, item, p.key, x0, y0, p.w, p.h, 10); c.fill();
             c.strokeStyle = bordaCor; c.lineWidth = 1.8; c.stroke();
             c.restore();
 
@@ -6470,11 +6462,12 @@
           ].forEach(m => {
             const { pole } = m;
             c.save();
+            const px0P = pole.cx - pole.rx, py0P = pole.cy - pole.ry, pwP = pole.rx * 2, phP = pole.ry * 2;
             c.fillStyle = hexParaRgba(m.bg, 0.16);
-            c.beginPath(); c.ellipse(pole.cx, pole.cy, pole.rx + 6, pole.ry + 6, 0, 0, Math.PI * 2); c.fill();
+            tracarFormaNoMapa(c, item, pole.key, px0P - 6, py0P - 6, pwP + 12, phP + 12, 16, true); c.fill();
             c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14;
             c.fillStyle = m.bg;
-            c.beginPath(); c.ellipse(pole.cx, pole.cy, pole.rx, pole.ry, 0, 0, Math.PI * 2); c.fill();
+            tracarFormaNoMapa(c, item, pole.key, px0P, py0P, pwP, phP, 12, true); c.fill();
             c.restore();
 
             registrarNo(pole.key, pole.cx - pole.rx, pole.cy - pole.ry, pole.rx * 2, pole.ry * 2, { color: m.bg });
@@ -6732,7 +6725,7 @@
           c.save();
           c.fillStyle = ehFundoEscuro ? 'rgba(30, 41, 59, 0.92)' : '#f8fafc';
           c.strokeStyle = ehFundoEscuro ? '#475569' : '#cbd5e1'; c.lineWidth = 1.6;
-          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx, centerNode.ry, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          tracarFormaNoMapa(c, item, 'center', centerNode.cx - centerNode.rx, centerNode.cy - centerNode.ry, centerNode.rx * 2, centerNode.ry * 2, 14, true); c.fill(); c.stroke();
           c.restore();
 
           registrarNo('center', centerNode.cx - centerNode.rx, centerNode.cy - centerNode.ry, centerNode.rx * 2, centerNode.ry * 2, { color: cor });
@@ -6747,7 +6740,7 @@
             const x0 = p.cx - p.w / 2, y0 = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.12)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff'; roundRect(c, x0, y0, p.w, p.h, 12); c.fill();
+            c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, p.key, x0, y0, p.w, p.h, 12); c.fill();
             c.shadowBlur = 0; c.strokeStyle = p.cItem; c.lineWidth = 2.2; c.stroke();
             c.fillStyle = p.cItem; c.beginPath(); c.arc(x0 + 18, p.cy, 11, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#ffffff'; c.font = '800 11px "Inter", sans-serif';
@@ -6812,9 +6805,11 @@
               c.beginPath(); c.arc(midX, cy, 8, 0, Math.PI * 2); c.fill(); c.stroke();
 
               c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
-              c.fillStyle = '#ffffff'; roundRect(c, bx, by, m.bw, m.bh, 11); c.fill();
+              c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, `ev_box_${m.idx}`, bx, by, m.bw, m.bh, 11); c.fill();
               c.shadowBlur = 0; c.strokeStyle = hexParaRgba(m.cItem, 0.55); c.lineWidth = 1.6; c.stroke();
+              c.save(); tracarFormaNoMapa(c, item, `ev_box_${m.idx}`, bx, by, m.bw, m.bh, 11); c.clip();
               c.fillStyle = m.cItem; roundRect(c, bx + 8, by + 7, m.bw - 16, m.pillH, 6); c.fill();
+              c.restore();
               c.restore();
 
               registrarNo(`ev_box_${m.idx}`, bx, by, m.bw, m.bh, { color: m.cItem });
@@ -6856,9 +6851,11 @@
               c.beginPath(); c.arc(cx, midY, 8, 0, Math.PI * 2); c.fill(); c.stroke();
 
               c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
-              c.fillStyle = '#ffffff'; roundRect(c, bx, by, m.bw, m.bh, 11); c.fill();
+              c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, `ev_box_${m.idx}`, bx, by, m.bw, m.bh, 11); c.fill();
               c.shadowBlur = 0; c.strokeStyle = hexParaRgba(m.cItem, 0.55); c.lineWidth = 1.6; c.stroke();
+              c.save(); tracarFormaNoMapa(c, item, `ev_box_${m.idx}`, bx, by, m.bw, m.bh, 11); c.clip();
               c.fillStyle = m.cItem; roundRect(c, bx + 8, by + 7, m.bw - 16, m.pillH, 6); c.fill();
+              c.restore();
               c.restore();
 
               registrarNo(`ev_box_${m.idx}`, bx, by, m.bw, m.bh, { color: m.cItem });
@@ -6904,7 +6901,7 @@
 
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
-          c.fillStyle = '#0f172a'; roundRect(c, 8, 6, w - 16, headerH, 12); c.fill();
+          c.fillStyle = '#0f172a'; tracarFormaNoMapa(c, item, 'center', 8, 6, w - 16, headerH, 12); c.fill();
           c.restore();
 
           registrarNo('center', 8, 6, w - 16, headerH, { color: cor });
@@ -6929,9 +6926,10 @@
             const cItem = corRamo(idx);
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 9; c.shadowOffsetY = 2;
-            c.fillStyle = '#ffffff'; roundRect(c, 8, ry, w - 16, boxH, 11); c.fill();
+            const fTop = obterFormaCustomNo(item, `topic_${idx}`);
+            c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, `topic_${idx}`, 8, ry, w - 16, boxH, 11); c.fill();
             c.shadowBlur = 0; c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.4; c.stroke();
-            c.fillStyle = cItem; roundRect(c, 8, ry, 6, boxH, 4); c.fill();
+            if (!fTop) { c.fillStyle = cItem; roundRect(c, 8, ry, 6, boxH, 4); c.fill(); }
             c.beginPath(); c.arc(31, ry + boxH / 2, 12, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#ffffff'; c.font = '800 11.5px "Inter", sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -7091,14 +7089,14 @@
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff'; roundRect(c, sx, sy, boxW, boxH, 13); c.fill();
+            c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, keyBox, sx, sy, boxW, boxH, 13); c.fill();
             c.shadowBlur = 0;
-            c.save(); roundRect(c, sx, sy, boxW, boxH, 13); c.clip();
-            c.fillStyle = hexParaRgba(cItem, 0.11); c.fillRect(sx, sy, boxW, headerH);
-            c.fillStyle = cItem; c.fillRect(sx, sy, boxW, 4);
+            c.save(); tracarFormaNoMapa(c, item, keyBox, sx, sy, boxW, boxH, 13); c.clip();
+            c.fillStyle = hexParaRgba(cItem, 0.11); c.fillRect(sx - 10, sy - 8, boxW + 20, headerH + 8);
+            c.fillStyle = cItem; c.fillRect(sx - 10, sy - 8, boxW + 20, 12);
             c.restore();
             c.strokeStyle = hexParaRgba(cItem, 0.55); c.lineWidth = 1.6;
-            roundRect(c, sx, sy, boxW, boxH, 13); c.stroke();
+            tracarFormaNoMapa(c, item, keyBox, sx, sy, boxW, boxH, 13); c.stroke();
             c.restore();
 
             registrarNo(keyBox, sx, sy, boxW, boxH, { color: cItem });
@@ -7158,10 +7156,10 @@
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff'; roundRect(c, cx, cy, bw, bh, 14); c.fill();
+            c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, keyBox, cx, cy, bw, bh, 14); c.fill();
             c.shadowBlur = 0; c.strokeStyle = hexParaRgba(cItem, 0.65); c.lineWidth = 1.8; c.stroke();
-            c.save(); roundRect(c, cx, cy, bw, bh, 14); c.clip();
-            c.fillStyle = cItem; c.fillRect(cx, cy, bw, 5);
+            c.save(); tracarFormaNoMapa(c, item, keyBox, cx, cy, bw, bh, 14); c.clip();
+            c.fillStyle = cItem; c.fillRect(cx - 10, cy - 8, bw + 20, 13);
             c.restore();
 
             c.fillStyle = hexParaRgba(cItem, 0.14); roundRect(c, cx + 10, cy + 12, 22, 18, 6); c.fill();
@@ -8120,7 +8118,7 @@
         const travado = !!item.locked;
         const corMoldura = travado ? '#f59e0b' : '#2563eb';
 
-        // Mapas Mentais não exibem caixa tracejada nem alças de moldura (mantido apenas para Tabelas)
+        // Mapas Mentais ficam livres sem caixa tracejada — exibem apenas o ícone SVG de dimensionamento à direita
         if (item.tool === 'infographic' && normalizarTipoMapa(item.infoType) !== 'mm_tabela') {
           if (travado) {
             c.save();
@@ -8134,7 +8132,40 @@
             c.textBaseline = 'middle';
             c.fillText('Travado', box.x + bw / 2, box.y - bh / 2 - 6 / z);
             c.restore();
+            return;
           }
+
+          const alca = obterPosicaoAlcaMapa(box, z);
+          const emHover = hoveredHandle === 'resize_se' || resizingShape === item;
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.20)';
+          c.shadowBlur = 9 / z;
+          c.shadowOffsetY = 2 / z;
+          c.fillStyle = emHover ? '#2563eb' : '#ffffff';
+          c.strokeStyle = emHover ? '#1d4ed8' : '#2563eb';
+          c.lineWidth = 1.8 / z;
+          roundRect(c, alca.cx - alca.r, alca.cy - alca.r, alca.size, alca.size, 7 / z);
+          c.fill();
+          c.shadowBlur = 0;
+          c.stroke();
+
+          // Ícone SVG vetorial de redimensionamento horizontal e vertical (⤢)
+          const d = 5.4 / z, a = 3.5 / z;
+          c.strokeStyle = emHover ? '#ffffff' : '#2563eb';
+          c.lineWidth = 1.8 / z;
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          c.beginPath();
+          c.moveTo(alca.cx - d, alca.cy - d);
+          c.lineTo(alca.cx + d, alca.cy + d);
+          c.moveTo(alca.cx - d, alca.cy - d + a);
+          c.lineTo(alca.cx - d, alca.cy - d);
+          c.lineTo(alca.cx - d + a, alca.cy - d);
+          c.moveTo(alca.cx + d - a, alca.cy + d);
+          c.lineTo(alca.cx + d, alca.cy + d);
+          c.lineTo(alca.cx + d, alca.cy + d - a);
+          c.stroke();
+          c.restore();
           return;
         }
 
@@ -8438,9 +8469,7 @@
         }
         ctx.restore();
 
-        if (typeof desenharHolofoteCanvas === 'function') desenharHolofoteCanvas(ctx);
-        if (typeof agendarAtualizacaoMinimapa === 'function') agendarAtualizacaoMinimapa();
-      }
+        }
 
       function distPontoCurvaSeta(px, py, s) {
         const { cpx, cpy } = obterControleCurvaSeta(s);
@@ -8522,6 +8551,12 @@
           }
 
           if (!s.locked && (s === selectedShape || selectedShapes.length === 1 && selectedShapes[0] === s)) {
+            if (s.tool === 'infographic' && normalizarTipoMapa(s.infoType) !== 'mm_tabela') {
+              const alca = obterPosicaoAlcaMapa(box, z);
+              if (Math.hypot(pt.x - alca.cx, pt.y - alca.cy) <= (alca.r + 7 / z)) {
+                return { shape: s, action: 'resize_se', box };
+              }
+            }
             const ehTabelaResize = (s.tool === 'infographic' && normalizarTipoMapa(s.infoType) === 'mm_tabela');
             if (ehTabelaResize || FORMAS_FECHADAS.includes(s.tool) || s.tool === 'curtain' || s.tool === 'text') {
               const mCanto = 18 / z;
@@ -9217,8 +9252,10 @@
         if (isPointerDown && resizingShape) {
           if (resizingShape.tool === 'infographic' && resizeStartPt) {
             const dx = pt.x - resizeStartPt.x, dy = pt.y - resizeStartPt.y;
-            if (resizeMode === 'e' || resizeMode === 'se') resizingShape.customW = Math.round(Math.max(240, Math.min(1450, resizeStartW + dx)));
-            if (resizeMode === 's' || resizeMode === 'se') resizingShape.customH = Math.round(Math.max(150, Math.min(1150, resizeStartH + dy)));
+            delete resizingShape._contentW;
+            delete resizingShape._contentH;
+            if (resizeMode === 'e' || resizeMode === 'se') resizingShape.customW = Math.round(Math.max(260, Math.min(1650, resizeStartW + dx)));
+            if (resizeMode === 's' || resizeMode === 'se') resizingShape.customH = Math.round(Math.max(160, Math.min(1250, resizeStartH + dy)));
             aplicarGuiasTamanhoForma(resizingShape, resizeMode);
             desenharQuadro(); transmitirQuadroAoVivo(); return;
           }
@@ -9374,8 +9411,9 @@
           return;
         }
 
-        // Hover discreto: sem molduras chatas sobre textos postados!
+        // Hover discreto: sem molduras chatas sobre textos postados (e pausado com Holofote livre para 60fps!)
         if (!isPointerDown && !editorOuModalAberto() && e.target === canvas) {
+          if (typeof spotlightState !== 'undefined' && spotlightState.active && !spotlightState.locked) return;
           if (currentTool === 'eraser') {
             eraserHoverPt = pt; highlighterHoverSnap = null; desenharQuadro(); return;
           }
@@ -11461,13 +11499,17 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         const valFontEl = document.getElementById('imap-font-val');
         if (valFontEl) valFontEl.textContent = Number(st.fontSize) > 0 ? String(Math.round(st.fontSize)) : 'Auto';
 
-        const flowGrp = document.getElementById('imap-flow-kind-group');
+       const flowGrp = document.getElementById('imap-flow-kind-group');
         if (flowGrp) {
-          const temFlow = Boolean(slot.flowNode);
-          flowGrp.style.display = temFlow ? 'inline-flex' : 'none';
-          if (temFlow) {
+          const tMapAt = normalizarTipoMapa(shape.infoType);
+          const mostraFormaNo = (tMapAt !== 'mm_tabela' && tMapAt !== 'estatistico');
+          flowGrp.style.display = mostraFormaNo ? 'inline-flex' : 'none';
+          if (mostraFormaNo) {
+            const formaAtual = slot.flowNode
+              ? (slot.flowNode.kind || 'process')
+              : obterFormaCustomNo(shape, slotKey);
             flowGrp.querySelectorAll('[data-imap-flow-kind]').forEach(b => {
-              b.classList.toggle('active', b.dataset.imapFlowKind === (slot.flowNode.kind || 'process'));
+              b.classList.toggle('active', b.dataset.imapFlowKind === formaAtual);
             });
           }
         }
@@ -11891,6 +11933,10 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
             strike: !!st.strike,
             fontSize: st.fontSize
           };
+          const fAt = obterFormaCustomNo(shape, slotKey);
+          const kAlvoN = chaveFormaNoMapa(k);
+          shape.slotStyles[kAlvoN] = shape.slotStyles[kAlvoN] || {};
+          shape.slotStyles[kAlvoN].nodeShape = fAt || '';
         });
 
         guardarEstadoNaTelaAtual();
@@ -12002,15 +12048,27 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         }
       });
 
-      // 🔀 Tipo de bloco no Fluxograma (Início/Fim, Processo, Decisão)
+      // 🔷 Formato da célula / nó em TODOS os Mapas Mentais (Pílula, Cartão ou Losango)
       document.querySelectorAll('[data-imap-flow-kind]').forEach(btn => {
         btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.onclick = () => {
-          if (!activeInlineMapEdit?.slot?.flowNode) return;
+          if (!activeInlineMapEdit) return;
+          const { shape, slotKey, slot } = activeInlineMapEdit;
+          const tMapAt = normalizarTipoMapa(shape.infoType);
+          if (tMapAt === 'mm_tabela' || tMapAt === 'estatistico') return;
+          const novaForma = btn.dataset.imapFlowKind || 'process';
+
           registrarHistoricoUndo();
-          const fn = activeInlineMapEdit.slot.flowNode;
-          fn.kind = btn.dataset.imapFlowKind || 'process';
-          if (fn.kind === 'decision' && !fn.noBranch) fn.noBranch = 'Revisar';
+          if (slot?.flowNode) {
+            slot.flowNode.kind = novaForma;
+            if (novaForma === 'decision' && !slot.flowNode.noBranch) slot.flowNode.noBranch = 'Revisar';
+          } else {
+            shape.slotStyles = shape.slotStyles || {};
+            const kAlvo = chaveFormaNoMapa(slotKey);
+            shape.slotStyles[kAlvo] = shape.slotStyles[kAlvo] || {};
+            shape.slotStyles[kAlvo].nodeShape = (shape.slotStyles[kAlvo].nodeShape === novaForma) ? '' : novaForma;
+          }
+
           sincronizarEstiloVisualEditorMapa();
           guardarEstadoNaTelaAtual();
           desenharQuadro();
@@ -16920,17 +16978,91 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       // 🔦 ETAPA 3: HOLOFOTE (SPOTLIGHT), CRONÔMETRO, PNG TRANSPARENTE E MINIMAPA
       // =========================================================================
 
-      // 1. HOLOFOTE (SPOTLIGHT)
+      // Helper da posição exata do ícone SVG de redimensionar à direita do Mapa Mental
+      function obterPosicaoAlcaMapa(box, z = 1) {
+        const size = 24 / z;
+        return {
+          cx: box.x + box.w + 16 / z,
+          cy: box.y + box.h / 2,
+          r: size / 2,
+          size
+        };
+      }
+
+      // 1. HOLOFOTE (SPOTLIGHT) EM CAMADA DEDICADA 60FPS (ZERO ATRASO)
       const spotlightState = {
         active: false,
-        shape: 'circle', // 'circle' | 'rect'
-        size: 'md',      // 'sm' | 'md' | 'lg'
+        shape: 'circle',
+        size: 'md',
         locked: false,
         x: 640,
         y: 360
       };
+      const spotlightCanvas = document.getElementById('spotlight-canvas');
+      const spotlightCtx = spotlightCanvas ? spotlightCanvas.getContext('2d') : null;
       const spotlightPillEl = document.getElementById('spotlight-controls-pill');
       const btnQdSpotlight = document.getElementById('qd-btn-spotlight');
+      let spotlightRafId = null;
+
+      function sincronizarCanvasHolofote(dpr = (window.devicePixelRatio || 1), physW = canvas.width, physH = canvas.height) {
+        if (!spotlightCanvas || !spotlightCtx) return;
+        spotlightCanvas.style.left = canvas.offsetLeft + 'px';
+        spotlightCanvas.style.top = canvas.offsetTop + 'px';
+        spotlightCanvas.style.width = canvas.style.width;
+        spotlightCanvas.style.height = canvas.style.height;
+        if (spotlightCanvas.width !== physW || spotlightCanvas.height !== physH) {
+          spotlightCanvas.width = physW;
+          spotlightCanvas.height = physH;
+        }
+        spotlightCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (spotlightState.active) renderizarHolofoteOverlay();
+      }
+
+      function renderizarHolofoteOverlay() {
+        spotlightRafId = null;
+        if (!spotlightCanvas || !spotlightCtx) return;
+        spotlightCtx.clearRect(0, 0, viewW, viewH);
+        if (!spotlightState.active) return;
+
+        const cx = Math.max(0, Math.min(viewW, spotlightState.x));
+        const cy = Math.max(0, Math.min(viewH, spotlightState.y));
+        const dimRef = Math.min(viewW, viewH);
+
+        spotlightCtx.save();
+        spotlightCtx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        spotlightCtx.beginPath();
+        spotlightCtx.rect(0, 0, viewW, viewH);
+
+        if (spotlightState.shape === 'rect') {
+          const rw = spotlightState.size === 'sm' ? Math.round(viewW * 0.42) : (spotlightState.size === 'lg' ? Math.round(viewW * 0.84) : Math.round(viewW * 0.64));
+          const rh = spotlightState.size === 'sm' ? 76 : (spotlightState.size === 'lg' ? 190 : 122);
+          const rx = cx - rw / 2, ry = cy - rh / 2;
+          adicionarSubcaminhoArredondado(spotlightCtx, rx, ry, rw, rh, 14);
+          spotlightCtx.fill('evenodd');
+
+          spotlightCtx.strokeStyle = spotlightState.locked ? 'rgba(96, 165, 250, 0.90)' : 'rgba(255, 255, 255, 0.50)';
+          spotlightCtx.lineWidth = 2.2;
+          roundRect(spotlightCtx, rx, ry, rw, rh, 14);
+          spotlightCtx.stroke();
+        } else {
+          const r = spotlightState.size === 'sm' ? Math.round(dimRef * 0.14) : (spotlightState.size === 'lg' ? Math.round(dimRef * 0.30) : Math.round(dimRef * 0.21));
+          spotlightCtx.moveTo(cx + r, cy);
+          spotlightCtx.arc(cx, cy, r, 0, Math.PI * 2, true);
+          spotlightCtx.fill('evenodd');
+
+          spotlightCtx.strokeStyle = spotlightState.locked ? 'rgba(96, 165, 250, 0.90)' : 'rgba(255, 255, 255, 0.50)';
+          spotlightCtx.lineWidth = 2.2;
+          spotlightCtx.beginPath();
+          spotlightCtx.arc(cx, cy, r, 0, Math.PI * 2);
+          spotlightCtx.stroke();
+        }
+        spotlightCtx.restore();
+      }
+
+      function agendarRenderHolofote() {
+        if (spotlightRafId) return;
+        spotlightRafId = requestAnimationFrame(renderizarHolofoteOverlay);
+      }
 
       function atualizarUIBarraHolofote() {
         btnQdSpotlight?.classList.toggle('active', spotlightState.active);
@@ -16957,72 +17089,41 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
           spotlightState.x = viewW / 2;
           spotlightState.y = viewH / 2;
           fecharPopoversFlutuantes();
+          if (spotlightCanvas) spotlightCanvas.style.display = 'block';
+          sincronizarCanvasHolofote();
           mostrarToastLousa('Holofote ativo — mova o mouse para destacar (S ou Esc sai)', 'info', 2600);
+        } else {
+          if (spotlightRafId) { cancelAnimationFrame(spotlightRafId); spotlightRafId = null; }
+          if (spotlightCtx) spotlightCtx.clearRect(0, 0, viewW, viewH);
+          if (spotlightCanvas) spotlightCanvas.style.display = 'none';
         }
         atualizarUIBarraHolofote();
-        desenharQuadro();
-      }
-
-      function desenharHolofoteCanvas(c) {
-        if (!spotlightState.active) return;
-        const cx = Math.max(0, Math.min(viewW, spotlightState.x));
-        const cy = Math.max(0, Math.min(viewH, spotlightState.y));
-        const dimRef = Math.min(viewW, viewH);
-
-        c.save();
-        c.fillStyle = 'rgba(2, 6, 23, 0.72)';
-        c.beginPath();
-        c.rect(0, 0, viewW, viewH);
-
-        if (spotlightState.shape === 'rect') {
-          const rw = spotlightState.size === 'sm' ? Math.round(viewW * 0.42) : (spotlightState.size === 'lg' ? Math.round(viewW * 0.84) : Math.round(viewW * 0.64));
-          const rh = spotlightState.size === 'sm' ? 76 : (spotlightState.size === 'lg' ? 190 : 122);
-          const rx = cx - rw / 2, ry = cy - rh / 2;
-          adicionarSubcaminhoArredondado(c, rx, ry, rw, rh, 14);
-          c.fill('evenodd');
-
-          c.strokeStyle = spotlightState.locked ? 'rgba(96, 165, 250, 0.90)' : 'rgba(255, 255, 255, 0.50)';
-          c.lineWidth = 2.2;
-          roundRect(c, rx, ry, rw, rh, 14);
-          c.stroke();
-        } else {
-          const r = spotlightState.size === 'sm' ? Math.round(dimRef * 0.14) : (spotlightState.size === 'lg' ? Math.round(dimRef * 0.30) : Math.round(dimRef * 0.21));
-          c.moveTo(cx + r, cy);
-          c.arc(cx, cy, r, 0, Math.PI * 2, true);
-          c.fill('evenodd');
-
-          c.strokeStyle = spotlightState.locked ? 'rgba(96, 165, 250, 0.90)' : 'rgba(255, 255, 255, 0.50)';
-          c.lineWidth = 2.2;
-          c.beginPath();
-          c.arc(cx, cy, r, 0, Math.PI * 2);
-          c.stroke();
-        }
-        c.restore();
       }
 
       btnQdSpotlight?.addEventListener('click', () => alternarHolofoteLousa());
       spotlightPillEl?.addEventListener('pointerdown', (e) => e.stopPropagation());
       spotlightPillEl?.addEventListener('click', (e) => e.stopPropagation());
       spotlightPillEl?.querySelectorAll('[data-sp-shape]').forEach(btn => {
-        btn.onclick = () => { spotlightState.shape = btn.dataset.spShape; atualizarUIBarraHolofote(); desenharQuadro(); };
+        btn.onclick = () => { spotlightState.shape = btn.dataset.spShape; atualizarUIBarraHolofote(); agendarRenderHolofote(); };
       });
       spotlightPillEl?.querySelectorAll('[data-sp-size]').forEach(btn => {
-        btn.onclick = () => { spotlightState.size = btn.dataset.spSize; atualizarUIBarraHolofote(); desenharQuadro(); };
+        btn.onclick = () => { spotlightState.size = btn.dataset.spSize; atualizarUIBarraHolofote(); agendarRenderHolofote(); };
       });
       document.getElementById('sp-toggle-lock')?.addEventListener('click', () => {
         spotlightState.locked = !spotlightState.locked;
         atualizarUIBarraHolofote();
-        desenharQuadro();
+        agendarRenderHolofote();
       });
       document.getElementById('sp-exit-btn')?.addEventListener('click', () => alternarHolofoteLousa(false));
 
-      canvas.addEventListener('pointermove', (e) => {
+      window.addEventListener('pointermove', (e) => {
         if (!spotlightState.active || spotlightState.locked) return;
         const rect = canvas.getBoundingClientRect();
+        if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
         spotlightState.x = (e.clientX - rect.left) * (viewW / Math.max(1, rect.width));
         spotlightState.y = (e.clientY - rect.top) * (viewH / Math.max(1, rect.height));
-        desenharQuadro();
-      });
+        agendarRenderHolofote();
+      }, { passive: true });
 
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && spotlightState.active) {
@@ -17283,159 +17384,6 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         link.click();
         mostrarToastLousa('PNG transparente baixado em alta definição', 'success');
       }
-
-      // 4. MINIMAPA AUTOMÁTICO DE NAVEGAÇÃO (APARECE QUANDO ZOOM > 120%)
-      const minimapBoxEl = document.getElementById('lousa-minimap');
-      const minimapCanvas = document.getElementById('lousa-minimap-canvas');
-      const minimapCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
-      const minimapZoomLbl = document.getElementById('minimap-zoom-lbl');
-      let minimapRafId = null;
-      let minimapWorldTransform = null; // { minX, minY, scale, offX, offY }
-      let minimapDragging = false;
-
-      function renderizarMinimapaAgora() {
-        minimapRafId = null;
-        if (!minimapBoxEl || !minimapCtx) return;
-
-        const bloqueado = (role === 'aluno' && isReadonly) || !isAllowed || Boolean(mmPresentState) || document.body.classList.contains('lousa-modo-foco');
-        const deveMostrar = !bloqueado && (camera.zoom || 1) > 1.201;
-        minimapBoxEl.classList.toggle('ativo', deveMostrar);
-        if (!deveMostrar) return;
-
-        if (minimapZoomLbl) minimapZoomLbl.textContent = `Mapa • ${Math.round(camera.zoom * 100)}%`;
-
-        const mw = minimapCanvas.width, mh = minimapCanvas.height;
-        const vpX = -camera.x / camera.zoom;
-        const vpY = -camera.y / camera.zoom;
-        const vpW = viewW / camera.zoom;
-        const vpH = viewH / camera.zoom;
-
-        let minX = Math.min(0, vpX), minY = Math.min(0, vpY);
-        let maxX = Math.max(viewW, vpX + vpW), maxY = Math.max(viewH, vpY + vpH);
-
-        shapes.forEach(s => {
-          const b = obterCaixaQualquerObjeto(s);
-          if (!b) return;
-          if (b.x < minX) minX = b.x;
-          if (b.y < minY) minY = b.y;
-          if (b.x + b.w > maxX) maxX = b.x + b.w;
-          if (b.y + b.h > maxY) maxY = b.y + b.h;
-        });
-
-        const padW = 48;
-        minX -= padW; minY -= padW; maxX += padW; maxY += padW;
-        const spanW = Math.max(200, maxX - minX);
-        const spanH = Math.max(120, maxY - minY);
-        const sc = Math.min((mw - 8) / spanW, (mh - 8) / spanH);
-        const offX = (mw - spanW * sc) / 2;
-        const offY = (mh - spanH * sc) / 2;
-        minimapWorldTransform = { minX, minY, scale: sc, offX, offY };
-
-        const toMx = (wx) => offX + (wx - minX) * sc;
-        const toMy = (wy) => offY + (wy - minY) * sc;
-
-        // Fundo do minimapa coerente com o quadro ativo
-        minimapCtx.clearRect(0, 0, mw, mh);
-        minimapCtx.fillStyle = currentBg === 'bg-escuro' ? '#0f172a' : (currentBg === 'bg-verde' ? '#14532d' : '#f8fafc');
-        minimapCtx.fillRect(0, 0, mw, mh);
-
-        // Moldura da área base (1280x720)
-        minimapCtx.strokeStyle = (currentBg === 'bg-escuro' || currentBg === 'bg-verde') ? 'rgba(255,255,255,0.16)' : '#e2e8f0';
-        minimapCtx.lineWidth = 1;
-        minimapCtx.strokeRect(toMx(0), toMy(0), viewW * sc, viewH * sc);
-
-        // Representação esquemática leve de todos os elementos
-        shapes.forEach(s => {
-          if (!s || s.tool === 'meta_bg' || s.tool === 'eraser') return;
-          if ((s.tool === 'pen' || (s.tool === 'highlighter' && !s.rectMode)) && Array.isArray(s.points) && s.points.length > 1) {
-            minimapCtx.save();
-            minimapCtx.strokeStyle = s.color || '#2563eb';
-            minimapCtx.globalAlpha = s.tool === 'highlighter' ? 0.45 : 0.85;
-            minimapCtx.lineWidth = s.tool === 'highlighter' ? 2.5 : 1.2;
-            minimapCtx.beginPath();
-            const passo = Math.max(1, Math.floor(s.points.length / 24));
-            s.points.forEach((p, idx) => {
-              if (idx % passo !== 0 && idx !== s.points.length - 1) return;
-              if (idx === 0) minimapCtx.moveTo(toMx(p.x), toMy(p.y));
-              else minimapCtx.lineTo(toMx(p.x), toMy(p.y));
-            });
-            minimapCtx.stroke();
-            minimapCtx.restore();
-            return;
-          }
-          const b = obterCaixaQualquerObjeto(s);
-          if (!b) return;
-          const rx = toMx(b.x), ry = toMy(b.y), rw = Math.max(3, b.w * sc), rh = Math.max(2.5, b.h * sc);
-          minimapCtx.save();
-          if (s.tool === 'infographic') {
-            minimapCtx.fillStyle = hexParaRgba(s.color || '#2563eb', 0.25);
-            minimapCtx.strokeStyle = s.color || '#2563eb';
-            minimapCtx.lineWidth = 1.2;
-            minimapCtx.fillRect(rx, ry, rw, rh);
-            minimapCtx.strokeRect(rx, ry, rw, rh);
-          } else if (s.tool === 'image') {
-            minimapCtx.fillStyle = 'rgba(99, 102, 241, 0.32)';
-            minimapCtx.fillRect(rx, ry, rw, rh);
-          } else if (s.tool === 'text') {
-            minimapCtx.fillStyle = (currentBg === 'bg-escuro' || currentBg === 'bg-verde') ? 'rgba(248, 250, 252, 0.65)' : 'rgba(15, 23, 42, 0.55)';
-            minimapCtx.fillRect(rx, ry, rw, Math.max(2, rh * 0.7));
-          } else {
-            minimapCtx.fillStyle = hexParaRgba(s.fillColor && s.fillColor !== 'transparent' ? s.fillColor : (s.color || '#64748b'), 0.45);
-            minimapCtx.fillRect(rx, ry, rw, rh);
-          }
-          minimapCtx.restore();
-        });
-
-        // Retângulo azul da área atualmente visível (viewport)
-        const vx = toMx(vpX), vy = toMy(vpY), vwRect = vpW * sc, vhRect = vpH * sc;
-        minimapCtx.save();
-        minimapCtx.fillStyle = 'rgba(37, 99, 235, 0.14)';
-        minimapCtx.strokeStyle = '#2563eb';
-        minimapCtx.lineWidth = 1.8;
-        minimapCtx.fillRect(vx, vy, vwRect, vhRect);
-        minimapCtx.strokeRect(vx, vy, vwRect, vhRect);
-        minimapCtx.restore();
-      }
-
-      function agendarAtualizacaoMinimapa() {
-        if (minimapRafId) return;
-        minimapRafId = requestAnimationFrame(renderizarMinimapaAgora);
-      }
-
-      function navegarMinimapaParaCliente(clientX, clientY) {
-        if (!minimapWorldTransform || !minimapCanvas) return;
-        const r = minimapCanvas.getBoundingClientRect();
-        const mx = (clientX - r.left) * (minimapCanvas.width / Math.max(1, r.width));
-        const my = (clientY - r.top) * (minimapCanvas.height / Math.max(1, r.height));
-        const wx = minimapWorldTransform.minX + (mx - minimapWorldTransform.offX) / minimapWorldTransform.scale;
-        const wy = minimapWorldTransform.minY + (my - minimapWorldTransform.offY) / minimapWorldTransform.scale;
-        camera.x = Math.round((viewW / 2 - wx * camera.zoom) * 10) / 10;
-        camera.y = Math.round((viewH / 2 - wy * camera.zoom) * 10) / 10;
-        desenharQuadro();
-        if (shapeFloatingBar && shapeFloatingBar.style.display === 'flex') posicionarBarraFlutuanteForma();
-        if (typeof posicionarBarraFlutuanteObjeto === 'function') posicionarBarraFlutuanteObjeto();
-      }
-
-      minimapBoxEl?.addEventListener('pointerdown', (e) => e.stopPropagation());
-      minimapBoxEl?.addEventListener('click', (e) => e.stopPropagation());
-      minimapCanvas?.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        minimapDragging = true;
-        navegarMinimapaParaCliente(e.clientX, e.clientY);
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!minimapDragging) return;
-        navegarMinimapaParaCliente(e.clientX, e.clientY);
-      });
-      window.addEventListener('pointerup', () => {
-        if (!minimapDragging) return;
-        minimapDragging = false;
-        agendarSalvamentoNuvem(100);
-      });
-      document.getElementById('minimap-fit-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        enquadrarConteudoTela();
-      });
 
       ajustarTamanhoCanvas();
       if (document.fonts && document.fonts.ready) {
