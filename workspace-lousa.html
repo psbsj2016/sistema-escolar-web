@@ -3119,6 +3119,7 @@
             <div class="shortcuts-col-title">Navegação &amp; Tela</div>
             <div class="shortcut-row"><span>Mover quadro (Pan)</span><span class="shortcut-keys"><kbd>Espaço</kbd></span></div>
             <div class="shortcut-row"><span>Abrir / Ocultar Menu</span><span class="shortcut-keys"><kbd>Tab</kbd></span></div>
+            <div class="shortcut-row"><span>Holofote (Spotlight)</span><span class="shortcut-keys"><kbd>S</kbd></span></div>
             <div class="shortcut-row"><span>Modo Foco / Apresentação</span><span class="shortcut-keys"><kbd>F</kbd></span></div>
             <div class="shortcut-row"><span>Zoom + / - / 100%</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>+</kbd><kbd>-</kbd><kbd>0</kbd></span></div>
             <div class="shortcut-row"><span>Tela anterior / próxima</span><span class="shortcut-keys"><kbd>PgUp</kbd><kbd>PgDn</kbd></span></div>
@@ -5626,7 +5627,8 @@
                   });
                 }
 
-               if (nivel === 1) {
+               c.save();
+                if (nivel === 1) {
                   c.shadowColor = 'rgba(15, 23, 42, 0.12)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
                   c.fillStyle = corNo; tracarFormaNoMapa(c, item, key, noX, noY, colW, noH, 10); c.fill();
                 } else {
@@ -6929,7 +6931,8 @@
             const fTop = obterFormaCustomNo(item, `topic_${idx}`);
             c.fillStyle = '#ffffff'; tracarFormaNoMapa(c, item, `topic_${idx}`, 8, ry, w - 16, boxH, 11); c.fill();
             c.shadowBlur = 0; c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.4; c.stroke();
-            if (!fTop) { c.fillStyle = cItem; roundRect(c, 8, ry, 6, boxH, 4); c.fill(); }
+            c.fillStyle = cItem;
+            if (!fTop) { roundRect(c, 8, ry, 6, boxH, 4); c.fill(); }
             c.beginPath(); c.arc(31, ry + boxH / 2, 12, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#ffffff'; c.font = '800 11.5px "Inter", sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -9443,11 +9446,12 @@
 
           const mudouSlot = (novoSlotHover?.shape !== hoveredMapSlot?.shape) || (novoSlotHover?.slotKey !== hoveredMapSlot?.slotKey);
           if (novoHover !== hoveredShape || novoHandle !== hoveredHandle || mudouSlot) {
+            const prevHover = hoveredShape;
             hoveredShape = novoHover;
             hoveredHandle = novoHandle;
             hoveredMapSlot = novoSlotHover;
             atualizarCursorPro();
-            if (mudouSlot || novoHover?.tool === 'infographic') desenharQuadro();
+            if (mudouSlot || novoHover?.tool === 'infographic' || prevHover?.tool === 'infographic') desenharQuadro();
           }
         }
       });
