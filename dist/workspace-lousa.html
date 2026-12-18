@@ -1771,27 +1771,38 @@
         c.restore();
       }
 
-      // 🧠 Mede o espaço real necessário para um nó/célula do mapa sem cortar palavras nem abrir rolagem
-      function medirExpansaoSlotMapa(c, texto, baseW, baseH, opts = {}) {
-        const weight = opts.weight || '700';
-        const italic = opts.italic ? 'italic ' : '';
-        const fontFamily = opts.fontFamily || "'Inter', 'Segoe UI', sans-serif";
-        const fontSize = Number(opts.maxFont) || 14;
-        const textoStr = String(texto || '');
-        const temTexto = textoStr.trim().length > 0;
-        const ehExata = Boolean(opts.exactFont);
+      // 🧠 Lê o texto ao vivo do nó/célula (mesmo enquanto está sendo digitado no editor inline)
+      function obterTextoVivoParaMedicao(item, key, textoExibir, noAutoIcon = false) {
+        const estaEdit = activeInlineMapEdit && activeInlineMapEdit.shape === item && activeInlineMapEdit.slotKey === key;
+        const inp = estaEdit ? document.getElementById('inline-map-input') : null;
+        const baseTxt = (estaEdit && inp) ? String(inp.value || '') : String(textoExibir || '');
+        return noAutoIcon ? baseTxt : textoComIconeNo(item, key, baseTxt);
+      }
 
-        if (!temTexto && !ehExata) {
-          return { w: baseW, h: baseH, expanded: false, lineHeight: fontSize * 1.24 };
+      // 📐 Mede largura e altura reais de um nó/célula ANTES de posicionar os vizinhos
+      function medirCaixaNoMapa(c, item, key, textoExibir, minW, minH, optsBase = {}, cfg = {}) {
+        const padX = cfg.padX ?? 18;
+        const padY = cfg.padY ?? 10;
+        const maxAutoW = cfg.maxAutoW ?? 260;
+        const custom = item.slotStyles?.[key] || {};
+        const temFonteCustom = Number.isFinite(Number(custom.fontSize)) && Number(custom.fontSize) > 0;
+        const weight = custom.bold !== undefined ? (custom.bold ? '800' : '400') : (optsBase.weight || '700');
+        const italic = custom.italic !== undefined ? (custom.italic ? 'italic ' : '') : (optsBase.italic ? 'italic ' : '');
+        const fontFamily = custom.fontFamily || optsBase.fontFamily || "'Inter', 'Segoe UI', sans-serif";
+        const baseMaxFont = Number(optsBase.maxFont) || 13.5;
+        const fontSize = temFonteCustom ? Number(custom.fontSize) : baseMaxFont;
+        const texto = obterTextoVivoParaMedicao(item, key, textoExibir, !!cfg.noAutoIcon);
+
+        if (!texto.trim() && !temFonteCustom) {
+          return { w: minW, h: minH, fontSize };
         }
 
-        // Quando está em tamanho Auto, só expande se o texto não couber nem numa fonte confortável (11.5px)
-        const fonteMedida = ehExata ? fontSize : Math.min(fontSize, Math.max(11.5, opts.minFont || 10));
+        const fonteMedida = temFonteCustom ? fontSize : Math.min(fontSize, Math.max(11.5, Number(optsBase.minFont) || 10));
         c.save();
         c.font = `${italic}${weight} ${fonteMedida}px ${fontFamily}`;
         const lineHeight = fonteMedida * 1.24;
 
-        const paragrafos = textoStr.replace(/\r/g, '').split('\n');
+        const paragrafos = texto.replace(/\r/g, '').split('\n');
         let maiorPalavraW = 0;
         let maiorLinhaW = 0;
         paragrafos.forEach(par => {
@@ -1803,22 +1814,93 @@
           });
         });
 
-        const tetoAutoW = Math.min(540, Math.max(baseW, Math.round(fonteMedida * 15), Math.ceil(maiorPalavraW + 20)));
-        let targetW = baseW;
-        if (maiorPalavraW + 14 > targetW) {
-          targetW = Math.min(620, Math.ceil(maiorPalavraW + 20));
+        const baseInnerW = Math.max(28, minW - padX);
+        const tetoW = Math.min(460, Math.max(baseInnerW, maxAutoW, Math.round(fonteMedida * 13), Math.ceil(maiorPalavraW + 10)));
+        let innerW = baseInnerW;
+
+        if (maiorPalavraW + 8 > innerW) {
+          innerW = Math.min(480, Math.ceil(maiorPalavraW + 12));
         }
-        if (ehExata && maiorLinhaW + 14 > targetW) {
-          targetW = Math.min(tetoAutoW, Math.ceil(maiorLinhaW + 20));
+        const linhasNaBase = quebrarLinhas(c, texto, Math.max(24, innerW));
+        if ((temFonteCustom && maiorLinhaW + 8 > innerW) || (linhasNaBase.length > 2 && maiorLinhaW + 8 > innerW)) {
+          innerW = Math.min(tetoW, Math.max(innerW, Math.ceil(maiorLinhaW + 12)));
         }
 
-        const linhas = quebrarLinhas(c, textoStr || ' ', Math.max(24, targetW));
+        const linhasFinais = quebrarLinhas(c, texto, Math.max(24, innerW));
         c.restore();
 
-        const alturaTexto = Math.ceil(linhas.length * lineHeight + 6);
-        const targetH = Math.max(baseH, alturaTexto);
-        const expanded = (targetW > baseW + 2) || (targetH > baseH + 2);
-        return { w: targetW, h: targetH, expanded, lineHeight };
+        const reqInnerH = Math.ceil(linhasFinais.length * lineHeight + 6);
+        return {
+          w: Math.max(minW, Math.ceil(innerW + padX)),
+          h: Math.max(minH, Math.ceil(reqInnerH + padY)),
+          fontSize: fonteMedida
+        };
+      }
+
+      // 🧲 Resolvedor 2D anti-sobreposição: empurra nós vizinhos suavemente quando qualquer célula cresce
+      function resolverColisoesNos(listaNos, gap = 16, iteracoes = 22) {
+        if (!Array.isArray(listaNos) || listaNos.length < 2) return;
+        for (let iter = 0; iter < iteracoes; iter++) {
+          let moveu = false;
+          for (let i = 0; i < listaNos.length; i++) {
+            for (let j = i + 1; j < listaNos.length; j++) {
+              const a = listaNos[i], b = listaNos[j];
+              if (a.fixed && b.fixed) continue;
+              const dx = b.cx - a.cx;
+              const dy = b.cy - a.cy;
+              const minDx = (a.w + b.w) / 2 + gap;
+              const minDy = (a.h + b.h) / 2 + gap;
+              const ovX = minDx - Math.abs(dx);
+              const ovY = minDy - Math.abs(dy);
+              if (ovX > 0.5 && ovY > 0.5) {
+                moveu = true;
+                let pushX = 0, pushY = 0;
+                if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+                  const ang = ((i + j) * 1.7) % (Math.PI * 2);
+                  pushX = Math.cos(ang) * ovX;
+                  pushY = Math.sin(ang) * ovY;
+                } else if (ovX < ovY) {
+                  pushX = (dx >= 0 ? 1 : -1) * ovX;
+                } else {
+                  pushY = (dy >= 0 ? 1 : -1) * ovY;
+                }
+                if (a.fixed) {
+                  b.cx += pushX; b.cy += pushY;
+                } else if (b.fixed) {
+                  a.cx -= pushX; a.cy -= pushY;
+                } else {
+                  a.cx -= pushX * 0.5; a.cy -= pushY * 0.5;
+                  b.cx += pushX * 0.5; b.cy += pushY * 0.5;
+                }
+              }
+            }
+          }
+          if (!moveu) break;
+        }
+      }
+
+      // 📦 Garante que nenhum nó empurrado escape das margens do mapa e devolve a dimensão expandida
+      function enquadrarNosNoEspacoMapa(listaNos, baseW, baseH, margem = 26) {
+        if (!Array.isArray(listaNos) || listaNos.length === 0) return { w: baseW, h: baseH, shiftX: 0, shiftY: 0 };
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        listaNos.forEach(n => {
+          const padL = n.extraL || 0, padR = n.extraR || 0, padB = n.extraB || 0;
+          if (n.cx - n.w / 2 - padL < minX) minX = n.cx - n.w / 2 - padL;
+          if (n.cx + n.w / 2 + padR > maxX) maxX = n.cx + n.w / 2 + padR;
+          if (n.cy - n.h / 2 < minY) minY = n.cy - n.h / 2;
+          if (n.cy + n.h / 2 + padB > maxY) maxY = n.cy + n.h / 2 + padB;
+        });
+        const shiftX = minX < margem ? (margem - minX) : 0;
+        const shiftY = minY < margem ? (margem - minY) : 0;
+        if (shiftX || shiftY) {
+          listaNos.forEach(n => { n.cx += shiftX; n.cy += shiftY; });
+        }
+        return {
+          w: Math.max(baseW, Math.ceil(maxX + shiftX + margem)),
+          h: Math.max(baseH, Math.ceil(maxY + shiftY + margem)),
+          shiftX,
+          shiftY
+        };
       }
 
       // 🎯 Calcula o tamanho exato de fonte usado no canvas para evitar "pulo" ao digitar dentro da figura
@@ -2515,10 +2597,13 @@
 
         if (Number.isFinite(item.customW) && item.customW >= 240) baseW = item.customW;
         if (Number.isFinite(item.customH) && item.customH >= 150) baseH = item.customH;
+        const origW = baseW, origH = baseH;
+        if (Number.isFinite(item._contentW) && item._contentW > baseW) baseW = item._contentW;
+        if (Number.isFinite(item._contentH) && item._contentH > baseH) baseH = item._contentH;
 
         item.w = baseW;
         item.h = baseH;
-        return { w: baseW, h: baseH, scale: item.scale || 1 };
+        return { w: baseW, h: baseH, baseW: origW, baseH: origH, scale: item.scale || 1 };
       }
 
       function obterCorTextoAutoFundo() {
@@ -2593,7 +2678,10 @@
       function desenharInfografico(c, item) {
         const x = item.x || 80;
         const y = item.y || 80;
-        const { w, h, scale } = calcularDimensoesInfografico(item);
+        const dim = calcularDimensoesInfografico(item);
+        const scale = dim.scale;
+        let w = dim.baseW;
+        let h = dim.baseH;
         const cor = item.color || '#2563eb';
         const ehMulti = item.multicolor !== false;
         const corRamo = (idx) => ehMulti ? PALETA_MULTICOLOR_MAPA[idx % PALETA_MULTICOLOR_MAPA.length] : cor;
@@ -2606,8 +2694,7 @@
         const t = normalizarTipoMapa(item.infoType);
         const somenteLeitura = (role === 'aluno' && isReadonly);
         const ehFundoEscuro = (currentBg === 'bg-escuro' || currentBg === 'bg-verde');
-        const corTextoCanvas = obterCorTextoAutoFundo();
-        const fatorFonte = Math.max(0.84, Math.min(1.85, Math.min(w, h) / 360));
+        const fatorFonte = Math.max(0.88, Math.min(1.55, Math.min(dim.baseW, dim.baseH) / 360));
 
         const slots = [];
         const hitZones = [];
@@ -2628,10 +2715,7 @@
           const temFonteCustom = Number.isFinite(Number(custom.fontSize)) && Number(custom.fontSize) > 0;
           const estaEditando = activeInlineMapEdit && activeInlineMapEdit.shape === item && activeInlineMapEdit.slotKey === key;
 
-          const inputLiveEl = estaEditando ? document.getElementById('inline-map-input') : null;
-          const textoBaseAtual = (estaEditando && inputLiveEl) ? String(inputLiveEl.value || '') : String(textoExibir || '');
-          const textoFinal = handlers?.noAutoIcon ? textoBaseAtual : textoComIconeNo(item, key, textoBaseAtual);
-
+          const textoFinal = obterTextoVivoParaMedicao(item, key, textoExibir, !!handlers?.noAutoIcon);
           const corTextoAutoBg = customBg ? (ehCorEscuraHex(customBg) ? '#ffffff' : '#0f172a') : null;
           const opts = {
             ...optsBase,
@@ -2646,81 +2730,16 @@
             bgColor: customBg || ''
           };
 
-          // 🧠 Expansão inteligente do espaço do nó conforme o tamanho da fonte e do texto
-          const origSx = sx, origSy = sy, origSw = sw, origSh = sh;
-          const med = (t !== 'mm_tabela')
-            ? medirExpansaoSlotMapa(c, textoFinal, sw, sh, opts)
-            : { w: sw, h: sh, expanded: false };
           const nd = nodeAnchors[key];
 
-          if (med.expanded) {
-            const dxW = med.w - origSw;
-            const dyH = med.h - origSh;
-            if (t === 'mm_organico' && key !== 'center') {
-              sx = opts.align === 'right' ? (origSx - dxW) : origSx;
-              sy = origSy - dyH;
-            } else if (t === 'informativo' && key !== 'center') {
-              sx = origSx;
-              sy = origSy - dyH / 2;
-            } else {
-              sx = origSx - dxW / 2;
-              sy = origSy - dyH / 2;
-            }
-            sw = med.w;
-            sh = med.h;
-
-            if (nd) {
-              const padX = Math.max(16, nd.w - origSw);
-              const padY = Math.max(10, nd.h - origSh);
-              const novoW = Math.max(nd.w, sw + padX);
-              const novoH = Math.max(nd.h, sh + padY);
-              if (t === 'mm_organico' && key !== 'center') {
-                nd.x = sx;
-                nd.y = sy;
-              } else if (t === 'informativo' && key !== 'center') {
-                nd.y = nd.cy - novoH / 2;
-              } else {
-                nd.x = nd.cx - novoW / 2;
-                nd.y = nd.cy - novoH / 2;
-              }
-              nd.w = novoW;
-              nd.h = novoH;
-              nd.cx = nd.x + nd.w / 2;
-              nd.cy = nd.y + nd.h / 2;
-            }
-          }
-
-          // 🎨 Fundo personalizado OU redesenho limpo do cartão expandido quando a fonte/texto cresce
-          const precisaDesenharCaixa = Boolean(customBg || (med.expanded && t !== 'mm_organico' && t !== 'mm_tabela'));
-          if (precisaDesenharCaixa) {
-            const ehCentroEscuro = (key === 'center' && ehMulti && ['mm_aranha', 'mm_arvore', 'mm_horizontal', 'mm_orbital', 'mm_cards', 'informativo'].includes(t))
-              || (t === 'mm_rede' && key === 'net_n0');
-            const fillPadrao = optsBase.darkBg
-              ? (ehCentroEscuro ? '#0f172a' : (nd?.color || cor))
-              : ((t === 'mm_fluxo' && handlers?.flowNode?.kind === 'decision') ? '#fffbeb' : '#ffffff');
-            const corFillFinal = customBg || fillPadrao;
-            const corBordaAuto = ehCorEscuraHex(corFillFinal) ? 'rgba(255,255,255,0.32)' : (nd?.color || 'rgba(15,23,42,0.18)');
-
+          // 🎨 Fundo personalizado pintado exatamente dentro da geometria já espaçada do nó/célula
+          if (customBg) {
+            const corBordaAuto = ehCorEscuraHex(customBg) ? 'rgba(255,255,255,0.32)' : (nd?.color || 'rgba(15,23,42,0.18)');
             c.save();
-            c.fillStyle = corFillFinal;
-            if (med.expanded) {
-              c.shadowColor = 'rgba(15, 23, 42, 0.14)';
-              c.shadowBlur = 12;
-              c.shadowOffsetY = 3;
-            }
-
-            if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')))) {
-              const rxC = Math.max(nd.w / 2, sw / 2 + 16);
-              const ryC = Math.max(nd.h / 2, sh / 2 + 14);
-              c.beginPath(); c.ellipse(nd.cx, nd.cy, rxC, ryC, 0, 0, Math.PI * 2); c.fill();
-              c.shadowBlur = 0;
-              c.strokeStyle = corBordaAuto; c.lineWidth = 2; c.stroke();
-            } else if (nd && t === 'mm_organico' && key === 'center') {
-              const rxO = Math.max(nd.w / 2, sw / 2 + 16);
-              const ryO = Math.max(nd.h / 2, sh / 2 + 12);
-              c.beginPath(); c.ellipse(nd.cx, nd.cy, rxO, ryO, 0, 0, Math.PI * 2); c.fill();
-              c.shadowBlur = 0;
-              c.strokeStyle = '#0f172a'; c.lineWidth = 2.4; c.stroke();
+            c.fillStyle = customBg;
+            if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center'))) {
+              c.beginPath(); c.ellipse(nd.cx, nd.cy, nd.w / 2, nd.h / 2, 0, 0, Math.PI * 2); c.fill();
+              c.strokeStyle = t === 'mm_organico' ? '#0f172a' : corBordaAuto; c.lineWidth = 2; c.stroke();
             } else if (nd && t === 'mm_fluxo' && handlers?.flowNode) {
               const kindF = handlers.flowNode.kind;
               if (kindF === 'decision') {
@@ -2728,18 +2747,18 @@
                 c.moveTo(nd.cx, nd.y - 8); c.lineTo(nd.x + nd.w + 4, nd.cy);
                 c.lineTo(nd.cx, nd.y + nd.h + 8); c.lineTo(nd.x - 4, nd.cy);
                 c.closePath(); c.fill();
-                c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
+                c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
               } else {
                 roundRect(c, nd.x, nd.y, nd.w, nd.h, kindF === 'terminal' ? nd.h / 2 : 10); c.fill();
-                c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
+                c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
               }
             } else if (nd && (t === 'mm_rede' || (t === 'mm_orbital' && (key.startsWith('orb_') || key.startsWith('sat_'))))) {
               roundRect(c, nd.x, nd.y, nd.w, nd.h, nd.h / 2); c.fill();
-              c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
+              c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
             } else if (nd && t === 'mm_ciclo' && key.startsWith('node_')) {
               const idxN = parseInt(key.split('_')[1], 10);
               roundRect(c, nd.x, nd.y, nd.w, nd.h, 12); c.fill();
-              c.shadowBlur = 0; c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
+              c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 2; c.stroke();
               if (!isNaN(idxN)) {
                 c.fillStyle = nd.color || cor;
                 c.beginPath(); c.arc(nd.x + 18, nd.cy, 11, 0, Math.PI * 2); c.fill();
@@ -2750,7 +2769,7 @@
             } else if (nd && t === 'informativo' && key.startsWith('topic_')) {
               const idxT = parseInt(key.split('_')[1], 10);
               roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
-              c.shadowBlur = 0; c.strokeStyle = corBordaAuto; c.lineWidth = 1.4; c.stroke();
+              c.strokeStyle = corBordaAuto; c.lineWidth = 1.4; c.stroke();
               c.fillStyle = nd.color || cor;
               roundRect(c, nd.x, nd.y, 6, nd.h, 4); c.fill();
               if (!isNaN(idxT)) {
@@ -2761,18 +2780,12 @@
               }
             } else if (nd && t !== 'mm_organico') {
               roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
-              c.shadowBlur = 0;
-              if (!customBg && t === 'mm_aranha' && key.split('_').length === 2) {
-                c.fillStyle = hexParaRgba(nd.color || cor, 0.13);
-                roundRect(c, nd.x, nd.y, nd.w, nd.h, 11); c.fill();
-              }
               c.strokeStyle = nd.color || corBordaAuto; c.lineWidth = 1.9; c.stroke();
             } else if (t === 'mm_tabela') {
               roundRect(c, sx - 7, sy - 3, sw + 14, sh + 6, 4); c.fill();
             } else {
-              roundRect(c, sx - 6, sy - 3, sw + 12, sh + 6, 9); c.fill();
-              c.shadowBlur = 0;
-              c.strokeStyle = corBordaAuto; c.lineWidth = 1.4; c.stroke();
+              roundRect(c, sx - 5, sy - 3, sw + 10, sh + 6, 8); c.fill();
+              c.strokeStyle = corBordaAuto; c.lineWidth = 1.3; c.stroke();
             }
             c.restore();
           }
@@ -2801,9 +2814,7 @@
             c.strokeStyle = corFoco;
             c.lineWidth = 2.2;
             if (nd && ((t === 'mm_aranha' && key === 'center') || (t === 'mm_orbital' && key === 'center') || (t === 'comparativo' && (key === 'colA' || key === 'colB')) || (t === 'mm_organico' && key === 'center'))) {
-              const rxF = Math.max(nd.w / 2, sw / 2 + 12) + 2;
-              const ryF = Math.max(nd.h / 2, sh / 2 + 10) + 2;
-              c.beginPath(); c.ellipse(nd.cx, nd.cy, rxF, ryF, 0, 0, Math.PI * 2); c.stroke();
+              c.beginPath(); c.ellipse(nd.cx, nd.cy, nd.w / 2 + 2, nd.h / 2 + 2, 0, 0, Math.PI * 2); c.stroke();
             } else if (nd && t === 'mm_fluxo' && handlers?.flowNode?.kind === 'decision') {
               c.beginPath();
               c.moveTo(nd.cx, nd.y - 10); c.lineTo(nd.x + nd.w + 6, nd.cy);
@@ -2849,7 +2860,6 @@
           c.restore();
         };
 
-        // 📂 Selo clicável "+N" exibido quando os subnós estão recolhidos para revelação progressiva
         const desenharSeloRecolhido = (bx, by, qtd, corBtn, nodeRef) => {
           if (!nodeRef || qtd <= 0) return;
           const txt = `+${qtd}`;
@@ -2880,126 +2890,143 @@
         c.scale(scale, scale);
 
         // =========================================================================
-        // 1. RADIAL CLÁSSICO (Curvas Bézier 360° + Subnós Multinível + Recolher/Expandir)
+        // 1. RADIAL CLÁSSICO (Pré-medição + Anti-colisão 2D automática)
         // =========================================================================
         if (t === 'mm_aranha') {
           garantirEstruturaRadial(item);
           const nodes = d.radialNodes;
           const total = Math.max(1, nodes.length);
-          const offC = obterOffsetNo(item, 'center');
-          const cx = w / 2 + offC.dx;
-          const cy = h / 2 + offC.dy;
           const minDim = Math.min(w, h);
           const temSubs = nodes.some(n => !n.collapsed && Array.isArray(n.children) && n.children.length > 0);
-          const rCentral = Math.max(40, Math.min(minDim * 0.15, 76));
+          const rBaseC = Math.max(42, Math.min(minDim * 0.14, 72));
+          const medC = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Tema Central', rBaseC * 1.4, rBaseC * 1.4, {
+            weight: '800', maxFont: Math.round(16 * fatorFonte), minFont: 10
+          }, { padX: 28, padY: 22, maxAutoW: 240 });
+          const rxC = Math.max(rBaseC, medC.w / 2 + 12);
+          const ryC = Math.max(rBaseC, medC.h / 2 + 10);
 
-          const rx1 = Math.max(rCentral + 72, (w / 2) * (temSubs ? 0.54 : 0.72));
-          const ry1 = Math.max(rCentral + 58, (h / 2) * (temSubs ? 0.54 : 0.72));
-          const n1W = Math.max(92, Math.min(138, w * 0.18));
-          const n1H = Math.max(36, Math.min(50, h * 0.105));
+          const offC = obterOffsetNo(item, 'center');
+          const centerNode = { key: 'center', cx: w / 2 + offC.dx, cy: h / 2 + offC.dy, w: rxC * 2, h: ryC * 2, rx: rxC, ry: ryC, fixed: true, extraB: 16 };
+          const baseN1W = Math.max(96, Math.min(138, w * 0.18));
+          const baseN1H = Math.max(36, Math.min(50, h * 0.105));
 
-          registrarNo('center', cx - rCentral, cy - rCentral, rCentral * 2, rCentral * 2, { color: cor });
+          const todosNos = [centerNode];
+          const l1Entries = [];
+          const subEntries = [];
+          let maxL1W = baseN1W, maxL1H = baseN1H;
 
-          const posL1 = nodes.map((nd, idx) => {
-            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
+          nodes.forEach((nd, idx) => {
             const key = `rn_${idx}`;
-            const off = obterOffsetNo(item, key);
-            const nx = cx + Math.cos(ang) * rx1 + off.dx;
-            const ny = cy + Math.sin(ang) * ry1 + off.dy;
-            const corN = ehMulti ? (nd.color || corRamo(idx)) : cor;
-            return { nd, idx, ang, key, nx, ny, corN };
+            const m = medirCaixaNoMapa(c, item, key, String(nd.text || ''), baseN1W, baseN1H, {
+              weight: '700', maxFont: Math.round(13.5 * fatorFonte), minFont: 9
+            }, { padX: 18, padY: 10, maxAutoW: 250 });
+            if (m.w > maxL1W) maxL1W = m.w;
+            if (m.h > maxL1H) maxL1H = m.h;
+            l1Entries.push({ nd, idx, key, w: m.w, h: m.h, corN: ehMulti ? (nd.color || corRamo(idx)) : cor });
           });
 
-          posL1.forEach(p => {
-            const cpx1 = cx + Math.cos(p.ang) * rx1 * 0.42;
-            const cpy1 = cy + Math.sin(p.ang) * ry1 * 0.18;
-            const cpx2 = p.nx - Math.cos(p.ang) * 34;
-            const cpy2 = p.ny;
+          const rx1 = Math.max(rxC + maxL1W / 2 + 46, (w / 2) * (temSubs ? 0.54 : 0.70));
+          const ry1 = Math.max(ryC + maxL1H / 2 + 42, (h / 2) * (temSubs ? 0.54 : 0.70));
+
+          const coletarSubMed = (filhos, paiObj, baseAng, nivel, pathBase, corPai) => {
+            if (!Array.isArray(filhos) || filhos.length === 0 || nivel > MM_MAX_PROFUNDIDADE) return;
+            const spread = Math.min(Math.PI * 0.58, Math.max(0.46, (filhos.length - 1) * 0.36));
+            filhos.forEach((ch, cIdx) => {
+              const frac = filhos.length === 1 ? 0 : (cIdx / (filhos.length - 1)) - 0.5;
+              const aSub = baseAng + frac * spread;
+              const pathCur = [...pathBase, cIdx];
+              const chKey = `rn_${pathCur.join('_')}`;
+              const offCh = obterOffsetNo(item, chKey);
+              const mCh = medirCaixaNoMapa(c, item, chKey, String(ch.text || 'Subtópico'), Math.max(82, baseN1W * 0.84), Math.max(30, baseN1H * 0.78), {
+                weight: '600', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5
+              }, { padX: 14, padY: 8, maxAutoW: 230 });
+              const dist = Math.max(paiObj.w / 2 + mCh.w / 2 + 34, paiObj.h / 2 + mCh.h / 2 + 30);
+              const dirOut = Math.cos(aSub) >= 0 ? 1 : -1;
+              const subObj = {
+                key: chKey, ch, paiObj, aSub, nivel, pathCur, corPai, dirOut,
+                cx: paiObj.cx + Math.cos(aSub) * dist + offCh.dx,
+                cy: paiObj.cy + Math.sin(aSub) * dist + offCh.dy,
+                w: mCh.w, h: mCh.h,
+                extraR: dirOut > 0 ? 18 : 0, extraL: dirOut < 0 ? 18 : 0
+              };
+              todosNos.push(subObj);
+              subEntries.push(subObj);
+              if (!ch.collapsed) coletarSubMed(ch.children, subObj, aSub, nivel + 1, pathCur, corPai);
+            });
+          };
+
+          l1Entries.forEach(p => {
+            const ang = (p.idx / total) * Math.PI * 2 - Math.PI / 2;
+            const off = obterOffsetNo(item, p.key);
+            const dirL1 = Math.cos(ang) >= 0 ? 1 : -1;
+            p.ang = ang;
+            p.dirL1 = dirL1;
+            p.cx = centerNode.cx + Math.cos(ang) * rx1 + off.dx;
+            p.cy = centerNode.cy + Math.sin(ang) * ry1 + off.dy;
+            p.extraR = dirL1 > 0 ? 20 : 0;
+            p.extraL = dirL1 < 0 ? 20 : 0;
+            todosNos.push(p);
+            if (!p.nd.collapsed) coletarSubMed(p.nd.children, p, ang, 2, [p.idx], p.corN);
+          });
+
+          resolverColisoesNos(todosNos, 18, 24);
+          const fitR = enquadrarNosNoEspacoMapa(todosNos, w, h, 26);
+          w = fitR.w; h = fitR.h;
+
+          // 1) Conectores
+          l1Entries.forEach(p => {
+            const cpx1 = centerNode.cx + (p.cx - centerNode.cx) * 0.42;
+            const cpy1 = centerNode.cy + (p.cy - centerNode.cy) * 0.16;
+            const cpx2 = p.cx - Math.sign(p.cx - centerNode.cx || 1) * 32;
             c.save();
-            c.strokeStyle = p.corN;
-            c.lineWidth = 3;
-            c.lineCap = 'round';
-            c.beginPath();
-            c.moveTo(cx, cy);
-            c.bezierCurveTo(cpx1, cpy1, cpx2, cpy2, p.nx, p.ny);
-            c.stroke();
+            c.strokeStyle = p.corN; c.lineWidth = 3; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(centerNode.cx, centerNode.cy); c.bezierCurveTo(cpx1, cpy1, cpx2, p.cy, p.cx, p.cy); c.stroke();
+            c.restore();
+          });
+          subEntries.forEach(s => {
+            c.save();
+            c.strokeStyle = hexParaRgba(s.corPai, 0.72); c.lineWidth = 1.9;
+            c.beginPath(); c.moveTo(s.paiObj.cx, s.paiObj.cy); c.quadraticCurveTo((s.paiObj.cx + s.cx) / 2, s.paiObj.cy, s.cx, s.cy); c.stroke();
+            c.restore();
+          });
+
+          // 2) Subnós
+          subEntries.forEach(s => {
+            const sx = s.cx - s.w / 2, sy = s.cy - s.h / 2;
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
+            c.fillStyle = '#ffffff';
+            roundRect(c, sx, sy, s.w, s.h, 9); c.fill();
+            c.shadowBlur = 0; c.strokeStyle = hexParaRgba(s.corPai, 0.65); c.lineWidth = 1.5; c.stroke();
             c.restore();
 
-            const desenharSubRadial = (filhos, paiX, paiY, baseAng, nivel, pathBase, corPai) => {
-              if (!Array.isArray(filhos) || filhos.length === 0 || nivel > MM_MAX_PROFUNDIDADE) return;
-              const dist = Math.max(76, Math.min(118, minDim * 0.24 - nivel * 10));
-              const spread = Math.min(Math.PI * 0.52, Math.max(0.42, (filhos.length - 1) * 0.34));
-              filhos.forEach((ch, cIdx) => {
-                const frac = filhos.length === 1 ? 0 : (cIdx / (filhos.length - 1)) - 0.5;
-                const aSub = baseAng + frac * spread;
-                const pathCur = [...pathBase, cIdx];
-                const chKey = `rn_${pathCur.join('_')}`;
-                const offCh = obterOffsetNo(item, chKey);
-                const sx = paiX + Math.cos(aSub) * dist + offCh.dx;
-                const sy = paiY + Math.sin(aSub) * dist + offCh.dy;
-                const cw = Math.max(78, n1W * 0.82);
-                const chH = Math.max(28, n1H * 0.78);
-
-                c.save();
-                c.strokeStyle = hexParaRgba(corPai, 0.72);
-                c.lineWidth = 1.9;
-                c.beginPath();
-                c.moveTo(paiX, paiY);
-                c.quadraticCurveTo((paiX + sx) / 2, paiY, sx, sy);
-                c.stroke();
-                c.restore();
-
-                const qtdOcultosCh = contarSubnosOcultos(ch);
-                if (!ch.collapsed) {
-                  desenharSubRadial(ch.children, sx, sy, aSub, nivel + 1, pathCur, corPai);
-                }
-
-                c.save();
-                c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
-                c.fillStyle = '#ffffff';
-                roundRect(c, sx - cw / 2, sy - chH / 2, cw, chH, 9); c.fill();
-                c.shadowBlur = 0;
-                c.strokeStyle = hexParaRgba(corPai, 0.65); c.lineWidth = 1.5; c.stroke();
-                c.restore();
-
-                registrarNo(chKey, sx - cw / 2, sy - chH / 2, cw, chH, { color: corPai });
-                desenharSlot(chKey, String(ch.text || 'Subtópico'), sx - cw / 2 + 6, sy - chH / 2 + 3, cw - 12, chH - 6, {
-                  weight: '600', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
-                }, {
-                  get: () => String(ch.text || ''),
-                  set: (v) => { ch.text = v.trim() || 'Subtópico'; },
-                  remove: () => { removerNoPorCaminho(d.radialNodes, pathCur); d.nodes = d.radialNodes.map(n => n.text); },
-                  addChildPayload: nivel < MM_MAX_PROFUNDIDADE ? { kind: 'radial_child', path: pathCur } : null,
-                  nodeRef: ch
-                });
-
-                const dirOut = Math.cos(aSub) >= 0 ? 1 : -1;
-                if (ch.collapsed && qtdOcultosCh > 0) {
-                  desenharSeloRecolhido(sx + dirOut * (cw / 2 + 12), sy, qtdOcultosCh, corPai, ch);
-                } else if (nivel < MM_MAX_PROFUNDIDADE) {
-                  desenharBotaoBrotar(sx + dirOut * (cw / 2 + 2), sy, corPai, { kind: 'radial_child', path: pathCur }, 7.8);
-                }
-              });
-            };
-
-            if (!p.nd.collapsed) {
-              desenharSubRadial(p.nd.children, p.nx, p.ny, p.ang, 2, [p.idx], p.corN);
-            }
+            registrarNo(s.key, sx, sy, s.w, s.h, { color: s.corPai });
+            desenharSlot(s.key, String(s.ch.text || 'Subtópico'), sx + 6, sy + 3, s.w - 12, s.h - 6, {
+              weight: '600', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
+            }, {
+              get: () => String(s.ch.text || ''),
+              set: (v) => { s.ch.text = v.trim() || 'Subtópico'; },
+              remove: () => { removerNoPorCaminho(d.radialNodes, s.pathCur); d.nodes = d.radialNodes.map(n => n.text); },
+              addChildPayload: s.nivel < MM_MAX_PROFUNDIDADE ? { kind: 'radial_child', path: s.pathCur } : null,
+              nodeRef: s.ch
+            });
+            const qtdOc = contarSubnosOcultos(s.ch);
+            if (s.ch.collapsed && qtdOc > 0) desenharSeloRecolhido(s.cx + s.dirOut * (s.w / 2 + 12), s.cy, qtdOc, s.corPai, s.ch);
+            else if (s.nivel < MM_MAX_PROFUNDIDADE) desenharBotaoBrotar(s.cx + s.dirOut * (s.w / 2 + 4), s.cy, s.corPai, { kind: 'radial_child', path: s.pathCur }, 7.8);
           });
 
-          posL1.forEach(p => {
+          // 3) Nós L1
+          l1Entries.forEach(p => {
+            const px = p.cx - p.w / 2, py = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.11)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff';
-            roundRect(c, p.nx - n1W / 2, p.ny - n1H / 2, n1W, n1H, 12); c.fill();
-            c.shadowBlur = 0;
-            c.fillStyle = hexParaRgba(p.corN, 0.13);
-            roundRect(c, p.nx - n1W / 2, p.ny - n1H / 2, n1W, n1H, 12); c.fill();
+            c.fillStyle = '#ffffff'; roundRect(c, px, py, p.w, p.h, 12); c.fill();
+            c.shadowBlur = 0; c.fillStyle = hexParaRgba(p.corN, 0.13); roundRect(c, px, py, p.w, p.h, 12); c.fill();
             c.strokeStyle = p.corN; c.lineWidth = 2; c.stroke();
             c.restore();
 
-            registrarNo(p.key, p.nx - n1W / 2, p.ny - n1H / 2, n1W, n1H, { color: p.corN });
-            desenharSlot(p.key, String(p.nd.text || ''), p.nx - n1W / 2 + 8, p.ny - n1H / 2 + 4, n1W - 16, n1H - 8, {
+            registrarNo(p.key, px, py, p.w, p.h, { color: p.corN });
+            desenharSlot(p.key, String(p.nd.text || ''), px + 8, py + 4, p.w - 16, p.h - 8, {
               weight: '700', maxFont: Math.round(13.5 * fatorFonte), minFont: 9, color: '#0f172a', align: 'center', vAlign: 'middle'
             }, {
               get: () => String(p.nd.text || ''),
@@ -3008,40 +3035,34 @@
               addChildPayload: { kind: 'radial_child', path: [p.idx] },
               nodeRef: p.nd
             });
-
-            const dirL1 = Math.cos(p.ang) >= 0 ? 1 : -1;
-            const qtdOcultos = contarSubnosOcultos(p.nd);
-            if (p.nd.collapsed && qtdOcultos > 0) {
-              desenharSeloRecolhido(p.nx + dirL1 * (n1W / 2 + 12), p.ny, qtdOcultos, p.corN, p.nd);
-            } else {
-              desenharBotaoBrotar(p.nx + dirL1 * (n1W / 2 + 2), p.ny, p.corN, { kind: 'radial_child', path: [p.idx] }, 9);
-            }
+            const qtdOc = contarSubnosOcultos(p.nd);
+            if (p.nd.collapsed && qtdOc > 0) desenharSeloRecolhido(p.cx + p.dirL1 * (p.w / 2 + 12), p.cy, qtdOc, p.corN, p.nd);
+            else desenharBotaoBrotar(p.cx + p.dirL1 * (p.w / 2 + 4), p.cy, p.corN, { kind: 'radial_child', path: [p.idx] }, 9);
           });
 
+          // 4) Núcleo central
           c.save();
           c.fillStyle = hexParaRgba(cor, 0.14);
-          c.beginPath(); c.arc(cx, cy, rCentral + 7, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx + 7, centerNode.ry + 7, 0, 0, Math.PI * 2); c.fill();
           c.shadowColor = 'rgba(15, 23, 42, 0.22)'; c.shadowBlur = 16; c.shadowOffsetY = 4;
           c.fillStyle = ehMulti ? '#0f172a' : cor;
-          c.beginPath(); c.arc(cx, cy, rCentral, 0, Math.PI * 2); c.fill();
-          c.shadowBlur = 0;
-          c.strokeStyle = 'rgba(255, 255, 255, 0.35)'; c.lineWidth = 2;
-          c.beginPath(); c.arc(cx, cy, rCentral - 4, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx, centerNode.ry, 0, 0, Math.PI * 2); c.fill();
+          c.shadowBlur = 0; c.strokeStyle = 'rgba(255, 255, 255, 0.35)'; c.lineWidth = 2;
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, Math.max(10, centerNode.rx - 4), Math.max(10, centerNode.ry - 4), 0, 0, Math.PI * 2); c.stroke();
           c.restore();
 
-          const cSide = rCentral * 1.48;
-          desenharSlot('center', d.center || item.title || 'Tema Central', cx - cSide / 2, cy - cSide / 2, cSide, cSide, {
+          registrarNo('center', centerNode.cx - centerNode.rx, centerNode.cy - centerNode.ry, centerNode.rx * 2, centerNode.ry * 2, { color: cor });
+          desenharSlot('center', d.center || item.title || 'Tema Central', centerNode.cx - centerNode.rx * 0.74, centerNode.cy - centerNode.ry * 0.72, centerNode.rx * 1.48, centerNode.ry * 1.44, {
             weight: '800', maxFont: Math.round(16 * fatorFonte), minFont: 10, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
           }, {
             get: () => d.center || item.title || 'Tema Central',
             set: (v) => { d.center = v.trim() || 'Tema Central'; item.title = d.center; },
             addChildPayload: { kind: 'radial_node' }
           });
-
-          desenharBotaoBrotar(cx + rCentral * 0.76, cy + rCentral * 0.76, '#0f172a', { kind: 'radial_node' }, 11);
+          desenharBotaoBrotar(centerNode.cx + centerNode.rx * 0.74, centerNode.cy + centerNode.ry * 0.74, '#0f172a', { kind: 'radial_node' }, 11);
 
         // =========================================================================
-        // 2. ÁRVORE HIERÁRQUICA (Vertical Topo→Base OU Bilateral + Recolher/Expandir)
+        // 2. ÁRVORE HIERÁRQUICA (Vertical ou Bilateral — Subárvores e Níveis Dinâmicos)
         // =========================================================================
         } else if (t === 'mm_arvore') {
           garantirEstruturaArvore(item);
@@ -3054,43 +3075,66 @@
               ...bRight.map((no, i) => ({ no, side: 'R', idx: i })),
               ...bLeft.map((no, i) => ({ no, side: 'L', idx: i }))
             ];
-            const totalFolhas = Math.max(1, todosRamos.reduce((acc, r) => acc + contarFolhasArvore(r.no), 0));
-            const maxProf = Math.max(2, profundidadeMaximaArvore(todosRamos.map(r => r.no)) + 1);
-            const nivelH = (h - 46) / maxProf;
-            const rootW = Math.max(140, Math.min(220, w * 0.28));
-            const rootH = Math.max(42, Math.min(54, nivelH * 0.56));
+            const medRoot = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Tema Central', Math.max(144, Math.min(220, w * 0.28)), 46, {
+              weight: '800', maxFont: Math.round(15 * fatorFonte), minFont: 10
+            }, { padX: 24, padY: 12, maxAutoW: 320 });
+
+            const levelMaxH = [medRoot.h];
+            const medirSubVert = (no, side, path, nivel) => {
+              const key = `tr_${side}_${path.join('_')}`;
+              const m = medirCaixaNoMapa(c, item, key, no.text || 'Item', 102, 36, {
+                weight: nivel === 1 ? '800' : '600',
+                maxFont: Math.round((nivel === 1 ? 13 : 11.8) * fatorFonte), minFont: 8.5
+              }, { padX: 18, padY: 8, maxAutoW: 230 });
+              no._mw = m.w; no._mh = m.h;
+              levelMaxH[nivel] = Math.max(levelMaxH[nivel] || 36, m.h);
+              const filhos = (!no.collapsed && Array.isArray(no.children) && nivel < MM_MAX_PROFUNDIDADE) ? no.children : [];
+              let sumW = 0;
+              filhos.forEach((ch, ci) => { sumW += medirSubVert(ch, side, [...path, ci], nivel + 1); });
+              no._subW = Math.max(m.w + 18, sumW);
+              return no._subW;
+            };
+
+            let somaSubW = 0;
+            todosRamos.forEach(r => { somaSubW += medirSubVert(r.no, r.side, [r.idx], 1); });
+
+            const gapY = 42;
+            const levelY = [14];
+            for (let lv = 1; lv < levelMaxH.length; lv++) {
+              levelY[lv] = levelY[lv - 1] + levelMaxH[lv - 1] + gapY;
+            }
+            const reqH = levelY[levelY.length - 1] + levelMaxH[levelMaxH.length - 1] + 28;
+            const reqW = Math.max(medRoot.w + 48, somaSubW + 28);
+            w = Math.max(w, reqW);
+            h = Math.max(h, reqH);
+
             const offRoot = obterOffsetNo(item, 'center');
             const rootCx = w / 2 + offRoot.dx;
-            const rootY = 14 + offRoot.dy;
+            const rootY = levelY[0] + offRoot.dy;
 
             const desenharNoVertical = (no, side, path, xStart, xSpan, nivel, corRamoNo, paiCx, paiBotY) => {
               const key = `tr_${side}_${path.join('_')}`;
               const off = obterOffsetNo(item, key);
-              const bw = Math.max(76, Math.min(148, xSpan - 12));
-              const bh = Math.max(30, Math.min(44, nivelH * 0.50));
+              const bw = Math.min(Math.max(no._mw || 100, Math.min(160, xSpan - 16)), Math.max(no._mw || 100, xSpan - 12));
+              const bh = no._mh || 36;
               const cxNo = xStart + xSpan / 2 + off.dx;
-              const ny = 14 + nivel * nivelH + off.dy;
+              const ny = levelY[nivel] + off.dy;
               const nx = cxNo - bw / 2;
 
               const midY = (paiBotY + ny) / 2;
               c.save();
               c.strokeStyle = hexParaRgba(corRamoNo, nivel === 1 ? 0.9 : 0.65);
               c.lineWidth = nivel === 1 ? 2.6 : 1.9;
-              c.beginPath();
-              c.moveTo(paiCx, paiBotY);
-              c.lineTo(paiCx, midY);
-              c.lineTo(cxNo, midY);
-              c.lineTo(cxNo, ny);
-              c.stroke();
+              c.beginPath(); c.moveTo(paiCx, paiBotY); c.lineTo(paiCx, midY); c.lineTo(cxNo, midY); c.lineTo(cxNo, ny); c.stroke();
               c.restore();
 
               const filhos = Array.isArray(no.children) ? no.children : [];
               const qtdOcultos = contarSubnosOcultos(no);
               if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
-                const folhasSub = Math.max(1, filhos.reduce((a, f) => a + contarFolhasArvore(f), 0));
-                let curX = xStart;
+                const somaF = Math.max(1, filhos.reduce((a, f) => a + (f._subW || 110), 0));
+                let curX = xStart + Math.max(0, (xSpan - Math.max(xSpan, somaF)) / 2);
                 filhos.forEach((ch, cIdx) => {
-                  const sp = (contarFolhasArvore(ch) / folhasSub) * xSpan;
+                  const sp = (ch._subW / somaF) * xSpan;
                   desenharNoVertical(ch, side, [...path, cIdx], curX, sp, nivel + 1, corRamoNo, cxNo, ny + bh);
                   curX += sp;
                 });
@@ -3099,15 +3143,11 @@
               c.save();
               c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 9; c.shadowOffsetY = 2;
               if (nivel === 1) {
-                c.fillStyle = corRamoNo;
-                roundRect(c, nx, ny, bw, bh, 10); c.fill();
+                c.fillStyle = corRamoNo; roundRect(c, nx, ny, bw, bh, 10); c.fill();
               } else {
-                c.fillStyle = '#ffffff';
-                roundRect(c, nx, ny, bw, bh, 9); c.fill();
-                c.shadowBlur = 0;
-                c.strokeStyle = hexParaRgba(corRamoNo, 0.72); c.lineWidth = 1.6; c.stroke();
-                c.fillStyle = corRamoNo;
-                roundRect(c, nx, ny, 4.5, bh, 4); c.fill();
+                c.fillStyle = '#ffffff'; roundRect(c, nx, ny, bw, bh, 9); c.fill();
+                c.shadowBlur = 0; c.strokeStyle = hexParaRgba(corRamoNo, 0.72); c.lineWidth = 1.6; c.stroke();
+                c.fillStyle = corRamoNo; roundRect(c, nx, ny, 4.5, bh, 4); c.fill();
               }
               c.restore();
 
@@ -3115,11 +3155,8 @@
               const listaRef = side === 'L' ? bLeft : bRight;
               desenharSlot(key, no.text || 'Item', nx + (nivel === 1 ? 8 : 10), ny + 3, bw - 16, bh - 6, {
                 weight: nivel === 1 ? '800' : '600',
-                maxFont: Math.round((nivel === 1 ? 13 : 11.8) * fatorFonte),
-                minFont: 8.5,
-                color: nivel === 1 ? '#ffffff' : '#1e293b',
-                align: 'center', vAlign: 'middle',
-                darkBg: nivel === 1
+                maxFont: Math.round((nivel === 1 ? 13 : 11.8) * fatorFonte), minFont: 8.5,
+                color: nivel === 1 ? '#ffffff' : '#1e293b', align: 'center', vAlign: 'middle', darkBg: nivel === 1
               }, {
                 get: () => no.text || '',
                 set: (v) => { no.text = v.trim() || 'Item'; },
@@ -3128,78 +3165,108 @@
                 nodeRef: no
               });
 
-              if (no.collapsed && qtdOcultos > 0) {
-                desenharSeloRecolhido(cxNo, ny + bh + 11, qtdOcultos, corRamoNo, no);
-              } else if (nivel < MM_MAX_PROFUNDIDADE) {
-                desenharBotaoBrotar(cxNo, ny + bh + 2, corRamoNo, { kind: 'tree_child', side, path }, 8.5);
-              }
+              if (no.collapsed && qtdOcultos > 0) desenharSeloRecolhido(cxNo, ny + bh + 12, qtdOcultos, corRamoNo, no);
+              else if (nivel < MM_MAX_PROFUNDIDADE) desenharBotaoBrotar(cxNo, ny + bh + 3, corRamoNo, { kind: 'tree_child', side, path }, 8.5);
             };
 
-            let curX = 12;
-            const largDisp = w - 24;
+            const largDisp = w - 28;
+            let curX = 14;
             todosRamos.forEach((r, idx) => {
-              const span = (contarFolhasArvore(r.no) / totalFolhas) * largDisp;
+              const span = (r.no._subW / Math.max(1, somaSubW)) * largDisp;
               const corR = ehMulti ? (r.no.color || PALETA_ARVORE_ORG[idx % PALETA_ARVORE_ORG.length]) : cor;
-              desenharNoVertical(r.no, r.side, [r.idx], curX, span, 1, corR, rootCx, rootY + rootH);
+              desenharNoVertical(r.no, r.side, [r.idx], curX, span, 1, corR, rootCx, rootY + medRoot.h);
               curX += span;
             });
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
             c.fillStyle = ehMulti ? '#0f172a' : cor;
-            roundRect(c, rootCx - rootW / 2, rootY, rootW, rootH, 12); c.fill();
+            roundRect(c, rootCx - medRoot.w / 2, rootY, medRoot.w, medRoot.h, 12); c.fill();
             c.restore();
 
-            registrarNo('center', rootCx - rootW / 2, rootY, rootW, rootH, { color: cor });
-            desenharSlot('center', d.center || item.title || 'Tema Central', rootCx - rootW / 2 + 10, rootY + 5, rootW - 20, rootH - 10, {
+            registrarNo('center', rootCx - medRoot.w / 2, rootY, medRoot.w, medRoot.h, { color: cor });
+            desenharSlot('center', d.center || item.title || 'Tema Central', rootCx - medRoot.w / 2 + 10, rootY + 5, medRoot.w - 20, medRoot.h - 10, {
               weight: '800', maxFont: Math.round(15 * fatorFonte), minFont: 10, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
             }, {
               get: () => d.center || item.title || 'Tema Central',
               set: (v) => { d.center = v.trim() || 'Tema Central'; item.title = d.center; },
               addChildPayload: { kind: 'tree_root', side: 'R' }
             });
-            desenharBotaoBrotar(rootCx + rootW / 2 + 4, rootY + rootH / 2, '#2563eb', { kind: 'tree_root', side: 'R' }, 10);
+            desenharBotaoBrotar(rootCx + medRoot.w / 2 + 5, rootY + medRoot.h / 2, '#2563eb', { kind: 'tree_root', side: 'R' }, 10);
           } else {
-            const temEsq = bLeft.length > 0;
-            const temDir = bRight.length > 0;
-            const rootW = Math.max(118, Math.min(170, w * 0.19));
-            const rootH = Math.max(54, Math.min(82, h * 0.20));
-            const offRoot = obterOffsetNo(item, 'center');
-            const rootCx = ((temEsq && temDir) ? w * 0.5 : (temDir ? rootW * 0.5 + 24 : w - rootW * 0.5 - 24)) + offRoot.dx;
-            const rootCy = h * 0.5 + offRoot.dy;
-            const rootX = rootCx - rootW / 2;
-            const rootY = rootCy - rootH / 2;
+            const medRoot = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Tema Central', Math.max(122, Math.min(170, w * 0.19)), 58, {
+              weight: '800', maxFont: Math.round(15 * fatorFonte), minFont: 10
+            }, { padX: 22, padY: 16, maxAutoW: 260 });
 
-            const desenharLadoRecursivo = (branches, dir) => {
+            const medirLado = (branches, ladoTag) => {
+              const colMaxW = [];
+              const rec = (no, path, nivel) => {
+                const key = `tr_${ladoTag}_${path.join('_')}`;
+                const m = medirCaixaNoMapa(c, item, key, no.text || 'Item', 98, 32, {
+                  weight: nivel === 1 ? '800' : '600',
+                  maxFont: Math.round((nivel === 1 ? 13 : 11.5) * fatorFonte), minFont: 8.5
+                }, { padX: 16, padY: 8, maxAutoW: 230 });
+                no._mw = m.w; no._mh = m.h;
+                colMaxW[nivel - 1] = Math.max(colMaxW[nivel - 1] || 98, m.w);
+                const filhos = (!no.collapsed && Array.isArray(no.children) && nivel < MM_MAX_PROFUNDIDADE) ? no.children : [];
+                let sH = 0;
+                filhos.forEach((ch, ci) => { sH += rec(ch, [...path, ci], nivel + 1); });
+                no._subH = Math.max(m.h + 14, sH);
+                return no._subH;
+              };
+              let totalH = 0;
+              (branches || []).forEach((br, bi) => { totalH += rec(br, [bi], 1); });
+              return { colMaxW, totalH };
+            };
+
+            const gapX = 36;
+            const infoR = medirLado(bRight, 'R');
+            const infoL = medirLado(bLeft, 'L');
+            const largLado = (arr) => arr.length === 0 ? 0 : arr.reduce((a, cw) => a + cw + gapX, 0) + 22;
+            const wEsq = largLado(infoL.colMaxW);
+            const wDir = largLado(infoR.colMaxW);
+            const reqW = Math.max(w, wEsq + medRoot.w + wDir + 36);
+            const reqH = Math.max(h, infoR.totalH + 28, infoL.totalH + 28, medRoot.h + 36);
+            w = reqW; h = reqH;
+
+            const offRoot = obterOffsetNo(item, 'center');
+            const temEsq = bLeft.length > 0, temDir = bRight.length > 0;
+            const baseRootX = (temEsq && temDir)
+              ? Math.max(wEsq + 18, Math.min(w - wDir - medRoot.w - 18, (w - medRoot.w) / 2))
+              : (temDir ? 22 : (w - medRoot.w - 22));
+            const rootX = baseRootX + offRoot.dx;
+            const rootCy = h * 0.5 + offRoot.dy;
+            const rootY = rootCy - medRoot.h / 2;
+
+            const desenharLadoRecursivo = (branches, dir, infoLado) => {
               if (!branches || branches.length === 0) return;
               const ladoTag = dir > 0 ? 'R' : 'L';
-              const totalF = Math.max(1, branches.reduce((acc, br) => acc + contarFolhasArvore(br), 0));
-              const profMax = Math.max(1, Math.min(MM_MAX_PROFUNDIDADE, profundidadeMaximaArvore(branches)));
-              const areaX = dir > 0 ? (w - (rootX + rootW) - 22) : (rootX - 22);
-              const gapX = Math.max(20, Math.min(38, areaX * 0.10));
-              const colW = Math.max(76, (areaX - gapX * profMax) / profMax);
-              const unitH = (h - 28) / totalF;
+              const colWArr = infoLado.colMaxW;
+              const colXStart = [];
+              let cursorX = dir > 0 ? (rootX + medRoot.w + gapX) : (rootX - gapX);
+              colWArr.forEach((cw, ci) => {
+                if (dir > 0) { colXStart[ci] = cursorX; cursorX += cw + gapX; }
+                else { colXStart[ci] = cursorX - cw; cursorX -= (cw + gapX); }
+              });
+
+              const somaH = Math.max(1, infoLado.totalH);
+              const areaH = h - 28;
+              const escalaH = areaH > somaH ? (areaH / somaH) : 1;
 
               const desenharSub = (no, path, yStart, spanH, nivel, corNo, paiOutX, paiCy) => {
                 const key = `tr_${ladoTag}_${path.join('_')}`;
                 const off = obterOffsetNo(item, key);
+                const colW = colWArr[nivel - 1] || no._mw || 100;
+                const noH = no._mh || 32;
                 const noCy = yStart + spanH / 2 + off.dy;
-                const noH = Math.max(26, Math.min(38, spanH * 0.72));
                 const noY = noCy - noH / 2;
-                const colIdx = nivel - 1;
-                const baseX = dir > 0
-                  ? (rootX + rootW + gapX + colIdx * (colW + gapX))
-                  : (rootX - gapX - colW - colIdx * (colW + gapX));
-                const noX = baseX + off.dx;
+                const noX = colXStart[nivel - 1] + off.dx;
                 const inX = dir > 0 ? noX : (noX + colW);
                 const outX = dir > 0 ? (noX + colW) : noX;
 
                 c.save();
-                c.strokeStyle = corNo;
-                c.lineWidth = nivel === 1 ? 3 : 2;
-                c.lineCap = 'round';
-                c.beginPath();
-                c.moveTo(paiOutX, paiCy);
+                c.strokeStyle = corNo; c.lineWidth = nivel === 1 ? 3 : 2; c.lineCap = 'round';
+                c.beginPath(); c.moveTo(paiOutX, paiCy);
                 c.bezierCurveTo(paiOutX + dir * gapX * 0.55, paiCy, inX - dir * gapX * 0.55, noCy, inX, noCy);
                 c.stroke();
                 c.restore();
@@ -3209,7 +3276,7 @@
                 if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
                   let cyF = yStart;
                   filhos.forEach((ch, cIdx) => {
-                    const sp = contarFolhasArvore(ch) * unitH;
+                    const sp = (ch._subH || 44) * escalaH;
                     desenharSub(ch, [...path, cIdx], cyF, sp, nivel + 1, corNo, outX, noCy);
                     cyF += sp;
                   });
@@ -3218,11 +3285,9 @@
                 c.save();
                 if (nivel === 1) {
                   c.shadowColor = 'rgba(15, 23, 42, 0.12)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
-                  c.fillStyle = corNo;
-                  roundRect(c, noX, noY, colW, noH, 10); c.fill();
+                  c.fillStyle = corNo; roundRect(c, noX, noY, colW, noH, 10); c.fill();
                 } else {
-                  c.fillStyle = '#ffffff';
-                  roundRect(c, noX, noY, colW, noH, 8); c.fill();
+                  c.fillStyle = '#ffffff'; roundRect(c, noX, noY, colW, noH, 8); c.fill();
                   c.strokeStyle = hexParaRgba(corNo, 0.65); c.lineWidth = 1.5; c.stroke();
                 }
                 c.restore();
@@ -3230,11 +3295,8 @@
                 registrarNo(key, noX, noY, colW, noH, { color: corNo });
                 desenharSlot(key, no.text || 'Item', noX + 7, noY + 2, colW - 14, noH - 4, {
                   weight: nivel === 1 ? '800' : '600',
-                  maxFont: Math.round((nivel === 1 ? 13 : 11.5) * fatorFonte),
-                  minFont: 8.5,
-                  color: nivel === 1 ? '#ffffff' : '#1e293b',
-                  align: 'center', vAlign: 'middle',
-                  darkBg: nivel === 1
+                  maxFont: Math.round((nivel === 1 ? 13 : 11.5) * fatorFonte), minFont: 8.5,
+                  color: nivel === 1 ? '#ffffff' : '#1e293b', align: 'center', vAlign: 'middle', darkBg: nivel === 1
                 }, {
                   get: () => no.text || '',
                   set: (v) => { no.text = v.trim() || 'Item'; },
@@ -3243,78 +3305,103 @@
                   nodeRef: no
                 });
 
-                if (no.collapsed && qtdOcultos > 0) {
-                  desenharSeloRecolhido(outX + dir * 13, noCy, qtdOcultos, corNo, no);
-                } else if (nivel < MM_MAX_PROFUNDIDADE) {
-                  desenharBotaoBrotar(outX + dir * 8, noCy, corNo, { kind: 'tree_child', side: ladoTag, path }, 8);
-                }
+                if (no.collapsed && qtdOcultos > 0) desenharSeloRecolhido(outX + dir * 13, noCy, qtdOcultos, corNo, no);
+                else if (nivel < MM_MAX_PROFUNDIDADE) desenharBotaoBrotar(outX + dir * 9, noCy, corNo, { kind: 'tree_child', side: ladoTag, path }, 8);
               };
 
               let curY = 14;
               branches.forEach((br, bIdx) => {
-                const sp = contarFolhasArvore(br) * unitH;
+                const sp = (br._subH || 48) * escalaH;
                 const brCor = ehMulti ? (br.color || PALETA_ARVORE_ORG[(bIdx + (dir < 0 ? 3 : 0)) % PALETA_ARVORE_ORG.length]) : cor;
-                desenharSub(br, [bIdx], curY, sp, 1, brCor, dir > 0 ? (rootX + rootW) : rootX, rootCy);
+                desenharSub(br, [bIdx], curY, sp, 1, brCor, dir > 0 ? (rootX + medRoot.w) : rootX, rootCy);
                 curY += sp;
               });
             };
 
-            desenharLadoRecursivo(bRight, 1);
-            desenharLadoRecursivo(bLeft, -1);
+            desenharLadoRecursivo(bRight, 1, infoR);
+            desenharLadoRecursivo(bLeft, -1, infoL);
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.16)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
             c.fillStyle = ehMulti ? '#0f172a' : cor;
-            roundRect(c, rootX, rootY, rootW, rootH, 13); c.fill();
+            roundRect(c, rootX, rootY, medRoot.w, medRoot.h, 13); c.fill();
             c.restore();
 
-            registrarNo('center', rootX, rootY, rootW, rootH, { color: cor });
-            desenharSlot('center', d.center || item.title || 'Tema Central', rootX + 10, rootY + 8, rootW - 20, rootH - 16, {
+            registrarNo('center', rootX, rootY, medRoot.w, medRoot.h, { color: cor });
+            desenharSlot('center', d.center || item.title || 'Tema Central', rootX + 10, rootY + 8, medRoot.w - 20, medRoot.h - 16, {
               weight: '800', maxFont: Math.round(15 * fatorFonte), minFont: 10, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
             }, {
               get: () => d.center || item.title || 'Tema Central',
               set: (v) => { d.center = v.trim() || 'Tema Central'; item.title = d.center; },
               addChildPayload: { kind: 'tree_root', side: 'R' }
             });
-
-            desenharBotaoBrotar(rootX + rootW + 3, rootCy, '#2563eb', { kind: 'tree_root', side: 'R' }, 10);
-            desenharBotaoBrotar(rootX - 3, rootCy, '#7c3aed', { kind: 'tree_root', side: 'L' }, 10);
+            desenharBotaoBrotar(rootX + medRoot.w + 4, rootCy, '#2563eb', { kind: 'tree_root', side: 'R' }, 10);
+            desenharBotaoBrotar(rootX - 4, rootCy, '#7c3aed', { kind: 'tree_root', side: 'L' }, 10);
           }
 
         // =========================================================================
-        // 3. HORIZONTAL (Tema à Esquerda + Expansão para a Direita + Recolher/Expandir)
+        // 3. HORIZONTAL (Colunas e Subárvores 100% Dinâmicas)
         // =========================================================================
         } else if (t === 'mm_horizontal') {
           garantirEstruturaHorizontal(item);
           const branches = d.branches;
-          const totalF = Math.max(1, branches.reduce((acc, br) => acc + contarFolhasArvore(br), 0));
-          const profMax = Math.max(1, Math.min(MM_MAX_PROFUNDIDADE, profundidadeMaximaArvore(branches)));
+          const medRoot = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Tema Principal', Math.max(130, Math.min(176, w * 0.22)), 62, {
+            weight: '800', maxFont: Math.round(15 * fatorFonte), minFont: 10
+          }, { padX: 26, padY: 16, maxAutoW: 260 });
+
+          const colMaxW = [];
+          const medirHz = (no, path, nivel) => {
+            const key = `hz_${path.join('_')}`;
+            const m = medirCaixaNoMapa(c, item, key, no.text || 'Item', 112, 34, {
+              weight: nivel === 1 ? '800' : '600',
+              maxFont: Math.round((nivel === 1 ? 13.5 : 12) * fatorFonte), minFont: 8.5
+            }, { padX: 20, padY: 8, maxAutoW: 260 });
+            no._mw = m.w; no._mh = m.h;
+            colMaxW[nivel - 1] = Math.max(colMaxW[nivel - 1] || 112, m.w);
+            const filhos = (!no.collapsed && Array.isArray(no.children) && nivel < MM_MAX_PROFUNDIDADE) ? no.children : [];
+            let sH = 0;
+            filhos.forEach((ch, ci) => { sH += medirHz(ch, [...path, ci], nivel + 1); });
+            no._subH = Math.max(m.h + 14, sH);
+            return no._subH;
+          };
+
+          let totalSubH = 0;
+          branches.forEach((br, idx) => { totalSubH += medirHz(br, [idx], 1); });
+
+          const gapX = 40;
+          const reqW = 16 + medRoot.w + colMaxW.reduce((a, cw) => a + cw + gapX, 0) + 28;
+          const reqH = Math.max(totalSubH + 28, medRoot.h + 32);
+          w = Math.max(w, reqW);
+          h = Math.max(h, reqH);
+
+          // Se sobrar espaço horizontal além do mínimo, distribui levemente entre as colunas
+          const sobraW = Math.max(0, w - reqW);
+          const colWFinal = colMaxW.map(cw => cw + (colMaxW.length > 0 ? Math.min(48, Math.floor(sobraW / colMaxW.length)) : 0));
+
           const offR = obterOffsetNo(item, 'center');
-          const rootW = Math.max(126, Math.min(176, w * 0.22));
-          const rootH = Math.max(58, Math.min(82, h * 0.22));
           const rootX = 14 + offR.dx;
           const rootCy = h / 2 + offR.dy;
-          const rootY = rootCy - rootH / 2;
+          const rootY = rootCy - medRoot.h / 2;
 
-          const areaDisp = Math.max(200, w - (rootX + rootW) - 30);
-          const gapX = Math.max(26, Math.min(44, areaDisp * 0.10));
-          const colW = Math.max(88, (areaDisp - gapX * profMax) / profMax);
-          const unitH = (h - 28) / totalF;
+          const colXStart = [];
+          let curXCol = rootX + medRoot.w + gapX;
+          colWFinal.forEach((cw, ci) => { colXStart[ci] = curXCol; curXCol += cw + gapX; });
+
+          const escalaH = (h - 28) > totalSubH ? ((h - 28) / Math.max(1, totalSubH)) : 1;
 
           const desenharNoHoriz = (no, path, yStart, spanH, nivel, corNo, paiOutX, paiCy) => {
             const key = `hz_${path.join('_')}`;
             const off = obterOffsetNo(item, key);
+            const colW = colWFinal[nivel - 1] || no._mw || 112;
+            const noH = no._mh || 34;
             const noCy = yStart + spanH / 2 + off.dy;
-            const noH = Math.max(28, Math.min(42, spanH * 0.72));
             const noY = noCy - noH / 2;
-            const noX = rootX + rootW + gapX + (nivel - 1) * (colW + gapX) + off.dx;
+            const noX = colXStart[nivel - 1] + off.dx;
 
             c.save();
             c.strokeStyle = hexParaRgba(corNo, nivel === 1 ? 0.92 : 0.68);
-            c.lineWidth = nivel === 1 ? 2.8 : 2;
-            c.lineCap = 'round';
-            c.beginPath();
-            c.moveTo(paiOutX, paiCy);
+            c.lineWidth = nivel === 1 ? 2.8 : 2; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(paiOutX, paiCy);
             c.bezierCurveTo(paiOutX + gapX * 0.55, paiCy, noX - gapX * 0.55, noCy, noX, noCy);
             c.stroke();
             c.restore();
@@ -3324,7 +3411,7 @@
             if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
               let cyF = yStart;
               filhos.forEach((ch, cIdx) => {
-                const sp = contarFolhasArvore(ch) * unitH;
+                const sp = (ch._subH || 46) * escalaH;
                 desenharNoHoriz(ch, [...path, cIdx], cyF, sp, nivel + 1, corNo, noX + colW, noCy);
                 cyF += sp;
               });
@@ -3333,33 +3420,23 @@
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 9; c.shadowOffsetY = 2;
             if (nivel === 1) {
-              c.fillStyle = corNo;
-              roundRect(c, noX, noY, colW, noH, 10); c.fill();
+              c.fillStyle = corNo; roundRect(c, noX, noY, colW, noH, 10); c.fill();
             } else if (nivel === 2) {
-              c.fillStyle = '#ffffff';
-              roundRect(c, noX, noY, colW, noH, 9); c.fill();
-              c.shadowBlur = 0;
-              c.fillStyle = hexParaRgba(corNo, 0.10);
-              roundRect(c, noX, noY, colW, noH, 9); c.fill();
+              c.fillStyle = '#ffffff'; roundRect(c, noX, noY, colW, noH, 9); c.fill();
+              c.shadowBlur = 0; c.fillStyle = hexParaRgba(corNo, 0.10); roundRect(c, noX, noY, colW, noH, 9); c.fill();
               c.strokeStyle = hexParaRgba(corNo, 0.55); c.lineWidth = 1.5; c.stroke();
-              c.fillStyle = corNo;
-              roundRect(c, noX, noY, 4.5, noH, 4); c.fill();
+              c.fillStyle = corNo; roundRect(c, noX, noY, 4.5, noH, 4); c.fill();
             } else {
-              c.fillStyle = '#ffffff';
-              roundRect(c, noX, noY, colW, noH, 8); c.fill();
-              c.shadowBlur = 0;
-              c.strokeStyle = '#cbd5e1'; c.lineWidth = 1.3; c.stroke();
+              c.fillStyle = '#ffffff'; roundRect(c, noX, noY, colW, noH, 8); c.fill();
+              c.shadowBlur = 0; c.strokeStyle = '#cbd5e1'; c.lineWidth = 1.3; c.stroke();
             }
             c.restore();
 
             registrarNo(key, noX, noY, colW, noH, { color: corNo });
             desenharSlot(key, no.text || 'Item', noX + 9, noY + 3, colW - 18, noH - 6, {
               weight: nivel === 1 ? '800' : '600',
-              maxFont: Math.round((nivel === 1 ? 13.5 : 12) * fatorFonte),
-              minFont: 8.5,
-              color: nivel === 1 ? '#ffffff' : '#0f172a',
-              align: 'left', vAlign: 'middle',
-              darkBg: nivel === 1
+              maxFont: Math.round((nivel === 1 ? 13.5 : 12) * fatorFonte), minFont: 8.5,
+              color: nivel === 1 ? '#ffffff' : '#0f172a', align: 'left', vAlign: 'middle', darkBg: nivel === 1
             }, {
               get: () => no.text || '',
               set: (v) => { no.text = v.trim() || 'Item'; },
@@ -3368,69 +3445,71 @@
               nodeRef: no
             });
 
-            if (no.collapsed && qtdOcultos > 0) {
-              desenharSeloRecolhido(noX + colW + 14, noCy, qtdOcultos, corNo, no);
-            } else if (nivel < MM_MAX_PROFUNDIDADE) {
-              desenharBotaoBrotar(noX + colW + 8, noCy, corNo, { kind: 'horiz_child', path }, 8.5);
-            }
+            if (no.collapsed && qtdOcultos > 0) desenharSeloRecolhido(noX + colW + 14, noCy, qtdOcultos, corNo, no);
+            else if (nivel < MM_MAX_PROFUNDIDADE) desenharBotaoBrotar(noX + colW + 9, noCy, corNo, { kind: 'horiz_child', path }, 8.5);
           };
 
           let curY = 14;
           branches.forEach((br, idx) => {
-            const sp = contarFolhasArvore(br) * unitH;
+            const sp = (br._subH || 48) * escalaH;
             const cBr = ehMulti ? (br.color || corRamo(idx)) : cor;
-            desenharNoHoriz(br, [idx], curY, sp, 1, cBr, rootX + rootW, rootCy);
+            desenharNoHoriz(br, [idx], curY, sp, 1, cBr, rootX + medRoot.w, rootCy);
             curY += sp;
           });
 
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
-          c.fillStyle = '#0f172a';
-          roundRect(c, rootX, rootY, rootW, rootH, 13); c.fill();
-          c.shadowBlur = 0;
-          c.fillStyle = cor;
-          roundRect(c, rootX, rootY, 6, rootH, 6); c.fill();
+          c.fillStyle = '#0f172a'; roundRect(c, rootX, rootY, medRoot.w, medRoot.h, 13); c.fill();
+          c.shadowBlur = 0; c.fillStyle = cor; roundRect(c, rootX, rootY, 6, medRoot.h, 6); c.fill();
           c.restore();
 
-          registrarNo('center', rootX, rootY, rootW, rootH, { color: cor });
-          desenharSlot('center', d.center || item.title || 'Tema Principal', rootX + 14, rootY + 8, rootW - 22, rootH - 16, {
+          registrarNo('center', rootX, rootY, medRoot.w, medRoot.h, { color: cor });
+          desenharSlot('center', d.center || item.title || 'Tema Principal', rootX + 14, rootY + 8, medRoot.w - 22, medRoot.h - 16, {
             weight: '800', maxFont: Math.round(15 * fatorFonte), minFont: 10, color: '#ffffff', align: 'left', vAlign: 'middle', darkBg: true
           }, {
             get: () => d.center || item.title || 'Tema Principal',
             set: (v) => { d.center = v.trim() || 'Tema Principal'; item.title = d.center; },
             addChildPayload: { kind: 'horiz_root' }
           });
-
-          desenharBotaoBrotar(rootX + rootW + 3, rootCy, cor, { kind: 'horiz_root' }, 10.5);
+          desenharBotaoBrotar(rootX + medRoot.w + 4, rootCy, cor, { kind: 'horiz_root' }, 10.5);
 
         // =========================================================================
-        // 4. REDE DE CONEXÕES (NOVO — Grafo Conceitual Livre com Arestas Flexíveis)
+        // 4. REDE DE CONEXÕES (Anti-colisão 2D automática)
         // =========================================================================
         } else if (t === 'mm_rede') {
           garantirEstruturaRede(item);
           const netNodes = d.netNodes;
           const netEdges = d.netEdges;
 
-          // Moldura tecnológica sutil
+          const listaRede = [];
+          const posMap = {};
+          netNodes.forEach((n, idx) => {
+            const key = `net_${n.id}`;
+            const minW = n.main ? Math.max(122, Math.min(168, w * 0.22)) : Math.max(106, Math.min(144, w * 0.19));
+            const minH = n.main ? 46 : 38;
+            const m = medirCaixaNoMapa(c, item, key, String(n.text || 'Conceito'), minW, minH, {
+              weight: n.main ? '800' : '700',
+              maxFont: Math.round((n.main ? 14.5 : 13) * fatorFonte), minFont: 9
+            }, { padX: n.main ? 26 : 34, padY: 10, maxAutoW: 260 });
+            const cxN = Math.max(m.w / 2 + 16, Math.min(w - m.w / 2 - 16, (n.fx ?? 0.5) * w));
+            const cyN = Math.max(m.h / 2 + 16, Math.min(h - m.h / 2 - 16, (n.fy ?? 0.5) * h));
+            const corN = ehMulti ? (n.color || corRamo(idx)) : (n.main ? '#0f172a' : cor);
+            const obj = { n, idx, cx: cxN, cy: cyN, w: m.w, h: m.h, corN, key, fixed: !!n.main };
+            listaRede.push(obj);
+            posMap[n.id] = obj;
+          });
+
+          resolverColisoesNos(listaRede, 18, 22);
+          const fitNet = enquadrarNosNoEspacoMapa(listaRede, w, h, 24);
+          w = fitNet.w; h = fitNet.h;
+
           c.save();
           c.fillStyle = ehFundoEscuro ? 'rgba(15, 23, 42, 0.35)' : 'rgba(248, 250, 252, 0.85)';
           c.strokeStyle = ehFundoEscuro ? 'rgba(148, 163, 184, 0.25)' : '#e2e8f0';
           c.lineWidth = 1.4;
-          roundRect(c, 4, 4, w - 8, h - 8, 16);
-          c.fill(); c.stroke();
+          roundRect(c, 4, 4, w - 8, h - 8, 16); c.fill(); c.stroke();
           c.restore();
 
-          const posMap = {};
-          netNodes.forEach((n, idx) => {
-            const nw = n.main ? Math.max(122, Math.min(168, w * 0.22)) : Math.max(102, Math.min(144, w * 0.19));
-            const nh = n.main ? 46 : 38;
-            const cxN = Math.max(nw / 2 + 12, Math.min(w - nw / 2 - 12, (n.fx ?? 0.5) * w));
-            const cyN = Math.max(nh / 2 + 12, Math.min(h - nh / 2 - 12, (n.fy ?? 0.5) * h));
-            const corN = ehMulti ? (n.color || corRamo(idx)) : (n.main ? '#0f172a' : cor);
-            posMap[n.id] = { n, idx, cx: cxN, cy: cyN, w: nw, h: nh, corN, key: `net_${n.id}` };
-          });
-
-          // Conexões flexíveis entre quaisquer dois conceitos
           netEdges.forEach((ed) => {
             const a = posMap[ed.from], b = posMap[ed.to];
             if (!a || !b) return;
@@ -3438,50 +3517,34 @@
             const dx = b.cx - a.cx, dy = b.cy - a.cy;
             const cpx = mx - dy * 0.12, cpy = my + dx * 0.12;
             edgeZones.push({ id: ed.id, isNet: true, fromKey: a.key, toKey: b.key, x1: a.cx, y1: a.cy, cpx, cpy, x2: b.cx, y2: b.cy });
-
             c.save();
-            c.strokeStyle = ehFundoEscuro ? 'rgba(148, 163, 184, 0.68)' : '#94a3b8';
-            c.lineWidth = 2.2;
-            c.beginPath();
-            c.moveTo(a.cx, a.cy);
-            c.quadraticCurveTo(cpx, cpy, b.cx, b.cy);
-            c.stroke();
-            // Ponto de conexão suave no meio da aresta
+            c.strokeStyle = ehFundoEscuro ? 'rgba(148, 163, 184, 0.68)' : '#94a3b8'; c.lineWidth = 2.2;
+            c.beginPath(); c.moveTo(a.cx, a.cy); c.quadraticCurveTo(cpx, cpy, b.cx, b.cy); c.stroke();
             const pxM = 0.25 * a.cx + 0.5 * cpx + 0.25 * b.cx;
             const pyM = 0.25 * a.cy + 0.5 * cpy + 0.25 * b.cy;
-            c.fillStyle = a.corN;
-            c.beginPath(); c.arc(pxM, pyM, 3.2, 0, Math.PI * 2); c.fill();
+            c.fillStyle = a.corN; c.beginPath(); c.arc(pxM, pyM, 3.2, 0, Math.PI * 2); c.fill();
             c.restore();
           });
 
-          // Cartões dos nós (100% arrastáveis individualmente!)
-          Object.values(posMap).forEach((p) => {
+          listaRede.forEach((p) => {
             const nx = p.cx - p.w / 2, ny = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
             if (p.n.main) {
-              c.fillStyle = '#0f172a';
-              roundRect(c, nx, ny, p.w, p.h, p.h / 2); c.fill();
-              c.shadowBlur = 0;
-              c.strokeStyle = '#60a5fa'; c.lineWidth = 2; c.stroke();
+              c.fillStyle = '#0f172a'; roundRect(c, nx, ny, p.w, p.h, p.h / 2); c.fill();
+              c.shadowBlur = 0; c.strokeStyle = '#60a5fa'; c.lineWidth = 2; c.stroke();
             } else {
-              c.fillStyle = '#ffffff';
-              roundRect(c, nx, ny, p.w, p.h, p.h / 2); c.fill();
-              c.shadowBlur = 0;
-              c.strokeStyle = p.corN; c.lineWidth = 2.2; c.stroke();
-              c.fillStyle = p.corN;
-              c.beginPath(); c.arc(nx + 14, p.cy, 4.5, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#ffffff'; roundRect(c, nx, ny, p.w, p.h, p.h / 2); c.fill();
+              c.shadowBlur = 0; c.strokeStyle = p.corN; c.lineWidth = 2.2; c.stroke();
+              c.fillStyle = p.corN; c.beginPath(); c.arc(nx + 14, p.cy, 4.5, 0, Math.PI * 2); c.fill();
             }
             c.restore();
 
             registrarNo(p.key, nx, ny, p.w, p.h, { color: p.corN, dragType: 'net', netNodeId: p.n.id });
             desenharSlot(p.key, String(p.n.text || 'Conceito'), nx + (p.n.main ? 12 : 24), ny + 4, p.w - (p.n.main ? 24 : 32), p.h - 8, {
               weight: p.n.main ? '800' : '700',
-              maxFont: Math.round((p.n.main ? 14.5 : 13) * fatorFonte),
-              minFont: 9,
-              color: p.n.main ? '#ffffff' : '#0f172a',
-              align: 'center', vAlign: 'middle',
-              darkBg: !!p.n.main
+              maxFont: Math.round((p.n.main ? 14.5 : 13) * fatorFonte), minFont: 9,
+              color: p.n.main ? '#ffffff' : '#0f172a', align: 'center', vAlign: 'middle', darkBg: !!p.n.main
             }, {
               get: () => String(p.n.text || ''),
               set: (v) => { p.n.text = v.trim() || 'Conceito'; if (p.n.main) { d.center = p.n.text; item.title = p.n.text; } },
@@ -3491,117 +3554,134 @@
               } : null
             });
           });
-
           desenharBotaoBrotar(w - 22, h - 22, cor, { kind: 'net_node' }, 12);
 
         // =========================================================================
-        // 5. CARDS (NOVO — Hero Card + Cartões Modernos com Ícone, Título e Descrição)
+        // 5. CARDS (Grade com largura por coluna e altura por linha)
         // =========================================================================
         } else if (t === 'mm_cards') {
           garantirEstruturaCards(item);
           const cards = d.cardsList;
+          const cols = Math.min(cards.length, w >= 720 ? 4 : (w >= 480 ? 3 : 2));
+          const rows = Math.ceil(cards.length / cols);
+
+          const medHeroT = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Resumo da Aula', 240, 30, {
+            weight: '800', maxFont: Math.round(15.5 * fatorFonte), minFont: 10
+          }, { padX: 28, padY: 6, maxAutoW: 440 });
+          const medHeroS = medirCaixaNoMapa(c, item, 'cards_sub', d.subtitle || 'Conceitos essenciais organizados em cartões', 220, 22, {
+            weight: '500', maxFont: Math.round(11 * fatorFonte), minFont: 8.5
+          }, { padX: 28, padY: 4, maxAutoW: 440, noAutoIcon: true });
+          const heroW = Math.max(240, medHeroT.w, medHeroS.w);
+          const heroH = Math.max(64, medHeroT.h + medHeroS.h + 14);
+
+          const colMinW = Array(cols).fill(168);
+          const rowMinH = Array(rows).fill(112);
+          const cardMeds = cards.map((cd, idx) => {
+            const r = Math.floor(idx / cols), col = idx % cols;
+            const mT = medirCaixaNoMapa(c, item, `card_t_${idx}`, cd.title || `Card ${idx + 1}`, 120, 30, {
+              weight: '800', maxFont: Math.round(13.5 * fatorFonte), minFont: 9.5
+            }, { padX: 52, padY: 8, maxAutoW: 260, noAutoIcon: true });
+            const mD = medirCaixaNoMapa(c, item, `card_d_${idx}`, cd.desc || '', 140, 44, {
+              weight: '500', maxFont: Math.round(12 * fatorFonte), minFont: 8.5
+            }, { padX: 24, padY: 10, maxAutoW: 260, noAutoIcon: true });
+            const reqCW = Math.max(168, mT.w, mD.w);
+            const reqCH = Math.max(108, mT.h + mD.h + 26);
+            if (reqCW > colMinW[col]) colMinW[col] = reqCW;
+            if (reqCH > rowMinH[r]) rowMinH[r] = reqCH;
+            return { mT, mD };
+          });
+
+          const gapC = 12;
+          const sumColsW = colMinW.reduce((a, b) => a + b, 0) + gapC * (cols - 1);
+          const sumRowsH = rowMinH.reduce((a, b) => a + b, 0) + gapC * (rows - 1);
+          const topCardsBase = 12 + heroH + 34;
+          w = Math.max(w, heroW + 32, sumColsW + 28);
+          h = Math.max(h, topCardsBase + sumRowsH + 36);
+
+          const extraCol = (w - 28 - sumColsW) / Math.max(1, cols);
+          const colWidths = colMinW.map(cw => cw + Math.max(0, extraCol));
+          const extraRow = (h - topCardsBase - 36 - sumRowsH) / Math.max(1, rows);
+          const rowHeights = rowMinH.map(rh => rh + Math.max(0, extraRow));
+
+          const colXs = []; let cxAcc = 14;
+          colWidths.forEach((cw, ci) => { colXs[ci] = cxAcc; cxAcc += cw + gapC; });
+          const rowYs = []; let ryAcc = topCardsBase;
+          rowHeights.forEach((rh, ri) => { rowYs[ri] = ryAcc; ryAcc += rh + gapC; });
+
           const offH = obterOffsetNo(item, 'center');
-          const heroW = Math.max(240, Math.min(380, w * 0.54));
-          const heroH = 64;
           const heroCx = w / 2 + offH.dx;
           const heroX = heroCx - heroW / 2;
           const heroY = 12 + offH.dy;
-
-          const cols = Math.min(cards.length, w >= 720 ? 4 : (w >= 480 ? 3 : 2));
-          const rows = Math.ceil(cards.length / cols);
-          const topCardsY = heroY + heroH + 34;
-          const areaH = Math.max(120, h - topCardsY - 34);
-          const colW = (w - 20) / cols;
-          const rowH = areaH / rows;
-
-          // Conexões elegantes do Hero para a 1ª linha de Cards
           const midLineY = heroY + heroH + 17;
-          c.save();
-          c.strokeStyle = ehFundoEscuro ? 'rgba(148, 163, 184, 0.55)' : '#94a3b8';
-          c.lineWidth = 2;
-          c.beginPath();
-          c.moveTo(heroCx, heroY + heroH);
-          c.lineTo(heroCx, midLineY);
-          c.stroke();
 
+          c.save();
+          c.strokeStyle = ehFundoEscuro ? 'rgba(148, 163, 184, 0.55)' : '#94a3b8'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(heroCx, heroY + heroH); c.lineTo(heroCx, midLineY); c.stroke();
           const centrosTopo = [];
           for (let i = 0; i < Math.min(cols, cards.length); i++) {
             const offC = obterOffsetNo(item, `card_box_${i}`);
-            const ccx = 10 + i * colW + colW / 2 + offC.dx;
-            const ccy = topCardsY + offC.dy;
+            const ccx = colXs[i] + colWidths[i] / 2 + offC.dx;
+            const ccy = rowYs[0] + offC.dy;
             centrosTopo.push(ccx);
             c.beginPath(); c.moveTo(ccx, midLineY); c.lineTo(ccx, ccy); c.stroke();
           }
           if (centrosTopo.length > 1) {
-            c.beginPath();
-            c.moveTo(Math.min(...centrosTopo), midLineY);
-            c.lineTo(Math.max(...centrosTopo), midLineY);
-            c.stroke();
+            c.beginPath(); c.moveTo(Math.min(...centrosTopo), midLineY); c.lineTo(Math.max(...centrosTopo), midLineY); c.stroke();
           }
           c.restore();
 
-          // Hero Card Superior
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.16)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
-          c.fillStyle = '#0f172a';
-          roundRect(c, heroX, heroY, heroW, heroH, 14); c.fill();
-          c.shadowBlur = 0;
-          c.fillStyle = cor;
-          roundRect(c, heroX, heroY, heroW, 5, 4); c.fill();
+          c.fillStyle = '#0f172a'; roundRect(c, heroX, heroY, heroW, heroH, 14); c.fill();
+          c.shadowBlur = 0; c.fillStyle = cor; roundRect(c, heroX, heroY, heroW, 5, 4); c.fill();
           c.restore();
 
           registrarNo('center', heroX, heroY, heroW, heroH, { color: cor });
-          desenharSlot('center', d.center || item.title || 'Resumo da Aula', heroX + 14, heroY + 9, heroW - 28, 28, {
+          desenharSlot('center', d.center || item.title || 'Resumo da Aula', heroX + 14, heroY + 9, heroW - 28, medHeroT.h, {
             weight: '800', maxFont: Math.round(15.5 * fatorFonte), minFont: 10, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
           }, {
             get: () => d.center || item.title || 'Resumo da Aula',
             set: (v) => { d.center = v.trim() || 'Resumo'; item.title = d.center; },
             addChildPayload: { kind: 'card_root' }
           });
-          desenharSlot('cards_sub', d.subtitle || 'Conceitos essenciais organizados em cartões', heroX + 14, heroY + 37, heroW - 28, 20, {
+          desenharSlot('cards_sub', d.subtitle || 'Conceitos essenciais organizados em cartões', heroX + 14, heroY + 11 + medHeroT.h, heroW - 28, medHeroS.h, {
             weight: '500', maxFont: Math.round(11 * fatorFonte), minFont: 8.5, color: '#94a3b8', align: 'center', vAlign: 'middle', darkBg: true, noAutoIcon: true
           }, {
             get: () => d.subtitle || '',
             set: (v) => { d.subtitle = v.trim(); }
           });
 
-          // Cards Filhos
           cards.forEach((cd, idx) => {
             const r = Math.floor(idx / cols), col = idx % cols;
             const keyBox = `card_box_${idx}`;
             const off = obterOffsetNo(item, keyBox);
-            const cxCard = 10 + col * colW + 6 + off.dx;
-            const cyCard = topCardsY + r * rowH + 4 + off.dy;
-            const cw = colW - 12;
-            const ch = Math.max(96, rowH - 12);
+            const cxCard = colXs[col] + off.dx, cyCard = rowYs[r] + off.dy;
+            const cw = colWidths[col], ch = rowHeights[r];
             const cCard = ehMulti ? (cd.color || corRamo(idx)) : cor;
+            const headH = Math.max(38, cardMeds[idx].mT.h + 12);
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 12; c.shadowOffsetY = 4;
-            c.fillStyle = '#ffffff';
-            roundRect(c, cxCard, cyCard, cw, ch, 13); c.fill();
-            c.shadowBlur = 0;
-            c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.4; c.stroke();
-            c.save();
-            roundRect(c, cxCard, cyCard, cw, ch, 13); c.clip();
-            c.fillStyle = cCard;
-            c.fillRect(cxCard, cyCard, cw, 6);
+            c.fillStyle = '#ffffff'; roundRect(c, cxCard, cyCard, cw, ch, 13); c.fill();
+            c.shadowBlur = 0; c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.4; c.stroke();
+            c.save(); roundRect(c, cxCard, cyCard, cw, ch, 13); c.clip();
+            c.fillStyle = cCard; c.fillRect(cxCard, cyCard, cw, 6);
             c.restore();
 
-            // Badge circular de ícone
             const iconeCard = obterIconeNo(item, `card_t_${idx}`) || cd.icon || '📌';
+            const badgeCy = cyCard + 6 + (headH - 6) / 2;
             c.fillStyle = hexParaRgba(cCard, 0.14);
-            c.beginPath(); c.arc(cxCard + 22, cyCard + 27, 13, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(cxCard + 22, badgeCy, 13, 0, Math.PI * 2); c.fill();
             c.font = '13px "Segoe UI Emoji", "Inter", sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillText(iconeCard, cxCard + 22, cyCard + 27.5);
+            c.fillText(iconeCard, cxCard + 22, badgeCy + 0.5);
 
             c.strokeStyle = '#f1f5f9'; c.lineWidth = 1.2;
-            c.beginPath(); c.moveTo(cxCard + 12, cyCard + 47); c.lineTo(cxCard + cw - 12, cyCard + 47); c.stroke();
+            c.beginPath(); c.moveTo(cxCard + 12, cyCard + headH + 4); c.lineTo(cxCard + cw - 12, cyCard + headH + 4); c.stroke();
             c.restore();
 
             registrarNo(keyBox, cxCard, cyCard, cw, ch, { color: cCard });
-            desenharSlot(`card_t_${idx}`, cd.title || `Card ${idx + 1}`, cxCard + 40, cyCard + 12, cw - 50, 30, {
+            desenharSlot(`card_t_${idx}`, cd.title || `Card ${idx + 1}`, cxCard + 40, cyCard + 9, cw - 50, headH - 8, {
               weight: '800', maxFont: Math.round(13.5 * fatorFonte), minFont: 9.5, color: '#0f172a', align: 'left', vAlign: 'middle'
             }, {
               get: () => cd.title || '',
@@ -3609,7 +3689,7 @@
               remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null,
               noAutoIcon: true
             });
-            desenharSlot(`card_d_${idx}`, cd.desc || '', cxCard + 12, cyCard + 52, cw - 24, Math.max(30, ch - 60), {
+            desenharSlot(`card_d_${idx}`, cd.desc || '', cxCard + 12, cyCard + headH + 9, cw - 24, Math.max(28, ch - headH - 16), {
               weight: '500', maxFont: Math.round(12 * fatorFonte), minFont: 8.5, color: '#475569', align: 'left', vAlign: 'top'
             }, {
               get: () => cd.desc || '',
@@ -3618,186 +3698,265 @@
               noAutoIcon: true
             });
           });
-
           desenharBotaoBrotar(w / 2, h - 16, cor, { kind: 'card_root' }, 11.5);
 
         // =========================================================================
-        // 6. ORBITAL (Núcleo + Órbita Interna + Satélites + Recolher/Expandir)
+        // 6. ORBITAL (Pré-medição + Órbitas dinâmicas + Anti-colisão 2D)
         // =========================================================================
         } else if (t === 'mm_orbital') {
           garantirEstruturaOrbital(item);
           const orbits = d.orbits;
           const totalO = Math.max(1, orbits.length);
-          const offC = obterOffsetNo(item, 'center');
-          const cx = w / 2 + offC.dx;
-          const cy = h / 2 + offC.dy;
           const minD = Math.min(w, h);
-          const rCore = Math.max(34, Math.min(54, minD * 0.11));
-          const rOrb1X = Math.max(rCore + 64, w * 0.25);
-          const rOrb1Y = Math.max(rCore + 58, h * 0.25);
-          const rOrb2X = Math.max(rOrb1X + 74, w * 0.42);
-          const rOrb2Y = Math.max(rOrb1Y + 66, h * 0.42);
+          const rCoreBase = Math.max(36, Math.min(54, minD * 0.11));
+          const medC = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Core', rCoreBase * 1.4, rCoreBase * 1.4, {
+            weight: '800', maxFont: Math.round(14.5 * fatorFonte), minFont: 9.5
+          }, { padX: 24, padY: 18, maxAutoW: 220 });
+          const rxCore = Math.max(rCoreBase, medC.w / 2 + 10);
+          const ryCore = Math.max(rCoreBase, medC.h / 2 + 10);
+
+          const offC = obterOffsetNo(item, 'center');
+          const centerNode = { key: 'center', cx: w / 2 + offC.dx, cy: h / 2 + offC.dy, w: rxCore * 2, h: ryCore * 2, rx: rxCore, ry: ryCore, fixed: true, extraB: 16 };
+          const todosNos = [centerNode];
+          const orbEntries = [];
+          const satEntries = [];
+          let maxOW = 96, maxOH = 36, maxSW = 86, maxSH = 28;
+
+          orbits.forEach((orb, oIdx) => {
+            const oKey = `orb_${oIdx}`;
+            const mO = medirCaixaNoMapa(c, item, oKey, orb.title || `Categoria ${oIdx + 1}`, Math.max(90, Math.min(120, w * 0.17)), 36, {
+              weight: '800', maxFont: Math.round(12.8 * fatorFonte), minFont: 9
+            }, { padX: 22, padY: 10, maxAutoW: 230 });
+            if (mO.w > maxOW) maxOW = mO.w;
+            if (mO.h > maxOH) maxOH = mO.h;
+            const sats = Array.isArray(orb.satellites) ? orb.satellites : [];
+            const satMeds = sats.map((sat, sIdx) => {
+              const sKey = `sat_${oIdx}_${sIdx}`;
+              const mS = medirCaixaNoMapa(c, item, sKey, sat.text || 'Subtópico', Math.max(80, Math.min(108, w * 0.15)), 28, {
+                weight: '600', maxFont: Math.round(11.5 * fatorFonte), minFont: 8.5
+              }, { padX: 18, padY: 8, maxAutoW: 220 });
+              if (mS.w > maxSW) maxSW = mS.w;
+              if (mS.h > maxSH) maxSH = mS.h;
+              return { sat, sIdx, sKey, mS };
+            });
+            orbEntries.push({ orb, oIdx, oKey, mO, satMeds, corO: ehMulti ? (orb.color || corRamo(oIdx)) : cor });
+          });
+
+          const rOrb1X = Math.max(rxCore + maxOW / 2 + 42, w * 0.25);
+          const rOrb1Y = Math.max(ryCore + maxOH / 2 + 38, h * 0.25);
+          const rOrb2X = Math.max(rOrb1X + maxOW / 2 + maxSW / 2 + 32, w * 0.42);
+          const rOrb2Y = Math.max(rOrb1Y + maxOH / 2 + maxSH / 2 + 30, h * 0.42);
+
+          orbEntries.forEach(o => {
+            const ang = (o.oIdx / totalO) * Math.PI * 2 - Math.PI / 2;
+            const offO = obterOffsetNo(item, o.oKey);
+            o.ang = ang;
+            o.cx = centerNode.cx + Math.cos(ang) * rOrb1X + offO.dx;
+            o.cy = centerNode.cy + Math.sin(ang) * rOrb1Y + offO.dy;
+            o.w = o.mO.w; o.h = o.mO.h; o.extraR = 18;
+            todosNos.push(o);
+
+            if (!o.orb.collapsed) {
+              const sats = o.satMeds;
+              const arcMax = Math.min((Math.PI * 2) / totalO * 0.78, Math.max(0.42, (sats.length - 1) * 0.36));
+              sats.forEach(sm => {
+                const frac = sats.length === 1 ? 0 : (sm.sIdx / (sats.length - 1)) - 0.5;
+                const sAng = ang + frac * arcMax;
+                const offS = obterOffsetNo(item, sm.sKey);
+                const sObj = {
+                  ...sm, oObj: o,
+                  cx: centerNode.cx + Math.cos(sAng) * rOrb2X + offS.dx,
+                  cy: centerNode.cy + Math.sin(sAng) * rOrb2Y + offS.dy,
+                  w: sm.mS.w, h: sm.mS.h
+                };
+                todosNos.push(sObj);
+                satEntries.push(sObj);
+              });
+            }
+          });
+
+          resolverColisoesNos(todosNos, 16, 22);
+          const fitO = enquadrarNosNoEspacoMapa(todosNos, w, h, 26);
+          w = fitO.w; h = fitO.h;
 
           c.save();
           c.strokeStyle = ehFundoEscuro ? 'rgba(96, 165, 250, 0.30)' : 'rgba(37, 99, 235, 0.24)';
           c.lineWidth = 1.6; c.setLineDash([5, 5]);
-          c.beginPath(); c.ellipse(cx, cy, rOrb1X, rOrb1Y, 0, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, rOrb1X, rOrb1Y, 0, 0, Math.PI * 2); c.stroke();
           c.strokeStyle = ehFundoEscuro ? 'rgba(148, 163, 184, 0.26)' : 'rgba(100, 116, 139, 0.24)';
           c.setLineDash([7, 6]);
-          c.beginPath(); c.ellipse(cx, cy, rOrb2X, rOrb2Y, 0, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, rOrb2X, rOrb2Y, 0, 0, Math.PI * 2); c.stroke();
           c.setLineDash([]);
           c.restore();
 
-          registrarNo('center', cx - rCore, cy - rCore, rCore * 2, rCore * 2, { color: cor });
-
-          orbits.forEach((orb, oIdx) => {
-            const ang = (oIdx / totalO) * Math.PI * 2 - Math.PI / 2;
-            const oKey = `orb_${oIdx}`;
-            const offO = obterOffsetNo(item, oKey);
-            const ox = cx + Math.cos(ang) * rOrb1X + offO.dx;
-            const oy = cy + Math.sin(ang) * rOrb1Y + offO.dy;
-            const corO = ehMulti ? (orb.color || corRamo(oIdx)) : cor;
-            const ow = Math.max(86, Math.min(120, w * 0.17));
-            const oh = 36;
-
+          // Conectores do centro -> órbitas e órbitas -> satélites
+          orbEntries.forEach(o => {
             c.save();
-            c.strokeStyle = hexParaRgba(corO, 0.45); c.lineWidth = 2;
-            c.beginPath(); c.moveTo(cx, cy); c.lineTo(ox, oy); c.stroke();
+            c.strokeStyle = hexParaRgba(o.corO, 0.45); c.lineWidth = 2;
+            c.beginPath(); c.moveTo(centerNode.cx, centerNode.cy); c.lineTo(o.cx, o.cy); c.stroke();
             c.restore();
-
-            const sats = Array.isArray(orb.satellites) ? orb.satellites : [];
-            if (!orb.collapsed) {
-              const arcMax = Math.min((Math.PI * 2) / totalO * 0.72, Math.max(0.38, (sats.length - 1) * 0.34));
-              sats.forEach((sat, sIdx) => {
-                const frac = sats.length === 1 ? 0 : (sIdx / (sats.length - 1)) - 0.5;
-                const sAng = ang + frac * arcMax;
-                const sKey = `sat_${oIdx}_${sIdx}`;
-                const offS = obterOffsetNo(item, sKey);
-                const sx = cx + Math.cos(sAng) * rOrb2X + offS.dx;
-                const sy = cy + Math.sin(sAng) * rOrb2Y + offS.dy;
-                const sw = Math.max(76, Math.min(106, w * 0.15));
-                const sh = 28;
-
-                c.save();
-                c.strokeStyle = hexParaRgba(corO, 0.65); c.lineWidth = 1.6;
-                c.beginPath(); c.moveTo(ox, oy); c.lineTo(sx, sy); c.stroke();
-                c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 7;
-                c.fillStyle = '#ffffff';
-                roundRect(c, sx - sw / 2, sy - sh / 2, sw, sh, sh / 2); c.fill();
-                c.shadowBlur = 0;
-                c.strokeStyle = corO; c.lineWidth = 1.6; c.stroke();
-                c.restore();
-
-                registrarNo(sKey, sx - sw / 2, sy - sh / 2, sw, sh, { color: corO });
-                desenharSlot(sKey, sat.text || 'Subtópico', sx - sw / 2 + 8, sy - sh / 2 + 3, sw - 16, sh - 6, {
-                  weight: '600', maxFont: Math.round(11.5 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
-                }, {
-                  get: () => sat.text || '',
-                  set: (v) => { sat.text = v.trim() || 'Item'; },
-                  remove: () => { sats.splice(sIdx, 1); }
-                });
-              });
-            }
-
+          });
+          satEntries.forEach(s => {
             c.save();
-            c.shadowColor = 'rgba(15, 23, 42, 0.15)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
-            c.fillStyle = corO;
-            roundRect(c, ox - ow / 2, oy - oh / 2, ow, oh, oh / 2); c.fill();
+            c.strokeStyle = hexParaRgba(s.oObj.corO, 0.65); c.lineWidth = 1.6;
+            c.beginPath(); c.moveTo(s.oObj.cx, s.oObj.cy); c.lineTo(s.cx, s.cy); c.stroke();
             c.restore();
-
-            registrarNo(oKey, ox - ow / 2, oy - oh / 2, ow, oh, { color: corO });
-            desenharSlot(oKey, orb.title || `Categoria ${oIdx + 1}`, ox - ow / 2 + 10, oy - oh / 2 + 4, ow - 20, oh - 8, {
-              weight: '800', maxFont: Math.round(12.8 * fatorFonte), minFont: 9, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
-            }, {
-              get: () => orb.title || '',
-              set: (v) => { orb.title = v.trim() || 'Categoria'; },
-              remove: orbits.length > 1 ? () => { orbits.splice(oIdx, 1); } : null,
-              addChildPayload: { kind: 'orbital_sat', orbIdx: oIdx },
-              nodeRef: orb
-            });
-
-            if (orb.collapsed && sats.length > 0) {
-              desenharSeloRecolhido(ox + ow / 2 + 12, oy, sats.length, corO, orb);
-            } else {
-              desenharBotaoBrotar(ox + ow / 2 + 3, oy, corO, { kind: 'orbital_sat', orbIdx: oIdx }, 8.5);
-            }
           });
 
+          // Satélites (órbita externa)
+          satEntries.forEach(s => {
+            const sx = s.cx - s.w / 2, sy = s.cy - s.h / 2;
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 7;
+            c.fillStyle = '#ffffff';
+            roundRect(c, sx, sy, s.w, s.h, s.h / 2); c.fill();
+            c.shadowBlur = 0;
+            c.strokeStyle = s.oObj.corO; c.lineWidth = 1.6; c.stroke();
+            c.restore();
+
+            registrarNo(s.sKey, sx, sy, s.w, s.h, { color: s.oObj.corO });
+            desenharSlot(s.sKey, s.sat.text || 'Subtópico', sx + 8, sy + 3, s.w - 16, s.h - 6, {
+              weight: '600', maxFont: Math.round(11.5 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
+            }, {
+              get: () => s.sat.text || '',
+              set: (v) => { s.sat.text = v.trim() || 'Item'; },
+              remove: () => { s.oObj.orb.satellites.splice(s.sIdx, 1); }
+            });
+          });
+
+          // Categorias (órbita interna)
+          orbEntries.forEach(o => {
+            const ox = o.cx - o.w / 2, oy = o.cy - o.h / 2;
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.15)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
+            c.fillStyle = o.corO;
+            roundRect(c, ox, oy, o.w, o.h, o.h / 2); c.fill();
+            c.restore();
+
+            registrarNo(o.oKey, ox, oy, o.w, o.h, { color: o.corO });
+            desenharSlot(o.oKey, o.orb.title || `Categoria ${o.oIdx + 1}`, ox + 10, oy + 4, o.w - 20, o.h - 8, {
+              weight: '800', maxFont: Math.round(12.8 * fatorFonte), minFont: 9, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
+            }, {
+              get: () => o.orb.title || '',
+              set: (v) => { o.orb.title = v.trim() || 'Categoria'; },
+              remove: orbits.length > 1 ? () => { orbits.splice(o.oIdx, 1); } : null,
+              addChildPayload: { kind: 'orbital_sat', orbIdx: o.oIdx },
+              nodeRef: o.orb
+            });
+
+            const qtdSats = Array.isArray(o.orb.satellites) ? o.orb.satellites.length : 0;
+            if (o.orb.collapsed && qtdSats > 0) desenharSeloRecolhido(o.cx + o.w / 2 + 12, o.cy, qtdSats, o.corO, o.orb);
+            else desenharBotaoBrotar(o.cx + o.w / 2 + 4, o.cy, o.corO, { kind: 'orbital_sat', orbIdx: o.oIdx }, 8.5);
+          });
+
+          // Núcleo central
           c.save();
           c.fillStyle = hexParaRgba(cor, 0.16);
-          c.beginPath(); c.arc(cx, cy, rCore + 8, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx + 8, centerNode.ry + 8, 0, 0, Math.PI * 2); c.fill();
           c.shadowColor = 'rgba(15, 23, 42, 0.22)'; c.shadowBlur = 15;
           c.fillStyle = '#0f172a';
-          c.beginPath(); c.arc(cx, cy, rCore, 0, Math.PI * 2); c.fill();
-          c.shadowBlur = 0;
-          c.strokeStyle = '#60a5fa'; c.lineWidth = 2; c.stroke();
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx, centerNode.ry, 0, 0, Math.PI * 2); c.fill();
+          c.shadowBlur = 0; c.strokeStyle = '#60a5fa'; c.lineWidth = 2; c.stroke();
           c.restore();
 
-          const sCore = rCore * 1.48;
-          desenharSlot('center', d.center || item.title || 'Core', cx - sCore / 2, cy - sCore / 2, sCore, sCore, {
+          registrarNo('center', centerNode.cx - centerNode.rx, centerNode.cy - centerNode.ry, centerNode.rx * 2, centerNode.ry * 2, { color: cor });
+          desenharSlot('center', d.center || item.title || 'Core', centerNode.cx - centerNode.rx * 0.74, centerNode.cy - centerNode.ry * 0.72, centerNode.rx * 1.48, centerNode.ry * 1.44, {
             weight: '800', maxFont: Math.round(14.5 * fatorFonte), minFont: 9.5, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
           }, {
             get: () => d.center || item.title || 'Core',
             set: (v) => { d.center = v.trim() || 'Core'; item.title = d.center; },
             addChildPayload: { kind: 'orbital_ring' }
           });
-
-          desenharBotaoBrotar(cx + rCore * 0.78, cy + rCore * 0.78, '#2563eb', { kind: 'orbital_ring' }, 10);
+          desenharBotaoBrotar(centerNode.cx + centerNode.rx * 0.76, centerNode.cy + centerNode.ry * 0.76, '#2563eb', { kind: 'orbital_ring' }, 10);
 
         // =========================================================================
-        // 7. ORGÂNICO (Ramos Cônicos Fluidos + Recolher/Expandir)
+        // 7. ORGÂNICO (Ramos Cônicos Fluidos com Largura e Altura Dinâmicas)
         // =========================================================================
         } else if (t === 'mm_organico') {
           garantirEstruturaArvore(item);
           const bRight = d.branchesRight;
           const bLeft = d.branchesLeft;
+
+          const medRoot = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Ideia Central', 136, 68, {
+            weight: '800', maxFont: Math.round(15.5 * fatorFonte), minFont: 10
+          }, { padX: 30, padY: 22, maxAutoW: 260 });
+          const rootRx = Math.max(66, medRoot.w / 2 + 10);
+          const rootRy = Math.max(34, medRoot.h / 2 + 8);
+
+          const medirLadoOrg = (branches, ladoTag) => {
+            const colMaxW = [];
+            const rec = (no, path, nivel) => {
+              const key = `tr_${ladoTag}_${path.join('_')}`;
+              const m = medirCaixaNoMapa(c, item, key, no.text || 'Ideia', 96, 28, {
+                weight: nivel === 1 ? '800' : '600', italic: nivel === 1,
+                maxFont: Math.round((nivel === 1 ? 14.5 : 12.2) * fatorFonte), minFont: 9
+              }, { padX: 16, padY: 8, maxAutoW: 230 });
+              no._mw = m.w; no._mh = m.h;
+              const segReq = Math.max(106, m.w + 34);
+              colMaxW[nivel - 1] = Math.max(colMaxW[nivel - 1] || 106, segReq);
+              const filhos = (!no.collapsed && Array.isArray(no.children) && nivel < MM_MAX_PROFUNDIDADE) ? no.children : [];
+              let sH = 0;
+              filhos.forEach((ch, ci) => { sH += rec(ch, [...path, ci], nivel + 1); });
+              no._subH = Math.max(m.h + 24, sH);
+              return no._subH;
+            };
+            let totalH = 0;
+            (branches || []).forEach((br, bi) => { totalH += rec(br, [bi], 1); });
+            return { colMaxW, totalH };
+          };
+
+          const infoR = medirLadoOrg(bRight, 'R');
+          const infoL = medirLadoOrg(bLeft, 'L');
+          const sumCols = (arr) => arr.reduce((a, v) => a + v, 0) + (arr.length > 0 ? 28 : 0);
+          const wEsq = sumCols(infoL.colMaxW);
+          const wDir = sumCols(infoR.colMaxW);
+
+          w = Math.max(w, wEsq + rootRx * 2 + wDir + 40);
+          h = Math.max(h, infoR.totalH + 36, infoL.totalH + 36, rootRy * 2 + 44);
+
           const temEsq = bLeft.length > 0, temDir = bRight.length > 0;
           const offR = obterOffsetNo(item, 'center');
-          const rootRx = Math.max(66, Math.min(92, w * 0.11));
-          const rootRy = Math.max(34, Math.min(48, h * 0.12));
-          const rootCx = ((temEsq && temDir) ? w * 0.5 : (temDir ? rootRx + 30 : w - rootRx - 30)) + offR.dx;
+          const baseCx = (temEsq && temDir)
+            ? Math.max(wEsq + rootRx + 18, Math.min(w - wDir - rootRx - 18, w * 0.5))
+            : (temDir ? (rootRx + 28) : (w - rootRx - 28));
+          const rootCx = baseCx + offR.dx;
           const rootCy = h * 0.5 + offR.dy;
 
-          const desenharRamoOrgLado = (branches, dir) => {
+          const desenharRamoOrgLado = (branches, dir, infoLado) => {
             if (!branches || branches.length === 0) return;
             const ladoTag = dir > 0 ? 'R' : 'L';
-            const totalF = Math.max(1, branches.reduce((acc, br) => acc + contarFolhasArvore(br), 0));
-            const profMax = Math.max(1, Math.min(MM_MAX_PROFUNDIDADE, profundidadeMaximaArvore(branches)));
-            const areaX = dir > 0 ? (w - (rootCx + rootRx) - 24) : (rootCx - rootRx - 24);
-            const segW = Math.max(90, areaX / profMax);
-            const unitH = (h - 36) / totalF;
+            const somaH = Math.max(1, infoLado.totalH);
+            const escalaH = (h - 36) > somaH ? ((h - 36) / somaH) : 1;
 
             const desenharGalho = (no, path, yStart, spanH, nivel, corG, startX, startY) => {
               const key = `tr_${ladoTag}_${path.join('_')}`;
               const off = obterOffsetNo(item, key);
+              const segW = infoLado.colMaxW[nivel - 1] || Math.max(106, (no._mw || 96) + 34);
               const tipY = yStart + spanH / 2 + off.dy;
-              const endX = startX + dir * (segW * 0.92) + off.dx;
-              const midCurvaX = startX + dir * (segW * 0.34);
+              const endX = startX + dir * segW + off.dx;
+              const midCurvaX = startX + dir * Math.min(34, segW * 0.24);
 
               const wIni = nivel === 1 ? 9.5 : (nivel === 2 ? 4.2 : 2.5);
               const wFim = nivel === 1 ? 3.2 : 1.8;
               desenharRamoOrganico(
                 c, startX, startY,
                 midCurvaX, startY + (tipY - startY) * 0.18,
-                midCurvaX + dir * 12, tipY,
+                midCurvaX + dir * 10, tipY,
                 endX, tipY,
                 corG, wIni, wFim
               );
 
+              const txtW = Math.max(58, Math.abs(endX - midCurvaX) - 8);
+              const txtH = Math.max(26, no._mh || 26);
               const txtX = Math.min(midCurvaX, endX) + 4;
-              const txtW = Math.max(54, Math.abs(endX - midCurvaX) - 8);
-              const txtH = 26;
-              const txtY = tipY - txtH - 3;
+              const txtY = tipY - txtH - 4;
 
               registrarNo(key, txtX, txtY, txtW, txtH + 6, { color: corG });
               desenharSlot(key, no.text || 'Ideia', txtX, txtY, txtW, txtH, {
-                weight: nivel === 1 ? '800' : '600',
-                italic: nivel === 1,
-                maxFont: Math.round((nivel === 1 ? 14.5 : 12.2) * fatorFonte),
-                minFont: 9,
+                weight: nivel === 1 ? '800' : '600', italic: nivel === 1,
+                maxFont: Math.round((nivel === 1 ? 14.5 : 12.2) * fatorFonte), minFont: 9,
                 color: ehFundoEscuro ? '#f8fafc' : (nivel === 1 ? corG : '#1e293b'),
-                align: dir > 0 ? 'left' : 'right',
-                vAlign: 'bottom'
+                align: dir > 0 ? 'left' : 'right', vAlign: 'bottom'
               }, {
                 get: () => no.text || '',
                 set: (v) => { no.text = v.trim() || 'Ideia'; },
@@ -3811,39 +3970,35 @@
               if (!no.collapsed && filhos.length > 0 && nivel < MM_MAX_PROFUNDIDADE) {
                 let cyF = yStart;
                 filhos.forEach((ch, cIdx) => {
-                  const sp = contarFolhasArvore(ch) * unitH;
+                  const sp = (ch._subH || 48) * escalaH;
                   desenharGalho(ch, [...path, cIdx], cyF, sp, nivel + 1, corG, endX, tipY);
                   cyF += sp;
                 });
               }
 
-              if (no.collapsed && qtdOcultos > 0) {
-                desenharSeloRecolhido(endX + dir * 15, tipY, qtdOcultos, corG, no);
-              } else if (nivel < MM_MAX_PROFUNDIDADE) {
-                desenharBotaoBrotar(endX + dir * 10, tipY, corG, { kind: 'tree_child', side: ladoTag, path }, 8);
-              }
+              if (no.collapsed && qtdOcultos > 0) desenharSeloRecolhido(endX + dir * 15, tipY, qtdOcultos, corG, no);
+              else if (nivel < MM_MAX_PROFUNDIDADE) desenharBotaoBrotar(endX + dir * 10, tipY, corG, { kind: 'tree_child', side: ladoTag, path }, 8);
             };
 
             let curY = 18;
             branches.forEach((br, idx) => {
-              const sp = contarFolhasArvore(br) * unitH;
+              const sp = (br._subH || 54) * escalaH;
               const corG = ehMulti ? (br.color || PALETA_ORGANICA[(idx + (dir < 0 ? 3 : 0)) % PALETA_ORGANICA.length]) : cor;
-              desenharGalho(br, [idx], curY, sp, 1, corG, rootCx + dir * (rootRx * 0.82), rootCy);
+              desenharGalho(br, [idx], curY, sp, 1, corG, rootCx + dir * (rootRx * 0.84), rootCy);
               curY += sp;
             });
           };
 
-          desenharRamoOrgLado(bRight, 1);
-          desenharRamoOrgLado(bLeft, -1);
+          desenharRamoOrgLado(bRight, 1, infoR);
+          desenharRamoOrgLado(bLeft, -1, infoL);
 
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 14; c.shadowOffsetY = 3;
           c.fillStyle = '#ffffff';
           c.beginPath(); c.ellipse(rootCx, rootCy, rootRx, rootRy, 0, 0, Math.PI * 2); c.fill();
-          c.shadowBlur = 0;
-          c.strokeStyle = '#0f172a'; c.lineWidth = 2.6; c.stroke();
+          c.shadowBlur = 0; c.strokeStyle = '#0f172a'; c.lineWidth = 2.6; c.stroke();
           c.strokeStyle = hexParaRgba(cor, 0.35); c.lineWidth = 1.4;
-          c.beginPath(); c.ellipse(rootCx, rootCy, rootRx - 5, rootRy - 5, 0, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.ellipse(rootCx, rootCy, Math.max(10, rootRx - 5), Math.max(10, rootRy - 5), 0, 0, Math.PI * 2); c.stroke();
           c.restore();
 
           registrarNo('center', rootCx - rootRx, rootCy - rootRy, rootRx * 2, rootRy * 2, { color: cor });
@@ -3854,12 +4009,11 @@
             set: (v) => { d.center = v.trim() || 'Ideia Central'; item.title = d.center; },
             addChildPayload: { kind: 'tree_root', side: 'R' }
           });
-
-          desenharBotaoBrotar(rootCx + rootRx + 4, rootCy, '#0d9488', { kind: 'tree_root', side: 'R' }, 10);
-          desenharBotaoBrotar(rootCx - rootRx - 4, rootCy, '#d97706', { kind: 'tree_root', side: 'L' }, 10);
+          desenharBotaoBrotar(rootCx + rootRx + 5, rootCy, '#0d9488', { kind: 'tree_root', side: 'R' }, 10);
+          desenharBotaoBrotar(rootCx - rootRx - 5, rootCy, '#d97706', { kind: 'tree_root', side: 'L' }, 10);
 
         // =========================================================================
-        // 8. DUPLA BOLHA A vs B (REFORMULADO — 3 Zonas Balanceadas, Zero Colisão)
+        // 8. DUPLA BOLHA A vs B (3 Colunas Dinâmicas + Polos Expansíveis + Zero Colisão)
         // =========================================================================
         } else if (t === 'comparativo') {
           if (!Array.isArray(d.itemsA) || d.itemsA.length === 0) d.itemsA = ['Aspecto A1', 'Aspecto A2'];
@@ -3870,138 +4024,196 @@
           const corB = ehMulti ? '#059669' : '#0891b2';
           const corM = ehMulti ? '#d97706' : '#7c3aed';
 
-          const offA = obterOffsetNo(item, 'colA'), offB = obterOffsetNo(item, 'colB');
-          const rMain = Math.max(42, Math.min(62, Math.min(w, h) * 0.14));
-          const ax = w * 0.31 + offA.dx, ay = h * 0.50 + offA.dy;
-          const bx = w * 0.69 + offB.dx, by = h * 0.50 + offB.dy;
+          const rBaseP = Math.max(44, Math.min(60, Math.min(w, h) * 0.14));
+          const medA = medirCaixaNoMapa(c, item, 'colA', d.colA || 'Conceito A', rBaseP * 1.4, rBaseP * 1.4, { weight: '800', maxFont: Math.round(15.5 * fatorFonte), minFont: 10 }, { padX: 26, padY: 20, maxAutoW: 210 });
+          const medB = medirCaixaNoMapa(c, item, 'colB', d.colB || 'Conceito B', rBaseP * 1.4, rBaseP * 1.4, { weight: '800', maxFont: Math.round(15.5 * fatorFonte), minFont: 10 }, { padX: 26, padY: 20, maxAutoW: 210 });
+          const rxA = Math.max(rBaseP, medA.w / 2 + 10), ryA = Math.max(rBaseP, medA.h / 2 + 10);
+          const rxB = Math.max(rBaseP, medB.w / 2 + 10), ryB = Math.max(rBaseP, medB.h / 2 + 10);
 
-          const itemW = Math.max(104, Math.min(144, w * 0.18));
-          const itemH = Math.max(34, Math.min(46, (h - 44) / Math.max(itemsA.length, itemsB.length, 3) - 10));
-          const bothW = Math.max(106, Math.min(138, w * 0.17));
-          const bothH = Math.max(32, Math.min(44, (h - 70) / Math.max(both.length, 2) - 10));
-
-          const calcColPos = (lista, colX, prefix) => {
-            const stepY = (h - 52) / Math.max(1, lista.length);
-            return lista.map((_, i) => {
-              const off = obterOffsetNo(item, `${prefix}_${i}`);
-              return { cx: colX + off.dx, cy: 26 + stepY * i + stepY / 2 + off.dy };
-            });
-          };
-
-          const posA = calcColPos(itemsA, itemW / 2 + 12, 'itemA');
-          const posB = calcColPos(itemsB, w - itemW / 2 - 12, 'itemB');
-          const posBoth = calcColPos(both, w * 0.5, 'both');
-
-          // Curvas suaves
-          posA.forEach(p => desenharCurvaConector(c, ax - rMain * 0.85, ay, p.cx + itemW / 2, p.cy, hexParaRgba(corA, 0.72), 2.2));
-          posB.forEach(p => desenharCurvaConector(c, bx + rMain * 0.85, by, p.cx - itemW / 2, p.cy, hexParaRgba(corB, 0.72), 2.2));
-          posBoth.forEach(p => {
-            desenharCurvaConector(c, ax + rMain * 0.85, ay, p.cx - bothW / 2, p.cy, hexParaRgba(corM, 0.75), 2);
-            desenharCurvaConector(c, bx - rMain * 0.85, by, p.cx + bothW / 2, p.cy, hexParaRgba(corM, 0.75), 2);
+          const medirListaComp = (lista, prefix) => lista.map((val, i) => {
+            const key = `${prefix}_${i}`;
+            const m = medirCaixaNoMapa(c, item, key, String(val), 112, 36, { weight: '700', maxFont: Math.round(12.2 * fatorFonte), minFont: 8.5 }, { padX: 18, padY: 10, maxAutoW: 210 });
+            return { key, idx: i, val, w: m.w, h: m.h };
           });
 
-          const desenharChipComp = (cx0, cy0, cw, ch, bordaCor, fillSoft, key, val, onSet, onRem) => {
+          const listA = medirListaComp(itemsA, 'itemA');
+          const listB = medirListaComp(itemsB, 'itemB');
+          const listM = medirListaComp(both, 'both');
+
+          const colAW = Math.max(112, ...listA.map(x => x.w));
+          const colBW = Math.max(112, ...listB.map(x => x.w));
+          const colMW = Math.max(112, ...listM.map(x => x.w));
+          const gapCol = 32;
+          const reqW = 16 + colAW + gapCol + rxA * 2 + gapCol + colMW + gapCol + rxB * 2 + gapCol + colBW + 16;
+
+          const alturaCol = (arr) => arr.reduce((acc, x) => acc + x.h + 14, 0) + 54;
+          const reqH = Math.max(alturaCol(listA), alturaCol(listB), alturaCol(listM), Math.max(ryA, ryB) * 2 + 76);
+
+          w = Math.max(w, reqW);
+          h = Math.max(h, reqH);
+
+          const extraW = Math.max(0, w - reqW);
+          const gEff = gapCol + extraW / 4;
+          const xColA = 16 + colAW / 2;
+          const xPoleA = 16 + colAW + gEff + rxA;
+          const xColM = xPoleA + rxA + gEff + colMW / 2;
+          const xPoleB = xColM + colMW / 2 + gEff + rxB;
+          const xColB = xPoleB + rxB + gEff + colBW / 2;
+
+          const offA = obterOffsetNo(item, 'colA'), offB = obterOffsetNo(item, 'colB');
+          const poleA = { key: 'colA', cx: xPoleA + offA.dx, cy: h * 0.5 + offA.dy, rx: rxA, ry: ryA, w: rxA * 2, h: ryA * 2, fixed: true };
+          const poleB = { key: 'colB', cx: xPoleB + offB.dx, cy: h * 0.5 + offB.dy, rx: rxB, ry: ryB, w: rxB * 2, h: ryB * 2, fixed: true };
+
+          const posicionarColuna = (arr, colCx) => {
+            const totalH = arr.reduce((a, x) => a + x.h, 0) + Math.max(0, arr.length - 1) * 14;
+            let curY = Math.max(22, (h - 36 - totalH) / 2);
+            arr.forEach(p => {
+              const off = obterOffsetNo(item, p.key);
+              p.cx = colCx + off.dx;
+              p.cy = curY + p.h / 2 + off.dy;
+              curY += p.h + 14;
+            });
+          };
+          posicionarColuna(listA, xColA);
+          posicionarColuna(listM, xColM);
+          posicionarColuna(listB, xColB);
+
+          const todosComp = [poleA, poleB, ...listA, ...listM, ...listB];
+          resolverColisoesNos(todosComp, 14, 18);
+          const fitComp = enquadrarNosNoEspacoMapa(todosComp, w, h, 24);
+          w = fitComp.w; h = Math.max(fitComp.h, h);
+
+          // Curvas suaves
+          listA.forEach(p => desenharCurvaConector(c, poleA.cx - poleA.rx * 0.88, poleA.cy, p.cx + p.w / 2, p.cy, hexParaRgba(corA, 0.72), 2.2));
+          listB.forEach(p => desenharCurvaConector(c, poleB.cx + poleB.rx * 0.88, poleB.cy, p.cx - p.w / 2, p.cy, hexParaRgba(corB, 0.72), 2.2));
+          listM.forEach(p => {
+            desenharCurvaConector(c, poleA.cx + poleA.rx * 0.88, poleA.cy, p.cx - p.w / 2, p.cy, hexParaRgba(corM, 0.75), 2);
+            desenharCurvaConector(c, poleB.cx - poleB.rx * 0.88, poleB.cy, p.cx + p.w / 2, p.cy, hexParaRgba(corM, 0.75), 2);
+          });
+
+          const desenharChipComp = (p, bordaCor, fillSoft, onSet, onRem) => {
+            const x0 = p.cx - p.w / 2, y0 = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
-            c.fillStyle = '#ffffff';
-            roundRect(c, cx0 - cw / 2, cy0 - ch / 2, cw, ch, 10); c.fill();
-            c.shadowBlur = 0;
-            c.fillStyle = fillSoft;
-            roundRect(c, cx0 - cw / 2, cy0 - ch / 2, cw, ch, 10); c.fill();
+            c.fillStyle = '#ffffff'; roundRect(c, x0, y0, p.w, p.h, 10); c.fill();
+            c.shadowBlur = 0; c.fillStyle = fillSoft; roundRect(c, x0, y0, p.w, p.h, 10); c.fill();
             c.strokeStyle = bordaCor; c.lineWidth = 1.8; c.stroke();
             c.restore();
 
-            registrarNo(key, cx0 - cw / 2, cy0 - ch / 2, cw, ch, { color: bordaCor });
-            desenharSlot(key, String(val), cx0 - cw / 2 + 8, cy0 - ch / 2 + 3, cw - 16, ch - 6, {
+            registrarNo(p.key, x0, y0, p.w, p.h, { color: bordaCor });
+            desenharSlot(p.key, String(p.val), x0 + 8, y0 + 3, p.w - 16, p.h - 6, {
               weight: '700', maxFont: Math.round(12.2 * fatorFonte), minFont: 8.5, color: '#0f172a', align: 'center', vAlign: 'middle'
-            }, { get: () => String(val || ''), set: onSet, remove: onRem });
+            }, { get: () => String(p.val || ''), set: onSet, remove: onRem });
           };
 
-          posA.forEach((p, i) => desenharChipComp(p.cx, p.cy, itemW, itemH, corA, hexParaRgba(corA, 0.08), `itemA_${i}`, itemsA[i], v => { itemsA[i] = v.trim() || 'Aspecto A'; }, itemsA.length > 1 ? () => { itemsA.splice(i, 1); } : null));
-          posB.forEach((p, i) => desenharChipComp(p.cx, p.cy, itemW, itemH, corB, hexParaRgba(corB, 0.08), `itemB_${i}`, itemsB[i], v => { itemsB[i] = v.trim() || 'Aspecto B'; }, itemsB.length > 1 ? () => { itemsB.splice(i, 1); } : null));
-          posBoth.forEach((p, i) => desenharChipComp(p.cx, p.cy, bothW, bothH, corM, hexParaRgba(corM, 0.12), `both_${i}`, both[i], v => { both[i] = v.trim() || 'Em comum'; }, both.length > 1 ? () => { both.splice(i, 1); } : null));
+          listA.forEach(p => desenharChipComp(p, corA, hexParaRgba(corA, 0.08), v => { itemsA[p.idx] = v.trim() || 'Aspecto A'; }, itemsA.length > 1 ? () => { itemsA.splice(p.idx, 1); } : null));
+          listB.forEach(p => desenharChipComp(p, corB, hexParaRgba(corB, 0.08), v => { itemsB[p.idx] = v.trim() || 'Aspecto B'; }, itemsB.length > 1 ? () => { itemsB.splice(p.idx, 1); } : null));
+          listM.forEach(p => desenharChipComp(p, corM, hexParaRgba(corM, 0.12), v => { both[p.idx] = v.trim() || 'Em comum'; }, both.length > 1 ? () => { both.splice(p.idx, 1); } : null));
 
-          // Polos A e B
           [
-            { cx: ax, cy: ay, bg: corA, key: 'colA', val: d.colA || 'Conceito A', set: v => { d.colA = v.trim() || 'Conceito A'; } },
-            { cx: bx, cy: by, bg: corB, key: 'colB', val: d.colB || 'Conceito B', set: v => { d.colB = v.trim() || 'Conceito B'; } }
+            { pole: poleA, bg: corA, val: d.colA || 'Conceito A', set: v => { d.colA = v.trim() || 'Conceito A'; } },
+            { pole: poleB, bg: corB, val: d.colB || 'Conceito B', set: v => { d.colB = v.trim() || 'Conceito B'; } }
           ].forEach(m => {
+            const { pole } = m;
             c.save();
             c.fillStyle = hexParaRgba(m.bg, 0.16);
-            c.beginPath(); c.arc(m.cx, m.cy, rMain + 6, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(pole.cx, pole.cy, pole.rx + 6, pole.ry + 6, 0, 0, Math.PI * 2); c.fill();
             c.shadowColor = 'rgba(15, 23, 42, 0.18)'; c.shadowBlur = 14;
             c.fillStyle = m.bg;
-            c.beginPath(); c.arc(m.cx, m.cy, rMain, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(pole.cx, pole.cy, pole.rx, pole.ry, 0, 0, Math.PI * 2); c.fill();
             c.restore();
 
-            registrarNo(m.key, m.cx - rMain, m.cy - rMain, rMain * 2, rMain * 2, { color: m.bg });
-            const side = rMain * 1.48;
-            desenharSlot(m.key, m.val, m.cx - side / 2, m.cy - side / 2, side, side, {
+            registrarNo(pole.key, pole.cx - pole.rx, pole.cy - pole.ry, pole.rx * 2, pole.ry * 2, { color: m.bg });
+            desenharSlot(pole.key, m.val, pole.cx - pole.rx * 0.74, pole.cy - pole.ry * 0.72, pole.rx * 1.48, pole.ry * 1.44, {
               weight: '800', maxFont: Math.round(15.5 * fatorFonte), minFont: 10, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
             }, { get: () => m.val, set: m.set });
           });
 
-          desenharBotaoBrotar(itemW / 2 + 12, h - 14, corA, { kind: 'comp_a' }, 10);
-          desenharBotaoBrotar(w * 0.5, h - 14, corM, { kind: 'comp_both' }, 10);
-          desenharBotaoBrotar(w - itemW / 2 - 12, h - 14, corB, { kind: 'comp_b' }, 10);
+          desenharBotaoBrotar(listA[0]?.cx || xColA, h - 14, corA, { kind: 'comp_a' }, 10);
+          desenharBotaoBrotar(listM[0]?.cx || xColM, h - 14, corM, { kind: 'comp_both' }, 10);
+          desenharBotaoBrotar(listB[0]?.cx || xColB, h - 14, corB, { kind: 'comp_b' }, 10);
 
         // =========================================================================
-        // 9. FLUXOGRAMA (REFORMULADO — Pílula Início/Fim, Processo, Decisão Sim/Não e Setas Vetoriais)
+        // 9. FLUXOGRAMA (Blocos Dinâmicos que Empurram Etapas Vizinhas + Decisão Sim/Não)
         // =========================================================================
         } else if (t === 'mm_fluxo') {
           garantirEstruturaFluxograma(item);
           const fNodes = d.flowNodes;
           const temDecisao = fNodes.some(n => n.kind === 'decision');
           const modoVert = (item.treeDir === 'vertical') || (h > w * 1.05);
-          const pad = 16;
+          const pad = 18;
+
+          const fMeds = fNodes.map((fn, idx) => {
+            const key = `flow_${idx}`;
+            const ehDec = fn.kind === 'decision';
+            const minW = modoVert ? 176 : 126;
+            const minH = ehDec ? 62 : 52;
+            const m = medirCaixaNoMapa(c, item, key, fn.text || `Etapa ${idx + 1}`, minW, minH, {
+              weight: '700', maxFont: Math.round(13 * fatorFonte), minFont: 8.5
+            }, { padX: ehDec ? 56 : 28, padY: ehDec ? 24 : 14, maxAutoW: 260 });
+            let mNo = null;
+            if (ehDec) {
+              mNo = medirCaixaNoMapa(c, item, `flow_no_${idx}`, fn.noBranch || 'Ação alternativa', 124, 42, {
+                weight: '600', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5
+              }, { padX: 20, padY: 10, maxAutoW: 220 });
+            }
+            return { fn, idx, key, w: m.w, h: m.h, mNo };
+          });
 
           if (modoVert) {
-            const boxW = Math.min(260, temDecisao ? w * 0.52 : w - pad * 2);
-            const mainX = temDecisao ? 22 : (w - boxW) / 2;
-            const slotH = (h - pad * 2 - 34) / fNodes.length;
-            const boxH = Math.max(40, Math.min(68, slotH - 26));
+            const gapY = 34;
+            const maxMainW = Math.max(180, ...fMeds.map(m => m.w));
+            const maxNoW = temDecisao ? Math.max(126, ...fMeds.map(m => m.mNo ? m.mNo.w : 0)) : 0;
+            const reqW = temDecisao ? (pad * 2 + maxMainW + 46 + maxNoW) : (pad * 2 + maxMainW);
+            const reqH = pad + fMeds.reduce((a, m) => a + Math.max(m.h, m.mNo ? m.mNo.h : 0) + gapY, 0) + 28;
+            w = Math.max(w, reqW);
+            h = Math.max(h, reqH);
 
-            fNodes.forEach((fn, idx) => {
-              const key = `flow_${idx}`;
-              const off = obterOffsetNo(item, key);
-              const nx = mainX + off.dx, ny = pad + idx * slotH + off.dy;
+            const mainCenterX = temDecisao ? (pad + maxMainW / 2) : (w / 2);
+            let curY = pad;
+            fMeds.forEach(m => {
+              const off = obterOffsetNo(item, m.key);
+              const rowSpanH = Math.max(m.h, m.mNo ? m.mNo.h : 0);
+              m.nx = mainCenterX - m.w / 2 + off.dx;
+              m.ny = curY + (rowSpanH - m.h) / 2 + off.dy;
+              curY += rowSpanH + gapY;
+            });
+
+            fMeds.forEach((m, idx) => {
+              const { fn, key, nx, ny, w: boxW, h: boxH } = m;
               const cItem = fn.kind === 'terminal' ? '#059669' : (fn.kind === 'decision' ? '#d97706' : corRamo(idx));
-
-              if (idx < fNodes.length - 1) {
-                const nextOff = obterOffsetNo(item, `flow_${idx + 1}`);
-                const xStart = nx + boxW / 2, yStart = ny + boxH;
-                const xEnd = mainX + nextOff.dx + boxW / 2, yEnd = pad + (idx + 1) * slotH + nextOff.dy;
-                desenharCurvaConector(c, xStart, yStart, xEnd, yEnd - 2, cItem, 2.4, true);
+              if (idx < fMeds.length - 1) {
+                const nxt = fMeds[idx + 1];
+                const yStart = ny + boxH + (fn.kind === 'decision' ? 6 : 0);
+                const yEnd = nxt.ny - (nxt.fn.kind === 'decision' ? 6 : 0);
+                desenharCurvaConector(c, nx + boxW / 2, yStart, nxt.nx + nxt.w / 2, yEnd - 2, cItem, 2.4, true);
                 if (fn.kind === 'decision') {
                   c.save(); c.fillStyle = '#059669'; c.font = '800 10px "Inter", sans-serif';
                   c.textAlign = 'left'; c.textBaseline = 'middle';
-                  c.fillText('Sim', xStart + 8, (yStart + yEnd) / 2); c.restore();
+                  c.fillText('Sim', nx + boxW / 2 + 8, (yStart + yEnd) / 2); c.restore();
                 }
               }
 
-              // Desenha bloco conforme o tipo
               c.save();
               c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
               if (fn.kind === 'decision') {
                 c.fillStyle = '#fffbeb';
                 c.beginPath();
-                c.moveTo(nx + boxW / 2, ny - 4); c.lineTo(nx + boxW, ny + boxH / 2);
-                c.lineTo(nx + boxW / 2, ny + boxH + 4); c.lineTo(nx, ny + boxH / 2);
+                c.moveTo(nx + boxW / 2, ny - 6); c.lineTo(nx + boxW + 4, ny + boxH / 2);
+                c.lineTo(nx + boxW / 2, ny + boxH + 6); c.lineTo(nx - 4, ny + boxH / 2);
                 c.closePath(); c.fill();
                 c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2.2; c.stroke();
               } else if (fn.kind === 'terminal') {
-                c.fillStyle = cItem;
-                roundRect(c, nx, ny, boxW, boxH, boxH / 2); c.fill();
+                c.fillStyle = cItem; roundRect(c, nx, ny, boxW, boxH, boxH / 2); c.fill();
               } else {
-                c.fillStyle = '#ffffff';
-                roundRect(c, nx, ny, boxW, boxH, 10); c.fill();
+                c.fillStyle = '#ffffff'; roundRect(c, nx, ny, boxW, boxH, 10); c.fill();
                 c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2; c.stroke();
                 c.fillStyle = cItem; roundRect(c, nx, ny, 6, boxH, 4); c.fill();
               }
               c.restore();
 
               registrarNo(key, nx, ny, boxW, boxH, { color: cItem });
-              desenharSlot(key, fn.text || `Etapa ${idx + 1}`, nx + (fn.kind === 'decision' ? boxW * 0.18 : 14), ny + 4, boxW - (fn.kind === 'decision' ? boxW * 0.36 : 24), boxH - 8, {
+              desenharSlot(key, fn.text || `Etapa ${idx + 1}`, nx + (fn.kind === 'decision' ? boxW * 0.16 : 14), ny + 4, boxW - (fn.kind === 'decision' ? boxW * 0.32 : 24), boxH - 8, {
                 weight: '700', maxFont: Math.round(13 * fatorFonte), minFont: 8.5,
                 color: fn.kind === 'terminal' ? '#ffffff' : '#0f172a', align: 'center', vAlign: 'middle', darkBg: fn.kind === 'terminal'
               }, {
@@ -4011,37 +4223,48 @@
                 flowNode: fn
               });
 
-              // Ramo "Não" à direita para blocos de Decisão
-              if (fn.kind === 'decision') {
-                const bxNo = nx + boxW + 38, bwNo = Math.max(100, w - bxNo - 16), bhNo = Math.max(36, boxH * 0.78), byNo = ny + (boxH - bhNo) / 2;
-                desenharCurvaConector(c, nx + boxW, ny + boxH / 2, bxNo - 2, ny + boxH / 2, '#e11d48', 2, true);
+              if (fn.kind === 'decision' && m.mNo) {
+                const bxNo = nx + boxW + 42, bwNo = m.mNo.w, bhNo = m.mNo.h, byNo = ny + (boxH - bhNo) / 2;
+                desenharCurvaConector(c, nx + boxW + 4, ny + boxH / 2, bxNo - 2, ny + boxH / 2, '#e11d48', 2, true);
                 c.save(); c.fillStyle = '#e11d48'; c.font = '800 10px "Inter", sans-serif'; c.textAlign = 'center';
-                c.fillText('Não', nx + boxW + 19, ny + boxH / 2 - 8);
+                c.fillText('Não', nx + boxW + 22, ny + boxH / 2 - 8);
                 c.fillStyle = '#fff1f2'; roundRect(c, bxNo, byNo, bwNo, bhNo, 9); c.fill();
                 c.strokeStyle = '#fb7185'; c.lineWidth = 1.6; c.stroke(); c.restore();
-
+                registrarNo(`flow_no_${idx}`, bxNo, byNo, bwNo, bhNo, { color: '#e11d48' });
                 desenharSlot(`flow_no_${idx}`, fn.noBranch || 'Ação alternativa', bxNo + 8, byNo + 3, bwNo - 16, bhNo - 6, {
                   weight: '600', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5, color: '#9f1239', align: 'center', vAlign: 'middle'
                 }, { get: () => fn.noBranch || '', set: (v) => { fn.noBranch = v.trim() || 'Revisar'; } });
               }
             });
-            desenharBotaoBrotar(mainX + boxW / 2, h - 16, cor, { kind: 'flow_step' }, 11.5);
+            desenharBotaoBrotar(mainCenterX, h - 18, cor, { kind: 'flow_step' }, 11.5);
           } else {
-            const slotW = (w - pad * 2 - 34) / fNodes.length;
-            const boxW = Math.max(88, slotW - 28);
-            const boxH = Math.max(54, Math.min(82, temDecisao ? h * 0.34 : h * 0.46));
-            const mainY = temDecisao ? 36 : (h - boxH) / 2;
+            const gapX = 36;
+            const maxMainH = Math.max(58, ...fMeds.map(m => m.h));
+            const maxNoH = temDecisao ? Math.max(46, ...fMeds.map(m => m.mNo ? m.mNo.h : 0)) : 0;
+            const reqW = pad + fMeds.reduce((a, m) => a + Math.max(m.w, m.mNo ? m.mNo.w : 0) + gapX, 0) + 28;
+            const reqH = temDecisao ? (36 + maxMainH + 54 + maxNoH + 22) : Math.max(180, maxMainH + 64);
+            w = Math.max(w, reqW);
+            h = Math.max(h, reqH);
 
-            fNodes.forEach((fn, idx) => {
-              const key = `flow_${idx}`;
-              const off = obterOffsetNo(item, key);
-              const nx = pad + idx * slotW + off.dx, ny = mainY + off.dy;
+            const mainCenterY = temDecisao ? (36 + maxMainH / 2) : (h / 2);
+            let curX = pad;
+            fMeds.forEach(m => {
+              const off = obterOffsetNo(item, m.key);
+              const colSpanW = Math.max(m.w, m.mNo ? m.mNo.w : 0);
+              m.nx = curX + (colSpanW - m.w) / 2 + off.dx;
+              m.ny = mainCenterY - m.h / 2 + off.dy;
+              curX += colSpanW + gapX;
+            });
+
+            fMeds.forEach((m, idx) => {
+              const { fn, key, nx, ny, w: boxW, h: boxH } = m;
               const cItem = fn.kind === 'terminal' ? '#059669' : (fn.kind === 'decision' ? '#d97706' : corRamo(idx));
-
-              if (idx < fNodes.length - 1) {
-                const nextOff = obterOffsetNo(item, `flow_${idx + 1}`);
-                const x1 = nx + boxW, y1 = ny + boxH / 2;
-                const x2 = pad + (idx + 1) * slotW + nextOff.dx, y2 = mainY + nextOff.dy + boxH / 2;
+              if (idx < fMeds.length - 1) {
+                const nxt = fMeds[idx + 1];
+                const x1 = nx + boxW + (fn.kind === 'decision' ? 4 : 0);
+                const y1 = ny + boxH / 2;
+                const x2 = nxt.nx - (nxt.fn.kind === 'decision' ? 4 : 0);
+                const y2 = nxt.ny + nxt.h / 2;
                 desenharCurvaConector(c, x1, y1, x2 - 2, y2, cItem, 2.4, true);
                 if (fn.kind === 'decision') {
                   c.save(); c.fillStyle = '#059669'; c.font = '800 10px "Inter", sans-serif';
@@ -4059,11 +4282,9 @@
                 c.closePath(); c.fill();
                 c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2.2; c.stroke();
               } else if (fn.kind === 'terminal') {
-                c.fillStyle = cItem;
-                roundRect(c, nx, ny, boxW, boxH, boxH / 2); c.fill();
+                c.fillStyle = cItem; roundRect(c, nx, ny, boxW, boxH, boxH / 2); c.fill();
               } else {
-                c.fillStyle = '#ffffff';
-                roundRect(c, nx, ny, boxW, boxH, 11); c.fill();
+                c.fillStyle = '#ffffff'; roundRect(c, nx, ny, boxW, boxH, 11); c.fill();
                 c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2; c.stroke();
                 c.fillStyle = cItem; roundRect(c, nx, ny, boxW, 5, 4); c.fill();
               }
@@ -4080,194 +4301,256 @@
                 flowNode: fn
               });
 
-              // Ramo "Não" abaixo para blocos de Decisão
-              if (fn.kind === 'decision') {
-                const byNo = ny + boxH + 46, bhNo = Math.max(40, Math.min(58, h - byNo - 14));
-                const bxNo = nx - 6, bwNo = boxW + 12;
+              if (fn.kind === 'decision' && m.mNo) {
+                const byNo = ny + boxH + 46, bwNo = m.mNo.w, bhNo = m.mNo.h, bxNo = nx + boxW / 2 - bwNo / 2;
                 desenharCurvaConector(c, nx + boxW / 2, ny + boxH + 10, nx + boxW / 2, byNo - 2, '#e11d48', 2, true);
                 c.save(); c.fillStyle = '#e11d48'; c.font = '800 10px "Inter", sans-serif'; c.textAlign = 'left';
                 c.fillText('Não', nx + boxW / 2 + 8, ny + boxH + 28);
                 c.fillStyle = '#fff1f2'; roundRect(c, bxNo, byNo, bwNo, bhNo, 10); c.fill();
                 c.strokeStyle = '#fb7185'; c.lineWidth = 1.6; c.stroke(); c.restore();
-
+                registrarNo(`flow_no_${idx}`, bxNo, byNo, bwNo, bhNo, { color: '#e11d48' });
                 desenharSlot(`flow_no_${idx}`, fn.noBranch || 'Ação alternativa', bxNo + 8, byNo + 4, bwNo - 16, bhNo - 8, {
                   weight: '600', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5, color: '#9f1239', align: 'center', vAlign: 'middle'
                 }, { get: () => fn.noBranch || '', set: (v) => { fn.noBranch = v.trim() || 'Revisar'; } });
               }
             });
-            desenharBotaoBrotar(w - 18, mainY + boxH / 2, cor, { kind: 'flow_step' }, 11.5);
+            desenharBotaoBrotar(w - 18, mainCenterY, cor, { kind: 'flow_step' }, 11.5);
           }
 
         // =========================================================================
-        // 10. CICLO CONTÍNUO (REFORMULADO — Anel com Setas Vetoriais + Núcleo Central)
+        // 10. CICLO CONTÍNUO (Pré-medição + Raios Dinâmicos + Anti-Colisão 2D)
         // =========================================================================
         } else if (t === 'mm_ciclo') {
           if (!Array.isArray(d.nodes) || d.nodes.length === 0) d.nodes = ['Ouvir', 'Compreender', 'Praticar', 'Revisar'];
           const nodes = d.nodes;
           const total = Math.max(1, nodes.length);
-          const cx = w / 2, cy = h / 2;
-          const bw = Math.max(96, Math.min(156, w * 0.25));
-          const bh = Math.max(40, Math.min(58, h * 0.14));
-          const rx = Math.max(bw * 0.72, w / 2 - bw / 2 - 18);
-          const ry = Math.max(bh * 1.05, h / 2 - bh / 2 - 18);
 
-          // Arcos direcionais entre fases (com ponta de seta vetorial real!)
+          const medCen = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Ciclo', 76, 76, {
+            weight: '800', maxFont: Math.round(13 * fatorFonte), minFont: 9
+          }, { padX: 24, padY: 20, maxAutoW: 180 });
+          const rxIn = Math.max(38, medCen.w / 2 + 8);
+          const ryIn = Math.max(38, medCen.h / 2 + 8);
+
+          const phaseList = nodes.map((nd, idx) => {
+            const key = `node_${idx}`;
+            const m = medirCaixaNoMapa(c, item, key, String(nd), 118, 42, {
+              weight: '700', maxFont: Math.round(13 * fatorFonte), minFont: 8.5
+            }, { padX: 46, padY: 10, maxAutoW: 230 });
+            return { nd, idx, key, w: m.w, h: m.h, cItem: corRamo(idx) };
+          });
+
+          const maxPW = Math.max(118, ...phaseList.map(p => p.w));
+          const maxPH = Math.max(44, ...phaseList.map(p => p.h));
+          const rx = Math.max(rxIn + maxPW / 2 + 44, w / 2 - maxPW / 2 - 22);
+          const ry = Math.max(ryIn + maxPH / 2 + 40, h / 2 - maxPH / 2 - 22);
+
+          const offC = obterOffsetNo(item, 'center');
+          const centerNode = { key: 'center', cx: w / 2 + offC.dx, cy: h / 2 + offC.dy, rx: rxIn, ry: ryIn, w: rxIn * 2, h: ryIn * 2, fixed: true, extraB: 16 };
+          phaseList.forEach(p => {
+            const ang = (p.idx / total) * Math.PI * 2 - Math.PI / 2;
+            const off = obterOffsetNo(item, p.key);
+            p.ang = ang;
+            p.cx = centerNode.cx + Math.cos(ang) * rx + off.dx;
+            p.cy = centerNode.cy + Math.sin(ang) * ry + off.dy;
+          });
+
+          const todosCiclo = [centerNode, ...phaseList];
+          resolverColisoesNos(todosCiclo, 16, 22);
+          const fitC = enquadrarNosNoEspacoMapa(todosCiclo, w, h, 24);
+          w = fitC.w; h = fitC.h;
+
+          // Arcos direcionais com seta entre as fases
           for (let i = 0; i < total; i++) {
             const a1 = (i / total) * Math.PI * 2 - Math.PI / 2;
             const a2 = ((i + 1) / total) * Math.PI * 2 - Math.PI / 2;
             const aMid = (a1 + a2) / 2;
             const cArc = corRamo(i);
             c.save();
-            c.strokeStyle = hexParaRgba(cArc, 0.78);
-            c.lineWidth = 3;
-            c.beginPath();
-            c.ellipse(cx, cy, rx, ry, 0, a1 + 0.16, a2 - 0.16);
-            c.stroke();
-            const px = cx + Math.cos(aMid) * rx, py = cy + Math.sin(aMid) * ry;
+            c.strokeStyle = hexParaRgba(cArc, 0.78); c.lineWidth = 3;
+            c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, rx, ry, 0, a1 + 0.16, a2 - 0.16); c.stroke();
+            const px = centerNode.cx + Math.cos(aMid) * rx, py = centerNode.cy + Math.sin(aMid) * ry;
             const angTan = Math.atan2(Math.cos(aMid) * ry, -Math.sin(aMid) * rx);
             c.strokeStyle = cArc;
             desenharPontaSeta(c, px, py, angTan, 11);
             c.restore();
           }
 
-          // Núcleo central editável
-          const rIn = Math.max(34, Math.min(54, Math.min(rx, ry) * 0.42));
           c.save();
           c.fillStyle = ehFundoEscuro ? 'rgba(30, 41, 59, 0.92)' : '#f8fafc';
           c.strokeStyle = ehFundoEscuro ? '#475569' : '#cbd5e1'; c.lineWidth = 1.6;
-          c.beginPath(); c.arc(cx, cy, rIn, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.beginPath(); c.ellipse(centerNode.cx, centerNode.cy, centerNode.rx, centerNode.ry, 0, 0, Math.PI * 2); c.fill(); c.stroke();
           c.restore();
 
-          const sIn = rIn * 1.48;
-          desenharSlot('center', d.center || item.title || 'Ciclo', cx - sIn / 2, cy - sIn / 2, sIn, sIn, {
+          registrarNo('center', centerNode.cx - centerNode.rx, centerNode.cy - centerNode.ry, centerNode.rx * 2, centerNode.ry * 2, { color: cor });
+          desenharSlot('center', d.center || item.title || 'Ciclo', centerNode.cx - centerNode.rx * 0.74, centerNode.cy - centerNode.ry * 0.72, centerNode.rx * 1.48, centerNode.ry * 1.44, {
             weight: '800', maxFont: Math.round(13 * fatorFonte), minFont: 9, color: ehFundoEscuro ? '#f8fafc' : '#334155', align: 'center', vAlign: 'middle', darkBg: ehFundoEscuro
           }, {
             get: () => d.center || item.title || 'Ciclo',
             set: (v) => { d.center = v.trim() || 'Ciclo'; item.title = d.center; }
           });
 
-          // Cartões numerados das fases
-          nodes.forEach((nd, idx) => {
-            const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
-            const key = `node_${idx}`;
-            const off = obterOffsetNo(item, key);
-            const nx = cx + Math.cos(ang) * rx + off.dx;
-            const ny = cy + Math.sin(ang) * ry + off.dy;
-            const cItem = corRamo(idx);
-
+          phaseList.forEach(p => {
+            const x0 = p.cx - p.w / 2, y0 = p.cy - p.h / 2;
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.12)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff';
-            roundRect(c, nx - bw / 2, ny - bh / 2, bw, bh, 12); c.fill();
-            c.shadowBlur = 0; c.strokeStyle = cItem; c.lineWidth = 2.2; c.stroke();
-            c.fillStyle = cItem;
-            c.beginPath(); c.arc(nx - bw / 2 + 18, ny, 11, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ffffff'; roundRect(c, x0, y0, p.w, p.h, 12); c.fill();
+            c.shadowBlur = 0; c.strokeStyle = p.cItem; c.lineWidth = 2.2; c.stroke();
+            c.fillStyle = p.cItem; c.beginPath(); c.arc(x0 + 18, p.cy, 11, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#ffffff'; c.font = '800 11px "Inter", sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillText(String(idx + 1), nx - bw / 2 + 18, ny + 0.5);
+            c.fillText(String(p.idx + 1), x0 + 18, p.cy + 0.5);
             c.restore();
 
-            registrarNo(key, nx - bw / 2, ny - bh / 2, bw, bh, { color: cItem });
-            desenharSlot(key, String(nd), nx - bw / 2 + 34, ny - bh / 2 + 4, bw - 42, bh - 8, {
+            registrarNo(p.key, x0, y0, p.w, p.h, { color: p.cItem });
+            desenharSlot(p.key, String(p.nd), x0 + 34, y0 + 4, p.w - 42, p.h - 8, {
               weight: '700', maxFont: Math.round(13 * fatorFonte), minFont: 8.5, color: '#0f172a', align: 'left', vAlign: 'middle'
             }, {
-              get: () => String(nodes[idx] || ''),
-              set: (v) => { nodes[idx] = v.trim() || 'Fase'; },
-              remove: nodes.length > 1 ? () => { nodes.splice(idx, 1); } : null
+              get: () => String(nodes[p.idx] || ''),
+              set: (v) => { nodes[p.idx] = v.trim() || 'Fase'; },
+              remove: nodes.length > 1 ? () => { nodes.splice(p.idx, 1); } : null
             });
           });
-
-          desenharBotaoBrotar(cx, cy + rIn + 4, cor, { kind: 'cycle_node' }, 10.5);
+          desenharBotaoBrotar(centerNode.cx, centerNode.cy + centerNode.ry + 4, cor, { kind: 'cycle_node' }, 10.5);
 
         // =========================================================================
-        // 11. LINHA DO TEMPO (REFORMULADO — Eixo Clean + Pílula de Marco + Cards Alternados)
+        // 11. LINHA DO TEMPO (Cards Expansíveis que Empurram os Marcos Vizinhos)
         // =========================================================================
         } else if (t === 'linha_tempo') {
           if (!Array.isArray(d.events) || d.events.length === 0) d.events = [{ time: 'Past', label: 'I studied' }, { time: 'Present', label: 'I study' }, { time: 'Future', label: 'I will study' }];
           const events = d.events;
           const modoVert = h > w * 0.95;
 
+          const evMeds = events.map((ev, idx) => {
+            const mT = medirCaixaNoMapa(c, item, `ev_time_${idx}`, ev.time, 118, 22, { weight: '800', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5 }, { padX: 28, padY: 4, maxAutoW: 240 });
+            const mL = medirCaixaNoMapa(c, item, `ev_label_${idx}`, ev.label, 124, 34, { weight: '600', maxFont: Math.round(12.2 * fatorFonte), minFont: 8.5 }, { padX: 22, padY: 10, maxAutoW: 250 });
+            const pillH = Math.max(22, mT.h + 2);
+            const bw = Math.max(134, mT.w, mL.w);
+            const bh = Math.max(66, pillH + mL.h + 16);
+            return { ev, idx, bw, bh, pillH, cItem: corRamo(idx) };
+          });
+
           if (modoVert) {
+            const maxCardW = Math.max(140, ...evMeds.map(m => m.bw));
+            const reqW = (maxCardW + 44) * 2;
+            const reqH = 26 + evMeds.reduce((a, m) => a + m.bh + 18, 0) + 34;
+            w = Math.max(w, reqW);
+            h = Math.max(h, reqH);
             const midX = w / 2;
+
             c.save(); c.strokeStyle = cor; c.lineWidth = 3.5; c.lineCap = 'round';
             c.beginPath(); c.moveTo(midX, 18); c.lineTo(midX, h - 34); c.stroke(); c.restore();
-            const slotH = (h - 60) / events.length;
-            events.forEach((ev, idx) => {
-              const cy = 22 + slotH * idx + slotH / 2;
-              const esq = idx % 2 === 0;
-              const cItem = corRamo(idx);
-              const bw = Math.max(100, midX - 38), bh = Math.max(54, Math.min(82, slotH - 12));
-              const bx = esq ? (midX - 24 - bw) : (midX + 24), by = cy - bh / 2;
+
+            const extraY = Math.max(0, (h - reqH) / Math.max(1, evMeds.length));
+            let curY = 22;
+            evMeds.forEach(m => {
+              const esq = m.idx % 2 === 0;
+              const off = obterOffsetNo(item, `ev_box_${m.idx}`);
+              const slotSpan = m.bh + 18 + extraY;
+              const cy = curY + slotSpan / 2 + off.dy;
+              const bx = (esq ? (midX - 24 - m.bw) : (midX + 24)) + off.dx;
+              const by = cy - m.bh / 2;
+              curY += slotSpan;
 
               c.save();
-              c.strokeStyle = hexParaRgba(cItem, 0.7); c.lineWidth = 2;
-              c.beginPath(); c.moveTo(midX, cy); c.lineTo(esq ? (bx + bw) : bx, cy); c.stroke();
-              c.fillStyle = '#ffffff'; c.strokeStyle = cItem; c.lineWidth = 3.2;
+              c.strokeStyle = hexParaRgba(m.cItem, 0.7); c.lineWidth = 2;
+              c.beginPath(); c.moveTo(midX, cy); c.lineTo(esq ? (bx + m.bw) : bx, cy); c.stroke();
+              c.fillStyle = '#ffffff'; c.strokeStyle = m.cItem; c.lineWidth = 3.2;
               c.beginPath(); c.arc(midX, cy, 8, 0, Math.PI * 2); c.fill(); c.stroke();
 
               c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
-              c.fillStyle = '#ffffff'; roundRect(c, bx, by, bw, bh, 11); c.fill();
-              c.shadowBlur = 0; c.strokeStyle = hexParaRgba(cItem, 0.55); c.lineWidth = 1.6; c.stroke();
-              c.fillStyle = cItem; roundRect(c, bx + 8, by + 7, bw - 16, 20, 6); c.fill();
+              c.fillStyle = '#ffffff'; roundRect(c, bx, by, m.bw, m.bh, 11); c.fill();
+              c.shadowBlur = 0; c.strokeStyle = hexParaRgba(m.cItem, 0.55); c.lineWidth = 1.6; c.stroke();
+              c.fillStyle = m.cItem; roundRect(c, bx + 8, by + 7, m.bw - 16, m.pillH, 6); c.fill();
               c.restore();
 
-              registrarNo(`ev_box_${idx}`, bx, by, bw, bh, { color: cItem });
-              desenharSlot(`ev_time_${idx}`, ev.time, bx + 12, by + 8, bw - 24, 18, {
+              registrarNo(`ev_box_${m.idx}`, bx, by, m.bw, m.bh, { color: m.cItem });
+              desenharSlot(`ev_time_${m.idx}`, m.ev.time, bx + 12, by + 8, m.bw - 24, m.pillH - 2, {
                 weight: '800', maxFont: Math.round(11.5 * fatorFonte), minFont: 8.5, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
-              }, { get: () => ev.time || '', set: v => { ev.time = v.trim() || 'Marco'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
-              desenharSlot(`ev_label_${idx}`, ev.label, bx + 10, by + 31, bw - 20, bh - 36, {
+              }, { get: () => m.ev.time || '', set: v => { m.ev.time = v.trim() || 'Marco'; }, remove: events.length > 1 ? () => { events.splice(m.idx, 1); } : null });
+              desenharSlot(`ev_label_${m.idx}`, m.ev.label, bx + 10, by + 11 + m.pillH, m.bw - 20, Math.max(22, m.bh - m.pillH - 16), {
                 weight: '600', maxFont: Math.round(12.2 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
-              }, { get: () => ev.label || '', set: v => { ev.label = v.trim() || '...'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
+              }, { get: () => m.ev.label || '', set: v => { m.ev.label = v.trim() || '...'; }, remove: events.length > 1 ? () => { events.splice(m.idx, 1); } : null });
             });
             desenharBotaoBrotar(midX, h - 18, cor, { kind: 'timeline_event' }, 11.5);
           } else {
-            const midY = h / 2;
+            const maxTopH = Math.max(70, ...evMeds.filter(m => m.idx % 2 === 0).map(m => m.bh));
+            const maxBotH = Math.max(70, ...evMeds.filter(m => m.idx % 2 === 1).map(m => m.bh));
+            const reqW = 24 + evMeds.reduce((a, m) => a + m.bw + 16, 0) + 38;
+            const reqH = maxTopH + maxBotH + 74;
+            w = Math.max(w, reqW);
+            h = Math.max(h, reqH);
+            const midY = Math.max(maxTopH + 34, h / 2);
+
             c.save(); c.strokeStyle = cor; c.lineWidth = 3.5; c.lineCap = 'round';
             c.beginPath(); c.moveTo(20, midY); c.lineTo(w - 36, midY); c.stroke(); c.restore();
-            const slotW = (w - 60) / events.length;
-            events.forEach((ev, idx) => {
-              const cx = 24 + slotW * idx + slotW / 2;
-              const acima = idx % 2 === 0;
-              const cItem = corRamo(idx);
-              const bw = Math.max(106, slotW - 14), bh = Math.max(66, midY - 30);
-              const bx = cx - bw / 2, by = acima ? (midY - 20 - bh) : (midY + 20);
+
+            const extraX = Math.max(0, (w - reqW) / Math.max(1, evMeds.length));
+            let curX = 24;
+            evMeds.forEach(m => {
+              const acima = m.idx % 2 === 0;
+              const off = obterOffsetNo(item, `ev_box_${m.idx}`);
+              const slotSpan = m.bw + 16 + extraX;
+              const cx = curX + slotSpan / 2 + off.dx;
+              const bx = cx - m.bw / 2;
+              const by = (acima ? (midY - 22 - m.bh) : (midY + 22)) + off.dy;
+              curX += slotSpan;
 
               c.save();
-              c.strokeStyle = hexParaRgba(cItem, 0.7); c.lineWidth = 2;
-              c.beginPath(); c.moveTo(cx, midY); c.lineTo(cx, acima ? (by + bh) : by); c.stroke();
-              c.fillStyle = '#ffffff'; c.strokeStyle = cItem; c.lineWidth = 3.2;
+              c.strokeStyle = hexParaRgba(m.cItem, 0.7); c.lineWidth = 2;
+              c.beginPath(); c.moveTo(cx, midY); c.lineTo(cx, acima ? (by + m.bh) : by); c.stroke();
+              c.fillStyle = '#ffffff'; c.strokeStyle = m.cItem; c.lineWidth = 3.2;
               c.beginPath(); c.arc(cx, midY, 8, 0, Math.PI * 2); c.fill(); c.stroke();
 
               c.shadowColor = 'rgba(15, 23, 42, 0.09)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
-              c.fillStyle = '#ffffff'; roundRect(c, bx, by, bw, bh, 11); c.fill();
-              c.shadowBlur = 0; c.strokeStyle = hexParaRgba(cItem, 0.55); c.lineWidth = 1.6; c.stroke();
-              c.fillStyle = cItem; roundRect(c, bx + 8, by + 7, bw - 16, 22, 6); c.fill();
+              c.fillStyle = '#ffffff'; roundRect(c, bx, by, m.bw, m.bh, 11); c.fill();
+              c.shadowBlur = 0; c.strokeStyle = hexParaRgba(m.cItem, 0.55); c.lineWidth = 1.6; c.stroke();
+              c.fillStyle = m.cItem; roundRect(c, bx + 8, by + 7, m.bw - 16, m.pillH, 6); c.fill();
               c.restore();
 
-              registrarNo(`ev_box_${idx}`, bx, by, bw, bh, { color: cItem });
-              desenharSlot(`ev_time_${idx}`, ev.time, bx + 12, by + 8, bw - 24, 20, {
+              registrarNo(`ev_box_${m.idx}`, bx, by, m.bw, m.bh, { color: m.cItem });
+              desenharSlot(`ev_time_${m.idx}`, m.ev.time, bx + 12, by + 8, m.bw - 24, m.pillH - 2, {
                 weight: '800', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
-              }, { get: () => ev.time || '', set: v => { ev.time = v.trim() || 'Marco'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
-              desenharSlot(`ev_label_${idx}`, ev.label, bx + 10, by + 33, bw - 20, bh - 38, {
+              }, { get: () => m.ev.time || '', set: v => { m.ev.time = v.trim() || 'Marco'; }, remove: events.length > 1 ? () => { events.splice(m.idx, 1); } : null });
+              desenharSlot(`ev_label_${m.idx}`, m.ev.label, bx + 10, by + 11 + m.pillH, m.bw - 20, Math.max(24, m.bh - m.pillH - 16), {
                 weight: '600', maxFont: Math.round(12.2 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'center', vAlign: 'middle'
-              }, { get: () => ev.label || '', set: v => { ev.label = v.trim() || '...'; }, remove: events.length > 1 ? () => { events.splice(idx, 1); } : null });
+              }, { get: () => m.ev.label || '', set: v => { m.ev.label = v.trim() || '...'; }, remove: events.length > 1 ? () => { events.splice(m.idx, 1); } : null });
             });
             desenharBotaoBrotar(w - 18, midY, cor, { kind: 'timeline_event' }, 11.5);
           }
 
         // =========================================================================
-        // 12. TÓPICOS ESTRUTURADOS (REFORMULADO — Painel Editorial com Faixas em Camadas)
+        // 12. TÓPICOS ESTRUTURADOS (Faixas Dinâmicas que Empurram os Itens Abaixo)
         // =========================================================================
         } else if (t === 'informativo') {
           if (!Array.isArray(d.topics) || d.topics.length === 0) d.topics = ['Tópico 1', 'Tópico 2'];
           const topicos = d.topics;
-          const headerH = 42;
+          const medH = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Tópicos Essenciais', w - 16, 42, {
+            weight: '800', maxFont: Math.round(15 * fatorFonte), minFont: 10
+          }, { padX: 28, padY: 12, maxAutoW: 780 });
+          const topMeds = topicos.map((topico, idx) => {
+            const m = medirCaixaNoMapa(c, item, `topic_${idx}`, String(topico), w - 16, 44, {
+              weight: '600', maxFont: Math.round(14 * fatorFonte), minFont: 9.5
+            }, { padX: 68, padY: 14, maxAutoW: 780 });
+            return { topico, idx, w: m.w, h: m.h };
+          });
 
-          // Cabeçalho do painel
+          const headerH = Math.max(42, medH.h);
+          w = Math.max(w, medH.w + 16, ...topMeds.map(m => m.w + 16));
+          const startY = headerH + 18;
+          const sumTopH = topMeds.reduce((a, m) => a + m.h + 10, 0);
+          h = Math.max(h, startY + sumTopH + 34);
+          const extraRow = Math.max(0, (h - startY - 34 - sumTopH) / Math.max(1, topMeds.length));
+
+          let curY = startY;
+          topMeds.forEach(m => {
+            m.ry = curY;
+            m.boxH = m.h + extraRow;
+            curY += m.boxH + 10;
+          });
+
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
-          c.fillStyle = '#0f172a';
-          roundRect(c, 8, 6, w - 16, headerH, 12); c.fill();
+          c.fillStyle = '#0f172a'; roundRect(c, 8, 6, w - 16, headerH, 12); c.fill();
           c.restore();
 
           registrarNo('center', 8, 6, w - 16, headerH, { color: cor });
@@ -4278,27 +4561,23 @@
             set: v => { d.center = v.trim() || 'Tópicos'; item.title = d.center; }
           });
 
-          const startY = headerH + 18;
-          const rowH = (h - startY - 34) / topicos.length;
-          // Espinha lateral discreta conectando os tópicos
-          if (topicos.length > 1) {
+          if (topMeds.length > 1) {
             c.save();
             c.strokeStyle = ehFundoEscuro ? 'rgba(148, 163, 184, 0.35)' : '#cbd5e1'; c.lineWidth = 2;
-            c.beginPath(); c.moveTo(31, startY + rowH * 0.5); c.lineTo(31, startY + rowH * (topicos.length - 0.5)); c.stroke();
+            c.beginPath();
+            c.moveTo(31, topMeds[0].ry + topMeds[0].boxH / 2);
+            c.lineTo(31, topMeds[topMeds.length - 1].ry + topMeds[topMeds.length - 1].boxH / 2);
+            c.stroke();
             c.restore();
           }
 
-          topicos.forEach((topico, idx) => {
-            const ry = startY + idx * rowH;
-            const boxH = Math.max(36, rowH - 10);
+          topMeds.forEach(({ topico, idx, ry, boxH }) => {
             const cItem = corRamo(idx);
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.08)'; c.shadowBlur = 9; c.shadowOffsetY = 2;
-            c.fillStyle = '#ffffff';
-            roundRect(c, 8, ry, w - 16, boxH, 11); c.fill();
+            c.fillStyle = '#ffffff'; roundRect(c, 8, ry, w - 16, boxH, 11); c.fill();
             c.shadowBlur = 0; c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.4; c.stroke();
-            c.fillStyle = cItem;
-            roundRect(c, 8, ry, 6, boxH, 4); c.fill();
+            c.fillStyle = cItem; roundRect(c, 8, ry, 6, boxH, 4); c.fill();
             c.beginPath(); c.arc(31, ry + boxH / 2, 12, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#ffffff'; c.font = '800 11.5px "Inter", sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -4317,28 +4596,43 @@
           desenharBotaoBrotar(w / 2, h - 16, cor, { kind: 'info_topic' }, 11.5);
 
         // =========================================================================
-        // 13. BARRAS DE DOMÍNIO (REFORMULADO — Dashboard com Escala e Média Automática)
+        // 13. BARRAS DE DOMÍNIO (Rótulos e Linhas Dinâmicas + Média Automática)
         // =========================================================================
         } else if (t === 'estatistico') {
           if (!Array.isArray(d.items) || d.items.length === 0) d.items = [{ label: 'Speaking', val: 85 }, { label: 'Listening', val: 75 }];
           const itens = d.items;
           const media = Math.round(itens.reduce((s, it) => s + Math.max(0, Math.min(100, Number(it.val) || 0)), 0) / Math.max(1, itens.length));
 
-          // Cartão dashboard branco elevado
+          const medTit = medirCaixaNoMapa(c, item, 'center', d.center || item.title || 'Painel de Domínio', 240, 30, {
+            weight: '800', maxFont: Math.round(14.5 * fatorFonte), minFont: 10
+          }, { padX: 20, padY: 8, maxAutoW: 520 });
+          const stMeds = itens.map((it, idx) => {
+            const m = medirCaixaNoMapa(c, item, `stat_label_${idx}`, it.label, 108, 38, {
+              weight: '700', maxFont: Math.round(13.5 * fatorFonte), minFont: 9.5
+            }, { padX: 12, padY: 10, maxAutoW: 240 });
+            return { it, idx, w: m.w, h: m.h };
+          });
+
+          const lblW = Math.max(108, Math.min(240, ...stMeds.map(m => m.w)));
+          const topY = Math.max(50, medTit.h + 22);
+          const sumH = stMeds.reduce((a, m) => a + m.h + 8, 0);
+          w = Math.max(w, medTit.w + 138, lblW + 250);
+          h = Math.max(h, topY + sumH + 40);
+          const extraH = Math.max(0, (h - topY - 40 - sumH) / Math.max(1, stMeds.length));
+
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
-          c.fillStyle = '#ffffff';
-          roundRect(c, 4, 4, w - 8, h - 26, 15); c.fill();
+          c.fillStyle = '#ffffff'; roundRect(c, 4, 4, w - 8, h - 26, 15); c.fill();
           c.shadowBlur = 0; c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.5; c.stroke();
           c.restore();
 
-          // Cabeçalho + Badge Média
-          desenharSlot('center', d.center || item.title || 'Painel de Domínio', 18, 12, w - 134, 28, {
+          desenharSlot('center', d.center || item.title || 'Painel de Domínio', 18, 12, w - 134, topY - 20, {
             weight: '800', maxFont: Math.round(14.5 * fatorFonte), minFont: 10, color: '#0f172a', align: 'left', vAlign: 'middle'
           }, {
             get: () => d.center || item.title || 'Painel de Domínio',
             set: v => { d.center = v.trim() || 'Painel'; item.title = d.center; }
           });
+
           c.save();
           c.fillStyle = '#eff6ff'; c.strokeStyle = '#bfdbfe'; c.lineWidth = 1.2;
           roundRect(c, w - 110, 14, 94, 24, 99); c.fill(); c.stroke();
@@ -4347,14 +4641,10 @@
           c.fillText(`Média: ${media}%`, w - 63, 26.5);
           c.restore();
 
-          const topY = 50, bodyH = h - topY - 34;
-          const rowH = bodyH / itens.length;
-          const lblW = Math.max(96, Math.min(168, w * 0.27));
-          const barX = lblW + 24;
+          const barX = lblW + 28;
           const barMaxW = Math.max(80, w - barX - 68);
-          const barH = Math.max(16, Math.min(26, rowH * 0.44));
+          const bodyH = h - topY - 34;
 
-          // Régua vertical de referência (25%, 50%, 75%, 100%)
           c.save();
           c.strokeStyle = '#f1f5f9'; c.lineWidth = 1.2;
           [0.25, 0.5, 0.75, 1].forEach(f => {
@@ -4363,10 +4653,14 @@
           });
           c.restore();
 
-          itens.forEach((it, idx) => {
-            const ry = topY + idx * rowH;
+          let curY = topY;
+          stMeds.forEach(({ it, idx, h: mh }) => {
+            const rowH = mh + 8 + extraH;
+            const ry = curY;
+            curY += rowH;
             const pct = Math.max(0, Math.min(100, Number(it.val) || 0));
             const cItem = corRamo(idx);
+            const barH = Math.max(16, Math.min(26, rowH * 0.44));
 
             desenharSlot(`stat_label_${idx}`, it.label, 18, ry + 4, lblW, rowH - 8, {
               weight: '700', maxFont: Math.round(13.5 * fatorFonte), minFont: 9.5, color: '#1e293b', align: 'left', vAlign: 'middle'
@@ -4375,11 +4669,9 @@
             const barY = ry + (rowH - barH) / 2;
             hitZones.push({ type: 'info_bar', idx, x: barX, y: barY - 6, w: barMaxW, h: barH + 12 });
 
-            c.fillStyle = '#f1f5f9';
-            roundRect(c, barX, barY, barMaxW, barH, barH / 2); c.fill();
+            c.fillStyle = '#f1f5f9'; roundRect(c, barX, barY, barMaxW, barH, barH / 2); c.fill();
             const barW = Math.max(barH, (barMaxW * pct) / 100);
-            c.fillStyle = cItem;
-            roundRect(c, barX, barY, barW, barH, barH / 2); c.fill();
+            c.fillStyle = cItem; roundRect(c, barX, barY, barW, barH, barH / 2); c.fill();
 
             if (!somenteLeitura) {
               c.fillStyle = '#ffffff';
@@ -4398,45 +4690,65 @@
           desenharBotaoBrotar(w / 2, h - 14, cor, { kind: 'stat_item' }, 11);
 
         // =========================================================================
-        // 14. CENÁRIOS / CONTEXTOS (REFORMULADO — Cards com Faixa de Cabeçalho e Ícone)
+        // 14. CENÁRIOS / CONTEXTOS (Grade com Largura por Coluna e Altura por Linha)
         // =========================================================================
         } else if (t === 'espaco_tempo') {
           if (!Array.isArray(d.stages) || d.stages.length === 0) d.stages = [{ place: 'Airport', desc: 'Can I see your boarding pass?', icon: '✈️' }, { place: 'Hotel', desc: 'I have a reservation.', icon: '🏨' }];
           const stages = d.stages;
           const cols = h > w * 1.1 ? 1 : (w > h * 1.65 ? Math.min(3, stages.length) : Math.min(2, stages.length));
           const rows = Math.ceil(stages.length / cols);
-          const colW = (w - 16) / cols;
-          const rowH = (h - 42) / rows;
+
+          const colMinW = Array(cols).fill(210);
+          const rowMinH = Array(rows).fill(116);
+          const stMeds = stages.map((st, idx) => {
+            const r = Math.floor(idx / cols), col = idx % cols;
+            const icoSt = obterIconeNo(item, `st_place_${idx}`) || st.icon || '';
+            const placeMostrar = icoSt && !String(st.place || '').startsWith(icoSt) ? `${icoSt} ${st.place || ''}` : String(st.place || '');
+            const mP = medirCaixaNoMapa(c, item, `st_place_${idx}`, placeMostrar, 170, 32, { weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9.5 }, { padX: 28, padY: 10, maxAutoW: 320, noAutoIcon: true });
+            const mD = medirCaixaNoMapa(c, item, `st_desc_${idx}`, st.desc, 170, 50, { weight: '600', maxFont: Math.round(13 * fatorFonte), minFont: 9 }, { padX: 28, padY: 14, maxAutoW: 320 });
+            const reqCW = Math.max(210, mP.w, mD.w);
+            const reqCH = Math.max(112, mP.h + mD.h + 22);
+            if (reqCW > colMinW[col]) colMinW[col] = reqCW;
+            if (reqCH > rowMinH[r]) rowMinH[r] = reqCH;
+            return { placeMostrar, mP, mD };
+          });
+
+          const gapG = 12;
+          const sumW = colMinW.reduce((a, b) => a + b, 0) + gapG * (cols - 1);
+          const sumH = rowMinH.reduce((a, b) => a + b, 0) + gapG * (rows - 1);
+          w = Math.max(w, sumW + 24);
+          h = Math.max(h, sumH + 50);
+
+          const exW = Math.max(0, (w - 24 - sumW) / Math.max(1, cols));
+          const exH = Math.max(0, (h - 50 - sumH) / Math.max(1, rows));
+          const colWidths = colMinW.map(v => v + exW);
+          const rowHeights = rowMinH.map(v => v + exH);
+          const colXs = []; let cxAcc = 12; colWidths.forEach((v, i) => { colXs[i] = cxAcc; cxAcc += v + gapG; });
+          const rowYs = []; let ryAcc = 12; rowHeights.forEach((v, i) => { rowYs[i] = ryAcc; ryAcc += v + gapG; });
 
           stages.forEach((st, idx) => {
             const r = Math.floor(idx / cols), col = idx % cols;
             const keyBox = `st_box_${idx}`;
             const off = obterOffsetNo(item, keyBox);
-            const sx = 8 + col * colW + 6 + off.dx, sy = 8 + r * rowH + 6 + off.dy;
-            const boxW = colW - 12, boxH = rowH - 12;
+            const sx = colXs[col] + off.dx, sy = rowYs[r] + off.dy;
+            const boxW = colWidths[col], boxH = rowHeights[r];
             const cItem = corRamo(idx);
-            const headerH = Math.max(36, Math.min(46, boxH * 0.34));
+            const headerH = Math.max(38, stMeds[idx].mP.h + 10);
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff';
-            roundRect(c, sx, sy, boxW, boxH, 13); c.fill();
+            c.fillStyle = '#ffffff'; roundRect(c, sx, sy, boxW, boxH, 13); c.fill();
             c.shadowBlur = 0;
-            c.save();
-            roundRect(c, sx, sy, boxW, boxH, 13); c.clip();
-            c.fillStyle = hexParaRgba(cItem, 0.11);
-            c.fillRect(sx, sy, boxW, headerH);
-            c.fillStyle = cItem;
-            c.fillRect(sx, sy, boxW, 4);
+            c.save(); roundRect(c, sx, sy, boxW, boxH, 13); c.clip();
+            c.fillStyle = hexParaRgba(cItem, 0.11); c.fillRect(sx, sy, boxW, headerH);
+            c.fillStyle = cItem; c.fillRect(sx, sy, boxW, 4);
             c.restore();
             c.strokeStyle = hexParaRgba(cItem, 0.55); c.lineWidth = 1.6;
             roundRect(c, sx, sy, boxW, boxH, 13); c.stroke();
             c.restore();
 
             registrarNo(keyBox, sx, sy, boxW, boxH, { color: cItem });
-            const icoSt = obterIconeNo(item, `st_place_${idx}`) || st.icon || '';
-            const placeMostrar = icoSt && !String(st.place || '').startsWith(icoSt) ? `${icoSt} ${st.place || ''}` : String(st.place || '');
-            desenharSlot(`st_place_${idx}`, placeMostrar, sx + 12, sy + 6, boxW - 24, headerH - 8, {
+            desenharSlot(`st_place_${idx}`, stMeds[idx].placeMostrar, sx + 12, sy + 6, boxW - 24, headerH - 8, {
               weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9.5, color: '#0f172a', align: 'left', vAlign: 'middle'
             }, { get: () => st.place || '', set: v => { st.place = v.trim() || 'Cenário'; }, remove: stages.length > 1 ? () => { stages.splice(idx, 1); } : null, noAutoIcon: true });
 
@@ -4447,70 +4759,88 @@
           desenharBotaoBrotar(w / 2, h - 16, cor, { kind: 'stage_item' }, 11.5);
 
         // =========================================================================
-        // 15. FLASHCARDS Q&A (REFORMULADO — Badges Vetoriais Q / A + Revelação Elegante)
+        // 15. FLASHCARDS Q&A (Grade com Largura por Coluna e Altura por Linha)
         // =========================================================================
         } else if (t === 'interativo') {
           if (!Array.isArray(d.cards) || d.cards.length === 0) d.cards = [{ front: 'How long have you...', back: '...lived here?' }, { front: 'Would you mind...', back: '...opening the door?' }];
           const cards = d.cards;
           const cols = h > w * 1.1 ? 1 : (w > h * 1.65 ? Math.min(3, cards.length) : Math.min(2, cards.length));
           const rows = Math.ceil(cards.length / cols);
-          const colW = (w - 16) / cols;
-          const rowH = (h - 42) / rows;
+
+          const colMinW = Array(cols).fill(210);
+          const rowMinH = Array(rows).fill(120);
+          const fcMeds = cards.map((cd, idx) => {
+            const r = Math.floor(idx / cols), col = idx % cols;
+            const mF = medirCaixaNoMapa(c, item, `card_front_${idx}`, String(cd.front || ''), 160, 42, { weight: '800', maxFont: Math.round(13.5 * fatorFonte), minFont: 9 }, { padX: 52, padY: 12, maxAutoW: 320 });
+            const mB = medirCaixaNoMapa(c, item, `card_back_${idx}`, String(cd.back || ''), 160, 44, { weight: '600', maxFont: Math.round(13 * fatorFonte), minFont: 8.5 }, { padX: 52, padY: 12, maxAutoW: 320 });
+            const reqCW = Math.max(210, mF.w, mB.w);
+            const reqCH = Math.max(118, mF.h + mB.h + 26);
+            if (reqCW > colMinW[col]) colMinW[col] = reqCW;
+            if (reqCH > rowMinH[r]) rowMinH[r] = reqCH;
+            return { mF, mB };
+          });
+
+          const gapG = 12;
+          const sumW = colMinW.reduce((a, b) => a + b, 0) + gapG * (cols - 1);
+          const sumH = rowMinH.reduce((a, b) => a + b, 0) + gapG * (rows - 1);
+          w = Math.max(w, sumW + 24);
+          h = Math.max(h, sumH + 50);
+
+          const exW = Math.max(0, (w - 24 - sumW) / Math.max(1, cols));
+          const exH = Math.max(0, (h - 50 - sumH) / Math.max(1, rows));
+          const colWidths = colMinW.map(v => v + exW);
+          const rowHeights = rowMinH.map(v => v + exH);
+          const colXs = []; let cxAcc = 12; colWidths.forEach((v, i) => { colXs[i] = cxAcc; cxAcc += v + gapG; });
+          const rowYs = []; let ryAcc = 12; rowHeights.forEach((v, i) => { rowYs[i] = ryAcc; ryAcc += v + gapG; });
 
           cards.forEach((cd, idx) => {
             const r = Math.floor(idx / cols), col = idx % cols;
             const keyBox = `fc_box_${idx}`;
             const off = obterOffsetNo(item, keyBox);
-            const cx = 8 + col * colW + 6 + off.dx, cy = 8 + r * rowH + 6 + off.dy;
-            const bw = colW - 12, bh = rowH - 12;
+            const cx = colXs[col] + off.dx, cy = rowYs[r] + off.dy;
+            const bw = colWidths[col], bh = rowHeights[r];
             const cItem = corRamo(idx);
+            const topH = Math.max(Math.round(bh * 0.46), fcMeds[idx].mF.h + 14);
 
             c.save();
             c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 11; c.shadowOffsetY = 3;
-            c.fillStyle = '#ffffff';
-            roundRect(c, cx, cy, bw, bh, 14); c.fill();
+            c.fillStyle = '#ffffff'; roundRect(c, cx, cy, bw, bh, 14); c.fill();
             c.shadowBlur = 0; c.strokeStyle = hexParaRgba(cItem, 0.65); c.lineWidth = 1.8; c.stroke();
             c.save(); roundRect(c, cx, cy, bw, bh, 14); c.clip();
             c.fillStyle = cItem; c.fillRect(cx, cy, bw, 5);
             c.restore();
 
-            // Pílula Q (Pergunta)
-            c.fillStyle = hexParaRgba(cItem, 0.14);
-            roundRect(c, cx + 10, cy + 12, 22, 18, 6); c.fill();
+            c.fillStyle = hexParaRgba(cItem, 0.14); roundRect(c, cx + 10, cy + 12, 22, 18, 6); c.fill();
             c.fillStyle = cItem; c.font = '800 10.5px "Inter", sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'middle';
             c.fillText('Q', cx + 21, cy + 21.5);
 
             c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.2;
-            c.beginPath(); c.moveTo(cx + 12, cy + bh * 0.48); c.lineTo(cx + bw - 12, cy + bh * 0.48); c.stroke();
+            c.beginPath(); c.moveTo(cx + 12, cy + topH); c.lineTo(cx + bw - 12, cy + topH); c.stroke();
             c.restore();
 
             registrarNo(keyBox, cx, cy, bw, bh, { color: cItem });
-            desenharSlot(`card_front_${idx}`, String(cd.front || ''), cx + 38, cy + 10, bw - 48, bh * 0.36, {
+            desenharSlot(`card_front_${idx}`, String(cd.front || ''), cx + 38, cy + 10, bw - 48, topH - 14, {
               weight: '800', maxFont: Math.round(13.5 * fatorFonte), minFont: 9, color: '#0f172a', align: 'left', vAlign: 'middle'
             }, { get: () => cd.front || '', set: v => { cd.front = v.trim() || 'Pergunta?'; }, remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null });
 
             const ocultoAgora = !!item.hideAnswers && !cd.revealed;
             if (ocultoAgora) {
-              const rx = cx + 12, ry = cy + bh * 0.55, rw = bw - 24, rh = Math.max(28, bh * 0.36);
-              c.save();
-              c.fillStyle = '#0f172a';
-              roundRect(c, rx, ry, rw, rh, 9); c.fill();
-              c.restore();
+              const rx = cx + 12, ry = cy + topH + 8, rw = bw - 24, rh = Math.max(28, bh - topH - 16);
+              c.save(); c.fillStyle = '#0f172a'; roundRect(c, rx, ry, rw, rh, 9); c.fill(); c.restore();
               desenharTextoAjustado(c, somenteLeitura ? 'Resposta oculta' : 'Clique para revelar resposta', rx + 8, ry + 2, rw - 16, rh - 4,
                 { weight: '800', maxFont: Math.round(11.8 * fatorFonte), minFont: 8.5, color: '#f8fafc', align: 'center', vAlign: 'middle' }
               );
               hitZones.push({ type: 'info_reveal', idx, x: rx, y: ry, w: rw, h: rh });
             } else {
               c.save();
-              c.fillStyle = '#ecfdf5';
-              roundRect(c, cx + 10, cy + bh * 0.56, 22, 18, 6); c.fill();
+              c.fillStyle = '#ecfdf5'; roundRect(c, cx + 10, cy + topH + 10, 22, 18, 6); c.fill();
               c.fillStyle = '#059669'; c.font = '800 10.5px "Inter", sans-serif';
               c.textAlign = 'center'; c.textBaseline = 'middle';
-              c.fillText('A', cx + 21, cy + bh * 0.56 + 9.5);
+              c.fillText('A', cx + 21, cy + topH + 19.5);
               c.restore();
 
-              desenharSlot(`card_back_${idx}`, String(cd.back || ''), cx + 38, cy + bh * 0.52, bw - 48, bh * 0.42, {
+              desenharSlot(`card_back_${idx}`, String(cd.back || ''), cx + 38, cy + topH + 6, bw - 48, Math.max(24, bh - topH - 12), {
                 weight: '600', maxFont: Math.round(13 * fatorFonte), minFont: 8.5, color: '#334155', align: 'left', vAlign: 'middle'
               }, { get: () => cd.back || '', set: v => { cd.back = v.trim() || 'Resposta'; }, remove: cards.length > 1 ? () => { cards.splice(idx, 1); } : null });
             }
@@ -4518,7 +4848,7 @@
           desenharBotaoBrotar(w / 2, h - 16, cor, { kind: 'card_item' }, 11.5);
 
         // =========================================================================
-        // 16. TABELA EDITÁVEL DIRETA NA LOUSA (PRESERVADA INTEGRALMENTE)
+        // 16. TABELA EDITÁVEL COM COLUNAS E LINHAS INDEPENDENTES (AUTO-EMPURRÃO)
         // =========================================================================
         } else if (t === 'mm_tabela') {
           if (!Array.isArray(d.headers) || d.headers.length === 0) d.headers = ['Coluna 1', 'Coluna 2', 'Coluna 3'];
@@ -4527,19 +4857,56 @@
           rows.forEach(r => { while (r.length < cols) r.push(''); if (r.length > cols) r.length = cols; });
 
           const padR = somenteLeitura ? 4 : 22, padB = somenteLeitura ? 4 : 22;
-          const tw = Math.max(160, w - padR), th = Math.max(120, h - padB);
-          const colW = tw / cols;
-          let maxHeadFontTbl = 14, maxCellFontTbl = 13.5;
-          Object.entries(item.slotStyles || {}).forEach(([sk, sv]) => {
-            const fs = Number(sv?.fontSize) || 0;
-            if (fs > 0) {
-              if (sk.startsWith('tbl_h_')) maxHeadFontTbl = Math.max(maxHeadFontTbl, fs);
-              else if (sk.startsWith('tbl_c_')) maxCellFontTbl = Math.max(maxCellFontTbl, fs);
-            }
+          const baseTw = Math.max(160, w - padR);
+          const baseTh = Math.max(120, h - padB);
+          const baseColW = Math.max(108, baseTw / cols);
+          const baseHeadH = Math.max(38, Math.min(54, baseTh / (rows.length + 1)));
+          const baseRowH = Math.max(34, (baseTh - baseHeadH) / Math.max(1, rows.length));
+
+          // 1) Largura ideal de cada coluna individualmente
+          const colWidths = headers.map((hTxt, cIdx) => {
+            const mh = medirCaixaNoMapa(c, item, `tbl_h_${cIdx}`, String(hTxt || ''), baseColW, baseHeadH, {
+              weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9
+            }, { padX: 20, padY: 10, maxAutoW: 320 });
+            let maxW = Math.max(baseColW, Math.min(340, mh.w));
+            rows.forEach((rowArr, rIdx) => {
+              const mc = medirCaixaNoMapa(c, item, `tbl_c_${rIdx}_${cIdx}`, String(rowArr[cIdx] || ''), baseColW, baseRowH, {
+                weight: '600', maxFont: Math.round(13.5 * fatorFonte), minFont: 8.5
+              }, { padX: 20, padY: 10, maxAutoW: 340 });
+              maxW = Math.max(maxW, Math.min(360, mc.w));
+            });
+            return Math.round(maxW);
           });
-          const minHeadH = Math.max(36, Math.ceil(maxHeadFontTbl * 1.48 + 14));
-          const headerH = Math.max(minHeadH, Math.min(Math.max(54, minHeadH + 12), th / (rows.length + 1)));
-          const rowH = Math.max(28, Math.ceil(maxCellFontTbl * 1.48 + 12), (th - headerH) / Math.max(1, rows.length));
+
+          const colX = []; let accX = 0;
+          colWidths.forEach(cw => { colX.push(accX); accX += cw; });
+          const tw = Math.max(160, accX);
+
+          // 2) Altura ideal do cabeçalho e de cada linha usando a largura real da coluna
+          let headerH = baseHeadH;
+          headers.forEach((hTxt, cIdx) => {
+            const mh = medirCaixaNoMapa(c, item, `tbl_h_${cIdx}`, String(hTxt || ''), colWidths[cIdx], baseHeadH, {
+              weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9
+            }, { padX: 18, padY: 12, maxAutoW: colWidths[cIdx] });
+            headerH = Math.max(headerH, mh.h);
+          });
+
+          const rowHeights = rows.map((rowArr, rIdx) => {
+            let maxH = baseRowH;
+            rowArr.forEach((cellTxt, cIdx) => {
+              const mc = medirCaixaNoMapa(c, item, `tbl_c_${rIdx}_${cIdx}`, String(cellTxt || ''), colWidths[cIdx], baseRowH, {
+                weight: '600', maxFont: Math.round(13.5 * fatorFonte), minFont: 8.5
+              }, { padX: 18, padY: 12, maxAutoW: colWidths[cIdx] });
+              maxH = Math.max(maxH, mc.h);
+            });
+            return maxH;
+          });
+
+          const rowY = []; let accY = headerH;
+          rowHeights.forEach(rh => { rowY.push(accY); accY += rh; });
+          const th = Math.max(120, accY);
+          w = tw + padR;
+          h = th + padB;
 
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.10)'; c.shadowBlur = 12; c.shadowOffsetY = 4;
@@ -4550,15 +4917,15 @@
           roundRect(c, 0, 0, tw, th, 12); c.clip();
           for (let cIdx = 0; cIdx < cols; cIdx++) {
             c.fillStyle = ehMulti ? PALETA_MULTICOLOR_MAPA[cIdx % PALETA_MULTICOLOR_MAPA.length] : cor;
-            c.fillRect(cIdx * colW, 0, colW + 0.5, headerH);
+            c.fillRect(colX[cIdx], 0, colWidths[cIdx] + 0.5, headerH);
           }
           for (let rIdx = 0; rIdx < rows.length; rIdx++) {
             c.fillStyle = rIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
-            c.fillRect(0, headerH + rIdx * rowH, tw, rowH + 0.5);
+            c.fillRect(0, rowY[rIdx], tw, rowHeights[rIdx] + 0.5);
           }
           c.strokeStyle = '#cbd5e1'; c.lineWidth = 1.2;
-          for (let cIdx = 1; cIdx < cols; cIdx++) { const gx = Math.round(cIdx * colW) + 0.5; c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, th); c.stroke(); }
-          for (let rIdx = 0; rIdx < rows.length; rIdx++) { const gy = Math.round(headerH + rIdx * rowH) + 0.5; c.beginPath(); c.moveTo(0, gy); c.lineTo(tw, gy); c.stroke(); }
+          for (let cIdx = 1; cIdx < cols; cIdx++) { const gx = Math.round(colX[cIdx]) + 0.5; c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, th); c.stroke(); }
+          for (let rIdx = 0; rIdx < rows.length; rIdx++) { const gy = Math.round(rowY[rIdx]) + 0.5; c.beginPath(); c.moveTo(0, gy); c.lineTo(tw, gy); c.stroke(); }
           c.restore();
 
           c.save();
@@ -4567,7 +4934,7 @@
           c.restore();
 
           headers.forEach((hTxt, cIdx) => {
-            desenharSlot(`tbl_h_${cIdx}`, String(hTxt || ''), cIdx * colW + 8, 4, colW - 16, headerH - 8, {
+            desenharSlot(`tbl_h_${cIdx}`, String(hTxt || ''), colX[cIdx] + 8, 4, colWidths[cIdx] - 16, headerH - 8, {
               weight: '800', maxFont: Math.round(14 * fatorFonte), minFont: 9, color: '#ffffff', align: 'center', vAlign: 'middle', darkBg: true
             }, {
               get: () => String(headers[cIdx] || ''),
@@ -4576,9 +4943,9 @@
             });
           });
           rows.forEach((rowArr, rIdx) => {
-            const ry = headerH + rIdx * rowH;
+            const ry = rowY[rIdx], rh = rowHeights[rIdx];
             rowArr.forEach((cellTxt, cIdx) => {
-              desenharSlot(`tbl_c_${rIdx}_${cIdx}`, String(cellTxt || ''), cIdx * colW + 8, ry + 4, colW - 16, rowH - 8, {
+              desenharSlot(`tbl_c_${rIdx}_${cIdx}`, String(cellTxt || ''), colX[cIdx] + 8, ry + 4, colWidths[cIdx] - 16, rh - 8, {
                 weight: '600', maxFont: Math.round(13.5 * fatorFonte), minFont: 8.5, color: '#1e293b', align: 'left', vAlign: 'middle'
               }, {
                 get: () => String(rows[rIdx][cIdx] || ''),
@@ -4591,6 +4958,14 @@
           desenharBotaoBrotar(tw + 10, th / 2, cor, { kind: 'table_add_col' }, 11);
           desenharBotaoBrotar(tw / 2, th + 10, cor, { kind: 'table_add_row' }, 11);
         }
+
+        // =========================================================================
+        // 📦 SINCRONIZA A CAIXA REAL DO MAPA/TABELA COM O CONTEÚDO EXPANDIDO
+        // =========================================================================
+        Object.defineProperty(item, '_contentW', { value: Math.ceil(w), writable: true, configurable: true, enumerable: false });
+        Object.defineProperty(item, '_contentH', { value: Math.ceil(h), writable: true, configurable: true, enumerable: false });
+        item.w = Math.max(dim.baseW, Math.ceil(w));
+        item.h = Math.max(dim.baseH, Math.ceil(h));
 
         // =========================================================================
         // 🔗 CAMADA DE CONEXÕES PERSONALIZADAS ENTRE QUAISQUER NÓS (TODOS OS ESTILOS)
@@ -8874,47 +9249,13 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
         if (!slotAtual) return;
         activeInlineMapEdit.slot = slotAtual;
 
-        // 2. Se for Tabela ou se o nó expandido passar da borda do mapa, amplia também o espaço do mapa
-        const tNorm = normalizarTipoMapa(shape.infoType);
+       // 2. O motor de pré-medição e anti-colisão já expandiu o nó, empurrou vizinhos e ajustou _contentW/_contentH
         const textoVivo = slotAtual.noAutoIcon ? String(inlineMapInput.value || '') : textoComIconeNo(shape, slotKey, inlineMapInput.value || '');
         const optsMedida = {
           ...slotAtual.opts,
           maxFont: Number(st.fontSize) > 0 ? Number(st.fontSize) : (slotAtual.opts?.maxFont || 14),
           exactFont: Number(st.fontSize) > 0
         };
-        let mudouMapa = false;
-
-        if (tNorm === 'mm_tabela') {
-          const medTbl = medirExpansaoSlotMapa(ctx, textoVivo, slotAtual.w, slotAtual.h, optsMedida);
-          const cols = Math.max(1, shape.infoData?.headers?.length || 3);
-          const rowsCount = Math.max(1, shape.infoData?.rows?.length || 3);
-          if (medTbl.w > slotAtual.w + 2) {
-            const novoW = Math.min(1450, Math.max(shape.customW || shape.w || 560, Math.ceil((medTbl.w + 22) * cols + 26)));
-            if (novoW > (shape.customW || shape.w || 0)) { shape.customW = novoW; mudouMapa = true; }
-          }
-          if (medTbl.h > slotAtual.h + 2) {
-            const novoH = Math.min(1150, Math.max(shape.customH || shape.h || 240, Math.ceil((medTbl.h + 14) * (rowsCount + 1) + 30)));
-            if (novoH > (shape.customH || shape.h || 0)) { shape.customH = novoH; mudouMapa = true; }
-          }
-        } else {
-          const margemBorda = 18;
-          const sobraX = Math.max(0, (slotAtual.x + slotAtual.w + margemBorda) - (shape.w || 640), margemBorda - slotAtual.x);
-          const sobraY = Math.max(0, (slotAtual.y + slotAtual.h + margemBorda) - (shape.h || 400), margemBorda - slotAtual.y);
-          if (sobraX > 4) {
-            const novoW = Math.min(1450, Math.round((shape.customW || shape.w || 640) + sobraX * 1.4));
-            if (novoW > (shape.customW || shape.w || 0)) { shape.customW = novoW; mudouMapa = true; }
-          }
-          if (sobraY > 4) {
-            const novoH = Math.min(1150, Math.round((shape.customH || shape.h || 400) + sobraY * 1.4));
-            if (novoH > (shape.customH || shape.h || 0)) { shape.customH = novoH; mudouMapa = true; }
-          }
-        }
-
-        if (mudouMapa) {
-          desenharQuadro();
-          slotAtual = (Array.isArray(shape._editSlots) && shape._editSlots.find(s => s.key === slotKey)) || slotAtual;
-          activeInlineMapEdit.slot = slotAtual;
-        }
 
         // 3. Encaixa o editor transparente estritamente dentro da figura (igual às figuras geométricas)
         const fonteEfetiva = calcularFonteEfetivaSlot(ctx, textoVivo, slotAtual.w, slotAtual.h, optsMedida);
