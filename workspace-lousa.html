@@ -16982,12 +16982,12 @@ function aplicarFundoNoEditorTexto(novaCorBg, silencioso = false) {
       // 🔦 ETAPA 3: HOLOFOTE (SPOTLIGHT), CRONÔMETRO, PNG TRANSPARENTE E MINIMAPA
       // =========================================================================
 
-      // Helper da posição exata do ícone SVG de redimensionar à direita do Mapa Mental
+     // Helper da posição exata do ícone SVG de redimensionar na ponta direita inferior do Mapa Mental
       function obterPosicaoAlcaMapa(box, z = 1) {
         const size = 24 / z;
         return {
-          cx: box.x + box.w + 16 / z,
-          cy: box.y + box.h / 2,
+          cx: box.x + box.w + 8 / z,
+          cy: box.y + box.h + 8 / z,
           r: size / 2,
           size
         };
